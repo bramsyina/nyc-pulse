@@ -39,19 +39,19 @@ def save_feed(session: Session, parsed: ParsedFeed, fetched_at: datetime) -> Fet
     first_seen = {"first_seen_at": fetched_at}
 
     trip_rows = {t.uid: {**vars(t), "feed_id": parsed.feed_id, **seen, **first_seen} for t in parsed.trips}
-    _upsert(session, Trip, list(trip_rows.values()), key=["uid"])
+    upsert(session, Trip, list(trip_rows.values()), key=["uid"])
 
     arrival_rows = {(a.trip_uid, a.stop_id): {**vars(a), **seen, **first_seen} for a in parsed.arrivals}
-    _upsert(session, StopArrival, list(arrival_rows.values()), key=["trip_uid", "stop_id"])
+    upsert(session, StopArrival, list(arrival_rows.values()), key=["trip_uid", "stop_id"])
 
     alert_rows = {(a.trip_uid, a.text): {**vars(a), **seen, **first_seen} for a in parsed.alerts}
-    _upsert(session, Alert, list(alert_rows.values()), key=["trip_uid", "text"])
+    upsert(session, Alert, list(alert_rows.values()), key=["trip_uid", "text"])
 
     session.commit()
     return run
 
 
-def _upsert(session: Session, model, rows: list[dict], key: list[str]) -> None:
+def upsert(session: Session, model, rows: list[dict], key: list[str]) -> None:
     """Insert rows; when a row with the same key exists, update it instead.
 
     The rows above are de-duplicated by key first, because one statement may
