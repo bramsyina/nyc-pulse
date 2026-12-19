@@ -1,0 +1,1831 @@
+{
+ "header": {
+  "gtfs_realtime_version": "2.0",
+  "incrementality": "FULL_DATASET",
+  "timestamp": 1797692406,
+  "transit_realtime.mercury_feed_header": {
+   "mercury_version": "1.0"
+  }
+ },
+ "entity": [
+  {
+   "id": "lmm:alert:281102:26",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1797674004
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "2",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:2:26"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "[2] trains are running with delays in both directions while we address a signal problem at Church Av.",
+       "language": "en"
+      },
+      {
+       "text": "<p>[2] trains are running with delays in both directions while we address a signal problem at <strong>Church Av</strong>.</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1797674004,
+     "updated_at": 1797688308,
+     "alert_type": "Delays",
+     "display_before_active": 0
+    }
+   }
+  },
+  {
+   "id": "lmm:alert:281121:26",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1797691262,
+      "end": 1797692700
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "N",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:N:26"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "Astoria-bound [N] trains are running with delays after we addressed a door problem on a train at 39 Av-Dutch Kills.",
+       "language": "en"
+      },
+      {
+       "text": "<p>Astoria-bound [N] trains are running with delays after we addressed a door problem on a train at <strong>39 Av-Dutch Kills</strong>.</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1797691262,
+     "updated_at": 1797692376,
+     "alert_type": "Delays",
+     "display_before_active": 0
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36538",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1797656460,
+      "end": 1797847200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D22",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D21",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D20",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D17",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D16",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D15",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D14",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A24",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A22",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A21",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A20",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A19",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A18",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A17",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "A16",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In Manhattan, uptown [D] runs local from 59 St-Columbus Circle to 125 St",
+       "language": "en"
+      },
+      {
+       "text": "<p>In Manhattan, uptown [D] runs local from <strong>59 St-Columbus Circle</strong> to <strong>125 St</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "What's happening?\nStructural maintenance",
+       "language": "en"
+      },
+      {
+       "text": "<p><strong>What's happening?</strong></p><p>Structural maintenance</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1794576854,
+     "updated_at": 1795023038,
+     "alert_type": "Planned - Express to Local",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Dec 19 - 21, Sat 12:01 AM to Mon 5:00 AM",
+        "language": "en"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36537",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1797678900,
+      "end": 1797740100
+     },
+     {
+      "start": 1797770700,
+      "end": 1797826500
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A24",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A22",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A21",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A20",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A19",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A18",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A17",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A16",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A25",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A27",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A28",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A30",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A31",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A32",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A33",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A34",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A36",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "A",
+      "stop_id": "A38",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:A:14"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In Manhattan, uptown [A] runs local from 59 St-Columbus Circle to 125 St",
+       "language": "en"
+      },
+      {
+       "text": "<p>In Manhattan, uptown [A] runs local from <strong>59 St-Columbus Circle</strong> to <strong>125 St</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "Schedule reminder: Late night [A] also runs local between these stations.\n\nWhat's happening?\nStructural maintenance",
+       "language": "en"
+      },
+      {
+       "text": "<p><strong>Schedule reminder:</strong> Late night [A] also runs local between these stations.</p><p></p><p><strong>What's happening?</strong></p><p>Structural maintenance</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1794576728,
+     "updated_at": 1795023026,
+     "alert_type": "Planned - Express to Local",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Dec 19 - 20, Sat and Sun, all day",
+        "language": "en"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36532",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1797655500,
+      "end": 1797847200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D05",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D06",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D07",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D08",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D09",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "D10",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:16"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In the Bronx, Norwood-bound [D] skips 170 St, 174-175 Sts and 182-183 Sts",
+       "language": "en"
+      },
+      {
+       "text": "<p>In the Bronx, Norwood-bound [D] skips <strong>170 St</strong>, <strong>174-175 Sts</strong> and <strong>182-183 Sts</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "At Tremont Av and Kingsbridge Rd trains board from the Manhattan-bound platform.\nFor service to these stations, take the [D] to Tremont Av or Fordham Rd and transfer to a Manhattan-bound [D].\n\nFor service from these stations, take the [D] to Tremont Av or 167 St and transfer to a Norwood-bound [D].\n\nWhat's happening?\nStructural maintenance",
+       "language": "en"
+      },
+      {
+       "text": "<ul><li><p>At <strong>Tremont Av</strong> and <strong>Kingsbridge Rd</strong> trains board from the Manhattan-bound platform.</p></li></ul><p>For service to these stations, take the [D] to <strong>Tremont Av</strong> or <strong>Fordham Rd</strong> and transfer to a Manhattan-bound [D].</p><p style=\"min-height:10px\"></p><p>For service from these stations, take the [D] to <strong>Tremont Av</strong> or <strong>167 St</strong> and transfer to a Norwood-bound [D].</p><p style=\"min-height:10px\"></p><p><strong>What's happening?</strong></p><p>Structural maintenance</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1794516299,
+     "updated_at": 1795022646,
+     "alert_type": "Planned - Stops Skipped",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Dec 18 - 21, Fri 11:45 PM to Mon 5:00 AM",
+        "language": "en"
+       }
+      ]
+     },
+     "affected_stations": [
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D01",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D03",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D04",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D11",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D12",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "D",
+       "stop_id": "D13",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:D:16"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:37094",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1800074700,
+      "end": 1800266400
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J20",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J21",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J22",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J23",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J24",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "J",
+      "stop_id": "J27",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:J:20"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In Brooklyn, no [J] between Crescent St and Broadway Junction",
+       "language": "en"
+      },
+      {
+       "text": "<p>In Brooklyn, no [J] between <strong>Crescent St</strong> and <strong>Broadway Junction</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "[J] runs in two sections:\n1. Between Jamaica Center-York College and Crescent St, every 12 minutes (days/evenings)\n2. Between Broadway Junction and Broad St, every 12 minutes (days/evenings)\n\n[shuttle bus icon] Free T434 shuttle buses make stops between Crescent St and Broadway Junction.\nTransfer between [J] trains and [shuttle bus icon] buses at Crescent St and/or Broadway Junction.\nTravel tip:\n[airplane icon] For AirTrain JFK, use the Howard Beach-JFK Airport [A] station. Transfer at Broadway Junction .\n\nWhat's happening?\nWe're making accessibility improvements\n\n[accessibility icon] This service change affects one or more ADA accessible stations and these travel alternatives may not be fully accessible. Please contact 511 to plan your trip.",
+       "language": "en"
+      },
+      {
+       "text": "<p>[J] runs in two sections<strong>:</strong></p><p>1. Between <strong>Jamaica Center-York College</strong> and <strong>Crescent St</strong>, every 12 minutes (days/evenings)</p><p>2. Between <strong>Broadway Junction</strong> and <strong>Broad St</strong>, every 12 minutes (days/evenings)</p><p style=\"min-height:10px\"></p><p>[shuttle bus icon]Free <a title=\"\" href=\"https://bt.mta.info/?search=T434&amp;uuid=bdc5e9bb-083e-4fbf-a887-b60a0c595ca6\" rel=\"noopener noreferrer nofollow\" target=\"_blank\"><strong>T434</strong></a> shuttle buses make stops between <strong>Crescent St</strong> and <strong>Broadway Junction</strong>.</p><ul><li><p>Transfer between [J] trains and [shuttle bus icon]buses at <strong>Crescent St</strong> and/or <strong>Broadway Junction</strong>.</p></li></ul><p><strong>Travel tip</strong>:</p><p>[airplane icon] For <a title=\"\" href=\"https://www.jfkairport.com/to-from-airport/air-train\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">AirTrain JFK</a>, use the \u00e2\u20ac\u0152<strong>Howard Beach-JFK Airport</strong> \u00e2\u20ac\u0152[A] station. Transfer at \u00e2\u20ac\u0152<strong>Broadway Junction</strong>\u00e2\u20ac\u0152.</p><p style=\"min-height:10px\"></p><p><strong>What's happening?</strong></p><p>We're making accessibility improvements</p><p style=\"min-height:10px\"></p><p>[accessibility icon] This service change affects one or more ADA accessible stations and these travel alternatives may not be fully accessible. Please contact 511 to plan your trip.</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1797017678,
+     "updated_at": 1797352011,
+     "alert_type": "Planned - Part Suspended",
+     "station_alternative": [
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J20"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[J]\n[shuttle bus icon] Crescent St at Fulton St",
+          "language": "en"
+         },
+         {
+          "text": "<p>[J]</p><p>[shuttle bus icon]Crescent St at Fulton St</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      },
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J21"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[shuttle bus icon] Ridgewood Av at Norwood Av (to Crescent St)\n[shuttle bus icon] Atlantic Av at Logan St (to Broadway Junction)",
+          "language": "en"
+         },
+         {
+          "text": "<p>[shuttle bus icon]Ridgewood Av at Norwood Av (to Crescent St)</p><p>[shuttle bus icon]Atlantic Av at Logan St (to Broadway Junction)</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      },
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J22"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[shuttle bus icon] Ridgewood Av at Cleveland St (to Crescent St)\n[shuttle bus icon] Atlantic Av at Cleveland St (to Broadway Junction)",
+          "language": "en"
+         },
+         {
+          "text": "<p>[shuttle bus icon]Ridgewood Av at Cleveland St (to Crescent St)</p><p>[shuttle bus icon]Atlantic Av at Cleveland St (to Broadway Junction)</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      },
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J23"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[shuttle bus icon] Jamaica Av at Van Siclen Av (to Crescent St)\n[shuttle bus icon] Atlantic Av at Hendrix St (to Broadway Junction)",
+          "language": "en"
+         },
+         {
+          "text": "<p>[shuttle bus icon]Jamaica Av at Van Siclen Av (to Crescent St)</p><p>[shuttle bus icon]Atlantic Av at Hendrix St (to Broadway Junction)</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      },
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J24"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[shuttle bus icon] Jamaica Av at Georgia Ave (to Crescent St)\n[shuttle bus icon] Jamaica Av at Broadway (to Broadway Junction)",
+          "language": "en"
+         },
+         {
+          "text": "<p>[shuttle bus icon]Jamaica Av at Georgia Ave (to Crescent St)</p><p>[shuttle bus icon]Jamaica Av at Broadway (to Broadway Junction)</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      },
+      {
+       "affected_entity": {
+        "agency_id": "MTASBWY",
+        "stop_id": "J27"
+       },
+       "notes": {
+        "translation": [
+         {
+          "text": "[A][C][J][L]\n[shuttle bus icon] Fulton St at Van Sinderen Av",
+          "language": "en"
+         },
+         {
+          "text": "<p>[A][C][J][L]</p><p>[shuttle bus icon]Fulton St at Van Sinderen Av</p>",
+          "language": "en-html"
+         }
+        ]
+       }
+      }
+     ],
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Jan 15 - 18, Fri 11:45 PM to Mon 5:00 AM",
+        "language": "en"
+       }
+      ]
+     },
+     "affected_stations": [
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "G05",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "G06",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J12",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J13",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J14",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J15",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J16",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J17",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J19",
+       "direction_id": 1,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M16",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M14",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M13",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M12",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M11",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J31",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J30",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J29",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "J28",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M23",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M22",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M21",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M20",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M19",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      },
+      {
+       "agency_id": "MTASBWY",
+       "route_id": "J",
+       "stop_id": "M18",
+       "direction_id": 0,
+       "transit_realtime.mercury_entity_selector": {
+        "sort_order": "MTASBWY:J:20"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:37091",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1800099900,
+      "end": 1800159300
+     },
+     {
+      "start": 1800183600,
+      "end": 1800244800
+     },
+     {
+      "start": 1800272700,
+      "end": 1800331200
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R30",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R31",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R32",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R33",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R34",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R35",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "D",
+      "stop_id": "R36",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:D:14"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "Manhattan-bound [D] stops at DeKalb Av",
+       "language": "en"
+      },
+      {
+       "text": "<p>Manhattan-bound [D] stops at <strong>DeKalb Av</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "Schedule reminder: Late night [D] also stops at this station.\n\nWhat's happening?\nTrack maintenance",
+       "language": "en"
+      },
+      {
+       "text": "<p><strong>Schedule reminder:</strong> Late night \u00e2\u20ac\u0152\u00e2\u20ac\u0152[D] also stops at this station.</p><p></p><p><strong>What's happening?</strong></p><p>Track maintenance</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1797015917,
+     "updated_at": 1797351404,
+     "alert_type": "Planned - Express to Local",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Jan 16 - 18, Sat to Mon, all day (includes Martin Luther King Jr. Day)",
+        "language": "en"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:36923",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1799172000,
+      "end": 1799175600
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "619",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "618",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "617",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "616",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "615",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "614",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "613",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "612",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "611",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "610",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "609",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6X",
+      "stop_id": "621",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6X:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "619",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "618",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "617",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "616",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "615",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "614",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "613",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "612",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "611",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "610",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "609",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "6",
+      "stop_id": "621",
+      "direction_id": 0,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:6:14"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "In the Bronx, Westchester Sq-bound express [6X] runs local from 3 Av-138 St to Parkchester",
+       "language": "en"
+      },
+      {
+       "text": "<p>In the Bronx, Westchester Sq-bound express [6X] runs local from <strong>3 Av-138 St</strong> to <strong>Parkchester</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "What's happening?\nSignal maintenance",
+       "language": "en"
+      },
+      {
+       "text": "<p><strong>What's happening?</strong></p><p>Signal maintenance</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1796396943,
+     "updated_at": 1796911506,
+     "alert_type": "Planned - Express to Local",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Jan 5, Tuesday, 1:00 PM to 2:00 PM",
+        "language": "en"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "lmm:planned_work:37087",
+   "alert": {
+    "active_period": [
+     {
+      "start": 1799730060,
+      "end": 1799748000
+     },
+     {
+      "start": 1799816460,
+      "end": 1799834400
+     },
+     {
+      "start": 1799902860,
+      "end": 1799920800
+     },
+     {
+      "start": 1799989260,
+      "end": 1800007200
+     },
+     {
+      "start": 1800421260,
+      "end": 1800439200
+     },
+     {
+      "start": 1800507660,
+      "end": 1800525600
+     },
+     {
+      "start": 1800594060,
+      "end": 1800612000
+     }
+    ],
+    "informed_entity": [
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "Q05",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "Q04",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "Q03",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "B08",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R14",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R15",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R16",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R17",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R18",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R19",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R20",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R21",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R22",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "Q01",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "R30",
+      "direction_id": 1,
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D24",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D25",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D26",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D27",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D28",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D29",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D30",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D31",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D32",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D33",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D34",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D35",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D37",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D38",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D39",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D40",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D41",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D42",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     },
+     {
+      "agency_id": "MTASBWY",
+      "route_id": "Q",
+      "stop_id": "D43",
+      "transit_realtime.mercury_entity_selector": {
+       "sort_order": "MTASBWY:Q:13"
+      }
+     }
+    ],
+    "header_text": {
+     "translation": [
+      {
+       "text": "[Q] runs every 30 minutes between Atlantic Av-Barclays Ctr and Coney Island-Stillwell Av",
+       "language": "en"
+      },
+      {
+       "text": "<p>[Q] runs every 30 minutes between <strong>Atlantic Av-Barclays Ctr</strong> and <strong>Coney Island-Stillwell Av</strong></p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "description_text": {
+     "translation": [
+      {
+       "text": "[Q] service runs in two sections:\n1. Between 96 St and Atlantic Av-Barclays Ctr ([D] [N][R] platform)\n2. Between Atlantic Av-Barclays Ctr and Coney Island-Stillwell Av\nTransfer at Atlantic Av-Barclays Ctr to continue your trip\nNote: All trains at 7 Av and Prospect Park board from the Coney Island-bound platform.\n\nWhat's happening?\nWe're replacing tracks\n\n[accessibility icon] This service change affects one or more ADA accessible stations and these travel alternatives may not be fully accessible. Please contact 511 to plan your trip.",
+       "language": "en"
+      },
+      {
+       "text": "<p>[Q] service runs in two sections:</p><p>1. Between <strong>96 St</strong> and <strong>Atlantic Av-Barclays Ctr</strong> ([D] [N][R] platform)</p><p>2. Between <strong>Atlantic Av-Barclays Ctr</strong> and <strong>Coney Island-Stillwell Av</strong></p><ul><li><p>Transfer at <strong>Atlantic Av-Barclays Ctr</strong> to continue your trip</p></li></ul><p><strong>Note:</strong> All trains at <strong>7 Av</strong> and <strong>Prospect Park</strong> board from the Coney Island-bound platform.</p><p style=\"min-height:10px\"></p><p><strong>What's happening?</strong></p><p>We're replacing tracks</p><p style=\"min-height:10px\"></p><p>[accessibility icon] This service change affects one or more ADA accessible stations and these travel alternatives may not be fully accessible. Please contact 511 to plan your trip.</p>",
+       "language": "en-html"
+      }
+     ]
+    },
+    "transit_realtime.mercury_alert": {
+     "created_at": 1797009304,
+     "updated_at": 1797616341,
+     "alert_type": "Reduced Service",
+     "display_before_active": 3600,
+     "human_readable_active_period": {
+      "translation": [
+       {
+        "text": "Jan 12 - 15, Tue to Fri, and Jan 20 - 22, Wed to Fri, 12:01 AM to 5:00 AM",
+        "language": "en"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
