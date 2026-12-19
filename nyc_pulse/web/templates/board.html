@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Reload every 30 s. The station stays selected because it's in the URL. #}
+  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
+  <title>NYC Pulse · Subway board</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+</head>
+<body>
+<main class="board">
+
+  <header class="board-head">
+    <h1>NYC PULSE</h1>
+    <div class="clock">
+      <span class="clock-time">{{ now | ny_time }}</span>
+      <span class="clock-zone">NEW YORK</span>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="next-title">
+    <form class="station-picker" method="get" action="/">
+      <h2 id="next-title"><label for="station">NEXT TRAINS AT</label></h2>
+      <select id="station" name="station" onchange="this.form.submit()">
+        {% for option in stations %}
+          <option value="{{ option.id }}" {% if option.id == station_id %}selected{% endif %}>
+            {{ option.name }} ({{ option.lines | join(' ') }})
+          </option>
+        {% else %}
+          <option value="{{ station_id }}">{{ station_name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit">SHOW</button></noscript>
+    </form>
+
+    {% if arrivals %}
+      <ol class="rows">
+        {% for arrival in arrivals %}
+          <li class="row">
+            <span class="badge" style="background: {{ arrival.line.color }}; color: {{ arrival.line.text_color }}"
+                  title="{{ arrival.line.name }}">{{ arrival.line.label }}</span>
+            <span class="dest">{{ arrival.headsign | upper }}{% if arrival.delayed %} <em class="flag">DELAYED</em>{% endif %}</span>
+            <span class="when">
+              {% if arrival.minutes == 0 %}DUE{% else %}{{ arrival.minutes }} MIN{% endif %}
+              <small>{{ arrival.arrival_time | ny_time }}</small>
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="empty">NO TRAINS EXPECTED. IS THE FETCHER RUNNING?</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="lines-title">
+    <h2 id="lines-title">ALL LINES</h2>
+    <ul class="rows lines">
+      {% for status in lines %}
+        <li class="row{% if not status.has_data %} no-data{% endif %}">
+          <span class="badge" style="background: {{ status.line.color }}; color: {{ status.line.text_color }}">{{ status.line.label }}</span>
+          <span class="dest">{{ status.line.name | upper }}</span>
+          <span class="when">
+            {% if not status.has_data %}
+              NO DATA
+            {% elif status.running == 0 %}
+              NOT RUNNING
+            {% else %}
+              {{ status.running }} RUNNING{% if status.delayed %} <em class="flag">{{ status.delayed }} DLY</em>{% endif %}
+            {% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <footer class="credits">
+    <p>Updated {{ last_update | ny_time(with_seconds=True) }} New York time · refreshes every {{ refresh_seconds }} s</p>
+    <p>Subway data from the MTA (GTFS-realtime feeds). Not affiliated with or endorsed by the MTA.
+       Line badges and colors are our own.</p>
+    <p>Font: Doto, SIL Open Font License 1.1.</p>
+  </footer>
+
+</main>
+</body>
+</html>

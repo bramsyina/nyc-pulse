@@ -1,0 +1,176 @@
+/* NYC Pulse LED departure board.
+   Amber dot-matrix text on near-black. Font: Doto (SIL OFL 1.1, see fonts/OFL.txt). */
+
+@font-face {
+  font-family: "Doto";
+  src: url("fonts/Doto-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0a0907;
+  --panel: #120f0a;
+  --amber: #ffb22e;
+  --amber-dim: #b07a1c;
+  --amber-off: #2a1f0c;
+  --red: #ff5a3c;
+  --glow: 0 0 6px rgba(255, 178, 46, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  color: var(--amber);
+  font-family: "Doto", "Courier New", monospace;
+  font-weight: 800;
+  /* Rounded dots read more like LEDs (Doto's ROND axis). */
+  font-variation-settings: "ROND" 100;
+  letter-spacing: 0.04em;
+  text-shadow: var(--glow);
+}
+
+.board {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 16px 12px 32px;
+}
+
+.board-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 14px;
+  border-bottom: 2px dotted var(--amber-dim);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 7vw, 2.8rem);
+  font-weight: 900;
+}
+
+.clock { text-align: right; }
+.clock-time { display: block; font-size: clamp(1.4rem, 5vw, 2rem); }
+.clock-zone { font-size: 0.8rem; color: var(--amber-dim); text-shadow: none; }
+
+.panel {
+  margin-top: 18px;
+  padding: 12px;
+  background-color: var(--panel);
+  /* A faint grid of unlit dots behind the text, like an LED panel. */
+  background-image: radial-gradient(var(--amber-off) 1px, transparent 1.6px);
+  background-size: 6px 6px;
+  border: 1px solid #2b2214;
+  border-radius: 6px;
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--amber);
+}
+
+.station-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.station-picker h2 { margin: 0; }
+
+select, button {
+  flex: 1 1 220px;
+  max-width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--amber);
+  background: #000;
+  border: 1px solid var(--amber-dim);
+  border-radius: 4px;
+  text-shadow: none;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 2px;
+  border-top: 1px dotted #3a2c12;
+  font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+}
+
+.row:first-child { border-top: none; }
+
+/* Our own line badge: a rounded square with the line letter in our font. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 7px;
+  font-family: "Doto", monospace;
+  font-weight: 900;
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+.dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.when small {
+  display: block;
+  font-size: 0.7em;
+  color: var(--amber-dim);
+  text-shadow: none;
+}
+
+.flag {
+  font-style: normal;
+  color: var(--red);
+  text-shadow: 0 0 6px rgba(255, 90, 60, 0.6);
+  font-size: 0.8em;
+}
+
+.lines .row { font-size: clamp(0.95rem, 3.6vw, 1.15rem); padding: 5px 2px; }
+.lines .badge { width: 2rem; height: 2rem; font-size: 1rem; }
+.no-data { opacity: 0.45; }
+
+.empty { margin: 12px 0; color: var(--amber-dim); }
+
+.credits {
+  margin-top: 22px;
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  color: var(--amber-dim);
+  text-shadow: none;
+}
+
+.credits p { margin: 4px 0; }
