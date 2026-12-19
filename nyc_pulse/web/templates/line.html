@@ -47,7 +47,8 @@
       <ul class="rows waits">
         {% for wait in status.waits %}
           <li class="row">
-            <span class="dest">{{ ('toward ' ~ wait.toward) | upper if wait.toward else wait.direction }}</span>
+            <span class="badge line-{{ line.route_id }}">{{ line.label }}</span>
+            <span class="dest">{{ ('to ' ~ wait.toward) | upper if wait.toward else wait.direction }}</span>
             <span class="when">
               {% if wait.too_long %}<em class="flag">{{ wait.minutes }} MIN</em>{% else %}{{ wait.minutes }} MIN{% endif %}
               <small>flag at {{ wait.limit.total_seconds() | minutes }}</small>

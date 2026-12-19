@@ -35,7 +35,7 @@ MTA feeds / Citi Bike / weather / events
         |
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
-     Flask API -> /api/lines, /api/lines/<line>/history, later /api/bikes, /api/weather, /api/events
+     Flask API -> /api/lines, /api/lines/<line>/history, /health, later /api/bikes, /api/weather, /api/events
         |
      website   -> LED departure board + a map of the city
 ```

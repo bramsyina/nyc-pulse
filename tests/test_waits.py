@@ -63,7 +63,7 @@ def add_line(session, line, feed, now, last_train_minutes, direction="N", gap_se
             session.add(ScheduledGap(line=line, direction=direction, hour_of_week=how, gap_seconds=gap_seconds,
                                      trains=10, feed_version="test", computed_at=now))
     if not session.scalar(select(FetchRun).where(FetchRun.feed_id == feed)):
-        for m in range(0, 121):
+        for m in range(120, -1, -1):  # oldest first, like the real fetcher
             session.add(FetchRun(feed_id=feed, fetched_at=now - timedelta(minutes=m), ok=True))
     for i, m in enumerate(last_train_minutes):
         session.add(LastTrain(line=line, stop_id=f"X{i:02}{direction}", direction=direction,
@@ -128,3 +128,19 @@ def test_fetcher_remembers_the_last_train_per_platform(session_factory):
         update_last_trains(session, minutes(20))
         rows = session.execute(select(LastTrain.stop_id, LastTrain.arrived_at).order_by(LastTrain.stop_id)).all()
     assert rows == [("L02N", minutes(4)), ("L03N", minutes(16))]
+
+
+def test_board_line_page_and_api_show_a_stuck_line(session_factory, make_app):
+    with session_factory() as session:
+        add_line(session, "A", "gtfs-ace", NOW, [38, 40, 41, 44])
+        session.commit()
+    client = make_app(NOW).test_client()
+
+    assert "NO TRAINS 40 MIN" in client.get("/").get_data(as_text=True)
+    assert "NO TRAINS FOR 40 MIN" in client.get("/lines/A").get_data(as_text=True)
+    line_a = next(line for line in client.get("/api/lines").json["lines"] if line["id"] == "A")
+    assert line_a["no_trains_too_long"] is True
+    assert line_a["waits"][0] == {
+        "direction": "N", "toward": None, "seconds_since_last_train": 2430,  # median of 38, 40, 41, 44 min
+        "normal_gap_seconds": 600, "limit_seconds": 1800, "too_long": True,
+    }
