@@ -1,29 +1,39 @@
 """The fetcher loop: every 60 seconds, read all 8 subway feeds and store them.
+Slower jobs run on their own timers inside the same loop:
+
+    alerts     every 2 min    MTA service alerts
+    gaps       every 5 min    settled arrivals -> headways -> hourly summary
+    schedule   every 6 hours  re-download the timetable, but only if it's a week old
+    cleanup    every hour     delete raw data older than a few days
 
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
-              python -m nyc_pulse.fetcher --once   (one cycle, then stop)
+              python -m nyc_pulse.fetcher --once   (every job once, then stop)
 
-If one feed is down, we log it, store a failed fetch run, and carry on with
-the others. The next cycle simply tries again.
+If one feed or job fails, we log it and carry on with the others. The next
+cycle simply tries again.
 """
 
 import argparse
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
+from sqlalchemy.orm import Session
 
-from nyc_pulse.config import NEW_YORK
+from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
+from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary
 from nyc_pulse.fetcher.parse import parse_feed
+from nyc_pulse.fetcher.schedule import refresh_schedule
+from nyc_pulse.fetcher.service_alerts import fetch_service_alerts
 from nyc_pulse.fetcher.store import record_failed_run, save_feed
 from nyc_pulse.lines import FEEDS
 
 CYCLE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 15
-USER_AGENT = "nyc-pulse/0.1 (student portfolio project)"
 
 log = logging.getLogger("nyc_pulse.fetcher")
 
@@ -80,13 +90,64 @@ def summary_line(result: CycleResult, seconds: float, now: datetime) -> str:
     return line
 
 
+@dataclass
+class Job:
+    """Something the fetcher does every so often. action returns a short note
+    for the log line, or None when there's nothing worth saying."""
+
+    name: str
+    every: timedelta
+    action: Callable[[Session, datetime], str | None]
+    next_due: float = 0.0  # time.monotonic() value; 0 means "run right away"
+
+
+def update_gaps(session: Session, now: datetime) -> str:
+    headways = update_headways(session, now)
+    update_hourly_summary(session, now)
+    return f"gaps +{headways}"
+
+
+def clean_up(session: Session, now: datetime) -> str | None:
+    deleted = delete_old_data(session, now)
+    return f"cleaned {deleted} old rows" if deleted else None
+
+
+def default_jobs() -> list[Job]:
+    return [
+        Job("alerts", timedelta(minutes=2), fetch_service_alerts),
+        Job("gaps", timedelta(minutes=5), update_gaps),
+        Job("schedule", timedelta(hours=6), refresh_schedule),
+        Job("cleanup", timedelta(hours=1), clean_up),
+    ]
+
+
+def run_due_jobs(session_factory, jobs: list[Job], now: datetime, clock=time.monotonic) -> list[str]:
+    """Run every job whose timer is up. A failing job never stops the others."""
+    notes = []
+    for job in jobs:
+        if clock() < job.next_due:
+            continue
+        job.next_due = clock() + job.every.total_seconds()
+        with session_factory() as session:
+            try:
+                note = job.action(session, now)
+            except Exception as error:
+                session.rollback()
+                log.warning("job %s failed: %s: %s", job.name, type(error).__name__, error)
+                note = f"{job.name} failed ({type(error).__name__})"
+        if note:
+            notes.append(note)
+    return notes
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch live subway data every 60 seconds.")
-    parser.add_argument("--once", action="store_true", help="run one cycle and stop")
+    parser.add_argument("--once", action="store_true", help="run every job once and stop")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
     session_factory = make_session_factory(make_engine())
+    jobs = default_jobs()
 
     print(f"Fetching {len(FEEDS)} subway feeds every {CYCLE_SECONDS} s. Press Ctrl+C to stop.", flush=True)
     try:
@@ -94,7 +155,9 @@ def main() -> None:
             started = time.monotonic()
             try:
                 result = run_cycle(session_factory)
-                print(summary_line(result, time.monotonic() - started, datetime.now(timezone.utc)), flush=True)
+                notes = run_due_jobs(session_factory, jobs, datetime.now(timezone.utc))
+                line = summary_line(result, time.monotonic() - started, datetime.now(timezone.utc))
+                print(" | ".join([line, *notes]), flush=True)
             except Exception:
                 # e.g. the database itself is unreachable: log it, try next cycle
                 log.exception("cycle failed, retrying in %s s", CYCLE_SECONDS)
