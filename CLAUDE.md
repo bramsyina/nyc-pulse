@@ -7,7 +7,7 @@ A live dashboard of how New York moves right now: subway gaps, Citi Bike, weathe
 - **Bram** owns the project and tests everything on his PC.
 - **Claude (chat)** plans the work, writes the step prompts and reviews the code on GitHub.
 - **Claude Code (you)** builds each step, runs it and tests it.
-- Bram must be able to explain every part in an interview. Keep the code simple and readable, and prefer plain, well-named functions over clever tricks. Add a short comment wherever the *why* isn't obvious.
+- Keep the code simple and readable, and explain each step in plain language. Prefer plain, well-named functions over clever tricks. Add a short comment wherever the *why* isn't obvious.
 - At the end of every step, write a plain-language summary for Bram covering what you built, how the data flows, how to try it, and anything that went wrong or is still open.
 
 ## Environment
@@ -55,9 +55,10 @@ The fetcher and the website are separate processes. The website only reads from 
 ## Plan
 
 - **Week 1:** live trains on screen (fetcher, database, a first LED-board page)
-- **Week 2:** gap history, API, "today vs. normal" charts, PostgreSQL, online
-- **Week 3:** map, Citi Bike, weather by area
-- **Week 4:** events with ticket links, connections between layers, tests and CI, README and demo
+- **Week 2:** gap history, "worse than usual", service alerts, API, "today vs. normal" charts, PostgreSQL, Docker and CI (2a), then online (2b)
+- **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains
+- **Week 4:** Citi Bike and weather by area
+- **Week 5:** events with ticket links, connections between layers, polish, README and demo
 
 ## Style of the board
 

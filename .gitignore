@@ -227,3 +227,6 @@ data/
 *.db
 *.db-wal
 *.db-shm
+
+# Bram's private learning notes
+NOTES.md
