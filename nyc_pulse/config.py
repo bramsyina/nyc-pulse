@@ -19,6 +19,9 @@ NEW_YORK = ZoneInfo("America/New_York")
 
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "nyc_pulse.db"
 
+# Sent with every request, so the MTA can see who is calling.
+USER_AGENT = "nyc-pulse/0.2 (student portfolio project)"
+
 
 def database_url() -> str:
     """The SQLAlchemy URL from .env, or a local SQLite file when it's empty."""
@@ -27,3 +30,15 @@ def database_url() -> str:
         return url
     DEFAULT_DATABASE_PATH.parent.mkdir(exist_ok=True)
     return f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+
+
+def normalize_database_url(url: str) -> str:
+    """Make PostgreSQL URLs use the psycopg (version 3) driver we install.
+
+    Hosting companies hand out URLs like "postgres://..." or
+    "postgresql://...", which SQLAlchemy would read as the older psycopg2.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url

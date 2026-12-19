@@ -1,0 +1,60 @@
+"""Every number you might want to tweak, in one place.
+
+Change a value here and both the fetcher and the website pick it up after a
+restart. NORMAL_SOURCE can also be set in .env.
+"""
+
+import os
+from datetime import timedelta
+
+# --- "Worse than usual" -----------------------------------------------------
+
+# A line is worse than usual when its median gap is at least this many times
+# the normal gap.
+WORSE_THAN_USUAL_FACTOR = 1.5
+
+# How far back we look to judge "right now".
+RECENT_WINDOW = timedelta(minutes=30)
+
+# With fewer gaps than this in the recent window we don't judge at all:
+# a single long gap shouldn't turn a whole line red.
+MIN_GAPS_FOR_VERDICT = 6
+
+# What "normal" means:
+#   "schedule": the gap the MTA timetable promises for that line, direction
+#               and hour of the week (the default)
+#   "history":  our own median for that weekday and hour, once we have at
+#               least HISTORY_WEEKS_NEEDED weeks of it; until then we fall
+#               back to the schedule
+NORMAL_SOURCE = os.environ.get("NORMAL_SOURCE", "schedule").strip() or "schedule"
+HISTORY_WEEKS_NEEDED = 2
+HISTORY_WEEKS_USED = 8  # look back at most this many weeks
+
+# --- Turning predictions into real arrivals ---------------------------------
+
+# A stop drops out of the feed when the train leaves it. We only trust the
+# last prediction as a real arrival if it was due no later than this after we
+# last saw it. Otherwise the trip was probably cancelled or cut short.
+SETTLE_TOLERANCE = timedelta(minutes=3)
+
+# The other direction: if we kept seeing a stop for longer than this after
+# its predicted time, the prediction was stale (a train waiting to start its
+# trip often keeps an old departure time), so we don't trust it.
+MAX_DWELL = timedelta(minutes=10)
+
+# If we didn't fetch a feed for longer than this (fetcher off, feed down), we
+# can't know which trains came in between, so gaps across that pause are skipped.
+MAX_FETCH_GAP = timedelta(minutes=3)
+
+# Two "arrivals" of the same line at the same platform closer than this are
+# almost always one train listed twice, not a real gap.
+MIN_REAL_GAP = timedelta(seconds=30)
+
+# --- How long we keep data ---------------------------------------------------
+
+RAW_KEEP_DAYS = 3  # trips, stop arrivals, fetch runs, trip delay alerts
+HEADWAY_KEEP_DAYS = 7  # one row per train per platform; the biggest table
+# The hourly summary and the scheduled gaps are small and kept forever.
+
+# How often the fetcher re-downloads the MTA timetable for "normal".
+SCHEDULE_REFRESH_DAYS = 7

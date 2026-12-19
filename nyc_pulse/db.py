@@ -6,16 +6,20 @@ How "what is running now" works: every time the fetcher reads a feed it adds a
 row to fetch_runs. Trips, stop arrivals and alerts are updated in place and
 remember the id of the last run that saw them (last_seen_run_id). Something is
 "current" when it was seen by the newest successful run of its feed. Rows that
-drop out of the feed stay in the table, which gives us history for week 2:
-the last prediction for a stop is roughly when the train really arrived.
+drop out of the feed stay in the table for a few days: the last prediction
+for a stop is roughly when the train really arrived (see fetcher/history.py).
 """
 
 from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean,
+    func,
+    select,
     DateTime,
+    Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -24,9 +28,10 @@ from sqlalchemy import (
     create_engine,
     event,
 )
+from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
-from nyc_pulse.config import database_url
+from nyc_pulse.config import database_url, normalize_database_url
 
 
 class UTCDateTime(TypeDecorator):
@@ -66,7 +71,7 @@ class FetchRun(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     feed_id: Mapped[str] = mapped_column(String(20), index=True)
-    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     feed_timestamp: Mapped[datetime | None] = mapped_column(UTCDateTime)  # when the MTA built the feed
     ok: Mapped[bool] = mapped_column(Boolean)
     error: Mapped[str | None] = mapped_column(Text)
@@ -87,13 +92,13 @@ class Trip(Base):
     route_id: Mapped[str] = mapped_column(String(10))  # as in the feed, e.g. "6X"
     line: Mapped[str] = mapped_column(String(10), index=True)  # our line, e.g. "6"
     direction: Mapped[str | None] = mapped_column(String(1))  # "N" or "S"
-    headsign: Mapped[str | None] = mapped_column(String(80))  # where it's going
+    headsign: Mapped[str | None] = mapped_column(Text)  # where it's going
     final_station_id: Mapped[str | None] = mapped_column(String(10))
     start_date: Mapped[str] = mapped_column(String(8))  # YYYYMMDD, New York service day
     underway: Mapped[bool] = mapped_column(Boolean)  # has left its first station
     assigned: Mapped[bool] = mapped_column(Boolean)  # a real train is assigned
     first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
-    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     last_seen_run_id: Mapped[int] = mapped_column(ForeignKey("fetch_runs.id"), index=True)
 
 
@@ -109,9 +114,9 @@ class StopArrival(Base):
     station_id: Mapped[str] = mapped_column(String(10), index=True)  # station, e.g. "127"
     line: Mapped[str] = mapped_column(String(10))
     direction: Mapped[str | None] = mapped_column(String(1))
-    arrival_time: Mapped[datetime] = mapped_column(UTCDateTime)
+    arrival_time: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
-    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     last_seen_run_id: Mapped[int] = mapped_column(ForeignKey("fetch_runs.id"), index=True)
 
 
@@ -130,20 +135,148 @@ class Alert(Base):
     last_seen_run_id: Mapped[int] = mapped_column(ForeignKey("fetch_runs.id"), index=True)
 
 
+class Headway(Base):
+    """One train's real arrival at one platform, and the gap since the train before.
+
+    "Gap" (headway) is what riders feel: how long you wait between two trains
+    of the same line, at the same platform, in the same direction.
+    """
+
+    __tablename__ = "headways"
+    __table_args__ = (
+        UniqueConstraint("trip_uid", "stop_id"),
+        Index("ix_headways_line_arrived", "line", "arrived_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    trip_uid: Mapped[str] = mapped_column(String(80))
+    stop_id: Mapped[str] = mapped_column(String(10))  # platform, e.g. "127S"
+    station_id: Mapped[str] = mapped_column(String(10))
+    line: Mapped[str] = mapped_column(String(10))
+    direction: Mapped[str | None] = mapped_column(String(1))
+    arrived_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    gap_seconds: Mapped[int] = mapped_column(Integer)
+
+
+class HourlyGap(Base):
+    """Summary of one hour of gaps for one line and direction. Kept forever."""
+
+    __tablename__ = "hourly_gaps"
+    __table_args__ = (
+        UniqueConstraint("line", "direction", "hour_start"),
+        Index("ix_hourly_gaps_line_how", "line", "hour_of_week"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    line: Mapped[str] = mapped_column(String(10))
+    direction: Mapped[str] = mapped_column(String(1))
+    hour_start: Mapped[datetime] = mapped_column(UTCDateTime)
+    hour_of_week: Mapped[int] = mapped_column(Integer)  # New York time, Monday 0:00 = 0
+    train_count: Mapped[int] = mapped_column(Integer)
+    median_gap_seconds: Mapped[float] = mapped_column(Float)
+    p90_gap_seconds: Mapped[float] = mapped_column(Float)
+
+
+class ScheduledGap(Base):
+    """The timetable's typical gap for a line, direction and hour of the week."""
+
+    __tablename__ = "scheduled_gaps"
+    __table_args__ = (UniqueConstraint("line", "direction", "hour_of_week"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    line: Mapped[str] = mapped_column(String(10))
+    direction: Mapped[str] = mapped_column(String(1))
+    hour_of_week: Mapped[int] = mapped_column(Integer)  # New York time, Monday 0:00 = 0
+    gap_seconds: Mapped[float] = mapped_column(Float)  # median over all platforms
+    trains: Mapped[int] = mapped_column(Integer)  # scheduled arrivals behind it
+    feed_version: Mapped[str] = mapped_column(String(100))
+    computed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ServiceAlert(Base):
+    """An MTA service alert: planned work, suspensions, delays and so on."""
+
+    __tablename__ = "service_alerts"
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)  # the MTA's id
+    alert_type: Mapped[str] = mapped_column(String(80))  # e.g. "Delays"
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    period_text: Mapped[str | None] = mapped_column(Text)  # e.g. "Sat 2 AM to Mon 5 AM"
+    updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    last_seen_run_id: Mapped[int] = mapped_column(ForeignKey("fetch_runs.id"), index=True)
+
+
+class ServiceAlertLine(Base):
+    """Which lines an alert affects (one row per line)."""
+
+    __tablename__ = "service_alert_lines"
+
+    alert_id: Mapped[str] = mapped_column(ForeignKey("service_alerts.id", ondelete="CASCADE"), primary_key=True)
+    line: Mapped[str] = mapped_column(String(10), primary_key=True)
+
+
+class ServiceAlertPeriod(Base):
+    """When an alert is active. Planned work often has several periods."""
+
+    __tablename__ = "service_alert_periods"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    alert_id: Mapped[str] = mapped_column(ForeignKey("service_alerts.id", ondelete="CASCADE"), index=True)
+    starts_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # None = until further notice
+
+
+def latest_ok_runs(session) -> dict[str, FetchRun]:
+    """The newest successful fetch run of every feed, keyed by feed id."""
+    newest = (
+        select(FetchRun.feed_id, func.max(FetchRun.id).label("id"))
+        .where(FetchRun.ok)
+        .group_by(FetchRun.feed_id)
+        .subquery()
+    )
+    runs = session.scalars(select(FetchRun).join(newest, FetchRun.id == newest.c.id))
+    return {run.feed_id: run for run in runs}
+
+
 def make_engine(url: str | None = None):
-    """Create the engine and the tables if they don't exist yet."""
-    engine = create_engine(url or database_url())
+    """Create the engine, plus any tables and indexes that don't exist yet."""
+    engine = create_engine(normalize_database_url(url or database_url()))
     if engine.dialect.name == "sqlite":
         event.listen(engine, "connect", _tune_sqlite)
-    Base.metadata.create_all(engine)
+    create_tables(engine)
     return engine
+
+
+def create_tables(engine) -> None:
+    """Create missing tables and indexes.
+
+    create_all only adds whole tables, so indexes added later to an existing
+    table are created one by one ("checkfirst" skips ones that exist).
+    The website and the fetcher may both start at the same moment; if the
+    other one wins the race we get an error, and simply try once more.
+    """
+    for attempt in range(2):
+        try:
+            Base.metadata.create_all(engine)
+            for table in Base.metadata.sorted_tables:
+                for index in table.indexes:
+                    index.create(engine, checkfirst=True)
+            return
+        except DatabaseError:
+            if attempt == 1:
+                raise
 
 
 def _tune_sqlite(dbapi_connection, _record):
     # WAL mode lets the website read while the fetcher writes, and the busy
     # timeout makes a reader wait a moment instead of failing on a lock.
+    # synchronous=NORMAL is the recommended, much faster setting for WAL.
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.execute("PRAGMA busy_timeout=5000")
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
