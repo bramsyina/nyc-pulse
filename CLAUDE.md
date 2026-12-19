@@ -47,6 +47,8 @@ The fetcher and the website are separate processes. The website only reads from 
 | Layer | Source | Key | Schedule |
 | --- | --- | --- | --- |
 | Subway | MTA GTFS-realtime via the `nyct-gtfs` library (v2+, no key) | none | every 60 s |
+| Subway service alerts | MTA GTFS-RT alerts, JSON version: `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json` | none | every 2 min |
+| Subway timetable ("normal" gaps) | MTA static GTFS: `https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip` (only the computed table is kept) | none | weekly |
 | Citi Bike | GBFS: `https://gbfs.citibikenyc.com/gbfs/en/station_status.json` and `station_information.json` | none | every 60 s |
 | Weather | Open-Meteo or the US National Weather Service (to be decided and checked in week 3) | none | every 15 min |
 | Events | Ticketmaster Discovery API v2 (`TICKETMASTER_API_KEY` in `.env`; free tier, 5,000 calls a day) | yes | a few times a day |
