@@ -1,0 +1,65 @@
+# On every push: run the tests on SQLite and on PostgreSQL, and build the Docker image.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: tests (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgresql]
+
+    services:
+      # Only started for the PostgreSQL run (an empty image means "no service").
+      postgres:
+        image: ${{ matrix.database == 'postgresql' && 'postgres:17' || '' }}
+        env:
+          # A throwaway password for a database that only lives during this job.
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: nyc_pulse_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        env:
+          TEST_DATABASE_URL: ${{ matrix.database == 'postgresql' && 'postgresql://ci:ci@localhost:5432/nyc_pulse_test' || '' }}
+        run: python -m pytest -q
+
+  docker:
+    name: docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t nyc-pulse:ci .
+
+      - name: Check docker-compose.yml
+        env:
+          POSTGRES_PASSWORD: only-for-checking
+        run: docker compose config --quiet
+
+      - name: "Smoke test: the image starts and imports the app"
+        run: docker run --rm nyc-pulse:ci python -c "import nyc_pulse.web, nyc_pulse.fetcher.run; print('ok')"

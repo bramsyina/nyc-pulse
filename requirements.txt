@@ -2,11 +2,14 @@
 nyct-gtfs==2.1.0
 requests==2.34.2
 
-# Database layer: SQLite now, PostgreSQL later by changing DATABASE_URL
+# Database layer: SQLite locally, PostgreSQL online (same code, other DATABASE_URL)
 SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
 
 # Website
 Flask==3.1.3
+# Production web server for Docker/Linux; on Windows use python -m nyc_pulse.web
+gunicorn==27.0.1; platform_system != "Windows"
 
 # Reads settings from .env
 python-dotenv==1.2.4

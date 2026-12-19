@@ -1,0 +1,11 @@
+# Keep the image small and free of secrets and local data.
+.git
+.github
+.claude
+venv
+data
+tests
+.env
+NOTES.md
+**/__pycache__
+*.db

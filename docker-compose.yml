@@ -1,0 +1,43 @@
+# Runs the whole thing: PostgreSQL, the fetcher and the website.
+#   1. Put POSTGRES_PASSWORD=<letters and digits> in .env
+#   2. docker compose up --build
+#   3. Open http://localhost:8000
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: nyc_pulse
+      POSTGRES_USER: nyc_pulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nyc_pulse -d nyc_pulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  fetcher:
+    build: .
+    command: ["python", "-m", "nyc_pulse.fetcher"]
+    environment: &app-environment
+      DATABASE_URL: postgresql://nyc_pulse:${POSTGRES_PASSWORD}@postgres:5432/nyc_pulse
+      NORMAL_SOURCE: ${NORMAL_SOURCE:-schedule}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: .
+    environment: *app-environment
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
