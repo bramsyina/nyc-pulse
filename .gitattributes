@@ -1,0 +1,3 @@
+# Saved feeds and fonts are binary: never convert line endings in them.
+*.pb binary
+*.ttf binary
