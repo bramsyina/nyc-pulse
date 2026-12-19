@@ -58,5 +58,7 @@ def line_page(line_id: str):
             chart_hours=CHART_HOURS,
             window_minutes=int(thresholds.RECENT_WINDOW.total_seconds() // 60),
             factor=thresholds.WORSE_THAN_USUAL_FACTOR,
+            no_train_factor=thresholds.NO_TRAIN_FACTOR,
+            no_train_min=int(thresholds.NO_TRAIN_MIN_WAIT.total_seconds() // 60),
             refresh_seconds=REFRESH_SECONDS * 2,
         )

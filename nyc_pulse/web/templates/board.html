@@ -73,6 +73,7 @@
                 {{ status.running }} RUNNING
               {% endif %}
               <small>
+                {% if status.longest_wait %}<em class="flag">NO TRAINS {{ status.longest_wait.minutes }} MIN</em>{% endif %}
                 {% if status.gap and status.gap.worse_than_usual %}<em class="flag">SLOW</em>{% endif %}
                 {% if status.delayed %}<em class="flag">{{ status.delayed }} DLY</em>{% endif %}
                 {% if status.alerts %}{{ status.alerts | length }} ALERT{{ 'S' if status.alerts | length > 1 }}{% endif %}
@@ -82,6 +83,6 @@
         </li>
       {% endfor %}
     </ul>
-    <p class="more">SLOW = trains further apart than usual. Tap a line for details.</p>
+    <p class="more">SLOW = trains further apart than usual. NO TRAINS = most stations of the line have waited far longer than normal. Tap a line for details.</p>
   </section>
 {% endblock %}

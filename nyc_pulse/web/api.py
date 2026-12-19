@@ -14,6 +14,7 @@ from nyc_pulse.web import queries
 from nyc_pulse.web.alerts import ActiveAlert, active_alerts
 from nyc_pulse.web.context import db_session, iso, now
 from nyc_pulse.web.gaps import GapStatus, gap_history
+from nyc_pulse.web.waits import DirectionWait
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -35,6 +36,17 @@ def gap_json(gap: GapStatus | None) -> dict:
         "normal_source": gap.normal.source if gap.normal else None,
         "ratio": round(gap.ratio, 2) if gap.ratio is not None else None,
         "worse_than_usual": gap.worse_than_usual,
+    }
+
+
+def wait_json(wait: DirectionWait) -> dict:
+    return {
+        "direction": wait.direction,
+        "toward": wait.toward,
+        "seconds_since_last_train": round(wait.wait.total_seconds()),
+        "normal_gap_seconds": _seconds(wait.normal_seconds),
+        "limit_seconds": round(wait.limit.total_seconds()),
+        "too_long": wait.too_long,
     }
 
 
@@ -70,6 +82,8 @@ def lines():
                 "delayed_trips": s.delayed,
                 "gap": gap_json(s.gap),
                 "worse_than_usual": s.gap.worse_than_usual if s.gap else None,
+                "no_trains_too_long": s.longest_wait is not None,
+                "waits": [wait_json(w) for w in s.waits],
                 "alerts": [{"id": a.id, "type": a.alert_type, "title": a.title} for a in s.alerts],
             }
             for s in statuses

@@ -17,6 +17,7 @@ from nyc_pulse.db import Alert, FetchRun, StopArrival, Trip, latest_ok_runs
 from nyc_pulse.lines import LINES, LINES_BY_ID, Line
 from nyc_pulse.web.alerts import ActiveAlert, active_alerts
 from nyc_pulse.web.gaps import GapStatus, line_gap_statuses
+from nyc_pulse.web.waits import DirectionWait, line_waits
 
 STALE_AFTER = timedelta(minutes=3)
 # Keep a train on the board for half a minute after its predicted arrival,
@@ -46,6 +47,13 @@ class LineStatus:
     has_data: bool
     gap: GapStatus | None = None  # recent gaps versus normal
     alerts: list[ActiveAlert] = field(default_factory=list)  # active service alerts
+    waits: list[DirectionWait] = field(default_factory=list)  # wait since the last train, per direction
+
+    @property
+    def longest_wait(self) -> DirectionWait | None:
+        """The direction that has waited too long, the worst one first; None if neither."""
+        too_long = [wait for wait in self.waits if wait.too_long]
+        return max(too_long, key=lambda wait: wait.wait) if too_long else None
 
 
 @dataclass
@@ -90,6 +98,7 @@ def line_statuses(session: Session, now: datetime) -> list[LineStatus]:
 
     gaps = line_gap_statuses(session, now)
     alerts = active_alerts(session, now)
+    waits = line_waits(session, now)
 
     return [
         LineStatus(
@@ -100,6 +109,7 @@ def line_statuses(session: Session, now: datetime) -> list[LineStatus]:
             has_data=line.feed in runs,
             gap=gaps.get(line.route_id),
             alerts=[alert for alert in alerts if line.route_id in alert.lines],
+            waits=waits.get(line.route_id, []),
         )
         for line in LINES
     ]

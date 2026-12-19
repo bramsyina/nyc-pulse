@@ -12,6 +12,9 @@
       <p class="verdict">
         {% if not status.has_data %}
           NO LIVE DATA
+        {% elif status.longest_wait %}
+          <em class="flag">NO TRAINS FOR {{ status.longest_wait.minutes }} MIN</em>
+          {% if status.longest_wait.toward %}<small>toward {{ status.longest_wait.toward }}</small>{% endif %}
         {% elif status.running == 0 %}
           NOT RUNNING NOW
         {% elif gap and gap.worse_than_usual %}
@@ -37,6 +40,27 @@
       "Worse than usual" means at least {{ factor }}&times; normal{% if gap and gap.sample_size %}, based on {{ gap.sample_size }} gaps{% endif %}.
     </p>
   </section>
+
+  {% if status.waits %}
+    <section class="panel" aria-labelledby="waits-title">
+      <h2 id="waits-title">WAIT SINCE THE LAST TRAIN</h2>
+      <ul class="rows waits">
+        {% for wait in status.waits %}
+          <li class="row">
+            <span class="dest">{{ ('toward ' ~ wait.toward) | upper if wait.toward else wait.direction }}</span>
+            <span class="when">
+              {% if wait.too_long %}<em class="flag">{{ wait.minutes }} MIN</em>{% else %}{{ wait.minutes }} MIN{% endif %}
+              <small>flag at {{ wait.limit.total_seconds() | minutes }}</small>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="more">
+        For each station of the line: minutes since the last train, then the middle value over all stations.
+        Flagged at {{ no_train_factor }}&times; the normal gap and at least {{ no_train_min }} min. Never at night.
+      </p>
+    </section>
+  {% endif %}
 
   <section class="panel" aria-labelledby="chart-title">
     <h2 id="chart-title">MINUTES BETWEEN TRAINS · LAST {{ chart_hours }} HOURS</h2>

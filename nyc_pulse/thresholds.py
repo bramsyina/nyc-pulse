@@ -30,6 +30,22 @@ NORMAL_SOURCE = os.environ.get("NORMAL_SOURCE", "schedule").strip() or "schedule
 HISTORY_WEEKS_NEEDED = 2
 HISTORY_WEEKS_USED = 8  # look back at most this many weeks
 
+# --- "No trains for 22 min" -------------------------------------------------
+# A suspended or stuck line has no gaps to measure, so we also watch the wait
+# since the last train, per line and direction. It's flagged when the wait is
+# at least NO_TRAIN_FACTOR x the normal gap AND at least NO_TRAIN_MIN_WAIT.
+NO_TRAIN_FACTOR = 3
+NO_TRAIN_MIN_WAIT = timedelta(minutes=15)
+
+# New York hours in which we never flag a long wait: night service is sparse
+# and irregular. range(0, 6) = midnight to 5:59 AM.
+NIGHT_HOURS = range(0, 6)
+
+# The wait is the median over the line's platforms, so a branch or a skipped
+# station can't trigger it alone. Platforms count if the line served them
+# within this lookback.
+PLATFORM_LOOKBACK = timedelta(hours=3)
+
 # --- Turning predictions into real arrivals ---------------------------------
 
 # A stop drops out of the feed when the train leaves it. We only trust the
