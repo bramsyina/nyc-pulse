@@ -111,9 +111,9 @@ active alerts. `worse_than_usual` is `null` when there isn't enough data to judg
       "id": "1", "label": "1", "name": "Broadway-7 Av local",
       "has_data": true, "trains_running": 15, "trips_starting_soon": 12, "delayed_trips": 0,
       "gap": {
-        "recent_median_seconds": 450, "sample_size": 212,
+        "recent_median_seconds": 492, "sample_size": 192,
         "normal_seconds": 420, "normal_source": "schedule",
-        "ratio": 1.07, "worse_than_usual": false
+        "ratio": 1.17, "worse_than_usual": false
       },
       "worse_than_usual": false,
       "alerts": [{ "id": "lmm:planned_work:36269", "type": "Reduced Service", "title": "[1] runs every 8 minutes" }]
@@ -130,9 +130,9 @@ Unknown line: 404. Bad `hours`: 400.
 
 ```json
 {
-  "line": "A", "hours": 24, "bucket_minutes": 15, "normal_source": "schedule",
+  "line": "L", "hours": 24, "bucket_minutes": 15, "normal_source": "schedule",
   "points": [
-    { "start": "2026-12-19T15:00:00Z", "median_gap_seconds": 540, "normal_gap_seconds": 600, "gaps_measured": 48 }
+    { "start": "2026-12-19T15:00:00Z", "median_gap_seconds": 403, "normal_gap_seconds": 285, "gaps_measured": 6 }
   ]
 }
 ```
