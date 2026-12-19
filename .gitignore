@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NYC Pulse: local database files
+data/
+*.db
+*.db-wal
+*.db-shm

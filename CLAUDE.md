@@ -1,0 +1,71 @@
+# NYC Pulse
+
+A live dashboard of how New York moves right now: subway gaps, Citi Bike, weather by neighborhood and tonight's events, styled as a retro LED departure board. This is a public portfolio project for Bram Smidt, who is applying for software internships in New York.
+
+## How we work
+
+- **Bram** owns the project and tests everything on his PC.
+- **Claude (chat)** plans the work, writes the step prompts and reviews the code on GitHub.
+- **Claude Code (you)** builds each step, runs it and tests it.
+- Bram must be able to explain every part in an interview. Keep the code simple and readable, and prefer plain, well-named functions over clever tricks. Add a short comment wherever the *why* isn't obvious.
+- At the end of every step, write a plain-language summary for Bram covering what you built, how the data flows, how to try it, and anything that went wrong or is still open.
+
+## Environment
+
+- Windows 11, PowerShell, Python 3 in a `venv/` folder.
+- Give every command in PowerShell syntax.
+- Work in small commits with clear messages, and push when a step is done and tested.
+
+## Hard rules
+
+- **Never commit secrets.** API keys live in `.env`, which is gitignored. Keep `.env.example` up to date with empty placeholders. Before every commit, check that no key, token or password is staged.
+- **No MTA logos, official line bullets, maps or symbols.** They need a license. Use our own line badges: simple colored circles or squares with the letter or number in our own font.
+- **No copied branding** from Citi Bike, Ticketmaster or anyone else. Show "data from ..." credits in plain text where a source's terms ask for it.
+- **Fonts and assets** must carry an open license (for example the SIL Open Font License). Keep the license file in the repo.
+- **Times:** store everything in UTC and display it in New York time (`America/New_York` via `zoneinfo`, plus the `tzdata` package on Windows). Bram is in Amsterdam, so never use the machine's local time for display or calculations.
+- **Be polite to free APIs:** respect rate limits, use timeouts, and keep going calmly when a feed is down (log it and retry on the next cycle).
+- Don't delete files outside this repo, and ask before deleting anything inside it that you didn't create in this step.
+
+## Architecture
+
+```
+MTA feeds / Citi Bike / weather / events
+        |  (scheduled)
+     fetcher   -> pulls each source on its own schedule, stores raw-ish rows, calculates train gaps
+        |
+     database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
+        |
+     Flask API -> /api/lines, /api/lines/<line>/history, later /api/bikes, /api/weather, /api/events
+        |
+     website   -> LED departure board + a map of the city
+```
+
+The fetcher and the website are separate processes. The website only reads from the database, so it never waits on an outside service.
+
+## Data sources
+
+| Layer | Source | Key | Schedule |
+| --- | --- | --- | --- |
+| Subway | MTA GTFS-realtime via the `nyct-gtfs` library (v2+, no key) | none | every 60 s |
+| Citi Bike | GBFS: `https://gbfs.citibikenyc.com/gbfs/en/station_status.json` and `station_information.json` | none | every 60 s |
+| Weather | Open-Meteo or the US National Weather Service (to be decided and checked in week 3) | none | every 15 min |
+| Events | Ticketmaster Discovery API v2 (`TICKETMASTER_API_KEY` in `.env`; free tier, 5,000 calls a day) | yes | a few times a day |
+| Street events | NYC Open Data permitted events (to be checked) | none | daily |
+
+## Plan
+
+- **Week 1:** live trains on screen (fetcher, database, a first LED-board page)
+- **Week 2:** gap history, API, "today vs. normal" charts, PostgreSQL, online
+- **Week 3:** map, Citi Bike, weather by area
+- **Week 4:** events with ticket links, connections between layers, tests and CI, README and demo
+
+## Style of the board
+
+Orange or amber dot-matrix text on near-black, like a station departure board, for example `A · Far Rockaway · 3 min`. Use our own badge colors per line group. Keep it readable on a phone.
+
+## Quality bar
+
+- `pytest` tests for parsing and calculations, using saved sample feed files in `tests/fixtures/` so the tests run offline.
+- Run the tests before every push.
+- Keep `requirements.txt` current.
+- Keep `README.md` with how to run it locally.

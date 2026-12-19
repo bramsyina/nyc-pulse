@@ -1,0 +1,18 @@
+# Live subway data (MTA GTFS-realtime, no API key needed)
+nyct-gtfs==2.1.0
+requests==2.34.2
+
+# Database layer: SQLite now, PostgreSQL later by changing DATABASE_URL
+SQLAlchemy==2.1.10
+
+# Website
+Flask==3.1.3
+
+# Reads settings from .env
+python-dotenv==1.2.4
+
+# Time zone data for zoneinfo; Windows has no built-in tz database
+tzdata==2026.6
+
+# Tests
+pytest==9.2.0
