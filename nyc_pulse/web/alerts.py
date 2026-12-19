@@ -104,7 +104,7 @@ def with_badges(text: str | None) -> Markup:
         if line is None:
             return inner.removesuffix(" icon")  # already escaped below
         return (
-            f'<span class="badge badge-inline" style="background: {line.color}; color: {line.text_color}">'
+            f'<span class="badge badge-inline line-{line.route_id}">'
             f"{escape(line.label)}</span>"
         )
 

@@ -6,10 +6,17 @@
   </div>
 
   {% if chart.has_data %}
+    {# Label positions. A <style> block with this request's nonce is allowed by
+       our Content-Security-Policy; style="" attributes would not be. #}
+    <style nonce="{{ csp_nonce() }}">
+      {% for label in chart.y_labels %}#gap-chart .y-labels span:nth-child({{ loop.index }}) { top: {{ label.percent }}%; }
+      {% endfor %}{% for label in chart.x_labels %}#gap-chart .x-labels span:nth-child({{ loop.index }}) { left: {{ label.percent }}%; }
+      {% endfor %}
+    </style>
     <div class="chart-area" id="gap-chart" role="img"
          aria-label="Minutes between {{ line.label }} trains over the last {{ chart_hours }} hours compared with normal. The table below has the numbers.">
       <div class="y-labels">
-        {% for label in chart.y_labels %}<span style="top: {{ label.percent }}%">{{ label.text }}</span>{% endfor %}
+        {% for label in chart.y_labels %}<span>{{ label.text }}</span>{% endfor %}
       </div>
       <div class="plot">
         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
@@ -22,7 +29,7 @@
         <div class="tooltip" hidden></div>
       </div>
       <div class="x-labels">
-        {% for label in chart.x_labels %}<span class="{{ 'minor' if label.minor }}" style="left: {{ label.percent }}%">{{ label.text }}</span>{% endfor %}
+        {% for label in chart.x_labels %}<span class="{{ 'minor' if label.minor }}">{{ label.text }}</span>{% endfor %}
       </div>
       <script type="application/json" class="chart-data">{{ chart.points | tojson }}</script>
     </div>

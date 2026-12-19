@@ -65,6 +65,7 @@ def test_importance_order():
 
 def test_badges_in_alert_text_are_ours_and_html_is_escaped():
     html = str(with_badges("No [A] trains, take the [shuttle bus icon] <script>"))
-    assert 'class="badge badge-inline"' in html and ">A</span>" in html
+    assert 'class="badge badge-inline line-A"' in html and ">A</span>" in html
+    assert "style=" not in html  # colors come from /line-colors.css (our CSP blocks inline styles)
     assert "shuttle bus" in html and "[" not in html
     assert "<script>" not in html and "&lt;script&gt;" in html

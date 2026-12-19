@@ -5,7 +5,7 @@
   <section class="panel" aria-labelledby="next-title">
     <form class="station-picker" method="get" action="{{ url_for('pages.board') }}">
       <h2 id="next-title"><label for="station">NEXT TRAINS AT</label></h2>
-      <select id="station" name="station" onchange="this.form.submit()">
+      <select id="station" name="station">
         {% for option in stations %}
           <option value="{{ option.id }}" {% if option.id == station_id %}selected{% endif %}>
             {{ option.name }} ({{ option.lines | join(' ') }})
@@ -21,7 +21,7 @@
       <ol class="rows">
         {% for arrival in arrivals %}
           <li class="row">
-            <span class="badge" style="background: {{ arrival.line.color }}; color: {{ arrival.line.text_color }}"
+            <span class="badge line-{{ arrival.line.route_id }}"
                   title="{{ arrival.line.name }}">{{ arrival.line.label }}</span>
             <span class="dest">{{ arrival.headsign | upper }}{% if arrival.delayed %} <em class="flag">DELAYED</em>{% endif %}</span>
             <span class="when">
@@ -57,7 +57,7 @@
       {% for status in lines %}
         <li>
           <a class="row{% if not status.has_data %} no-data{% endif %}" href="{{ url_for('pages.line_page', line_id=status.line.route_id) }}">
-            <span class="badge" style="background: {{ status.line.color }}; color: {{ status.line.text_color }}">{{ status.line.label }}</span>
+            <span class="badge line-{{ status.line.route_id }}">{{ status.line.label }}</span>
             <span class="dest">
               {{ status.line.name | upper }}
               {% if status.gap and status.gap.recent_median and status.running %}
@@ -85,4 +85,8 @@
     </ul>
     <p class="more">SLOW = trains further apart than usual. NO TRAINS = most stations of the line have waited far longer than normal. Tap a line for details.</p>
   </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='board.js') }}"></script>
 {% endblock %}

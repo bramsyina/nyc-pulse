@@ -13,6 +13,7 @@ from nyc_pulse.lines import LINES_BY_ID
 from nyc_pulse.web import queries
 from nyc_pulse.web.alerts import ActiveAlert, active_alerts
 from nyc_pulse.web.context import db_session, iso, now
+from nyc_pulse.web.security import bad_request
 from nyc_pulse.web.gaps import GapStatus, gap_history
 from nyc_pulse.web.waits import DirectionWait
 
@@ -94,13 +95,13 @@ def lines():
 @api.get("/lines/<line_id>/history")
 def line_history(line_id: str):
     if line_id not in LINES_BY_ID:
-        abort(404, description=f"Unknown line {line_id!r}")
+        abort(404)
     # Flask's type=int would quietly fall back to the default for "abc",
-    # so we check the text ourselves.
+    # so we check the text ourselves (and its length, before turning it into a number).
     text = request.args.get("hours", "24")
-    hours = int(text) if text.isdigit() else 0
+    hours = int(text) if len(text) <= 3 and text.isdigit() else 0
     if not 1 <= hours <= MAX_HISTORY_HOURS:
-        abort(400, description=f"hours must be a whole number from 1 to {MAX_HISTORY_HOURS}")
+        raise bad_request(f"hours must be a whole number from 1 to {MAX_HISTORY_HOURS}")
     moment = now()
     with db_session() as session:
         bucket, points = gap_history(session, line_id, moment, hours)
@@ -123,6 +124,8 @@ def line_history(line_id: str):
 
 @api.get("/stations/<station_id>/arrivals")
 def station_arrivals(station_id: str):
+    if not queries.is_known_station(station_id):
+        abort(404)
     moment = now()
     with db_session() as session:
         arrivals = queries.next_arrivals(session, station_id, moment)
@@ -146,12 +149,9 @@ def station_arrivals(station_id: str):
 @api.get("/alerts")
 def alerts():
     line_id = request.args.get("line")
+    if line_id is not None and line_id not in LINES_BY_ID:
+        raise bad_request("line must be a line id like A, 7 or GS")
     with db_session() as session:
         found = active_alerts(session, now(), line=line_id)
     return jsonify(alerts=[alert_json(a) for a in found])
 
-
-@api.errorhandler(400)
-@api.errorhandler(404)
-def json_error(error):
-    return jsonify(error=error.description), error.code

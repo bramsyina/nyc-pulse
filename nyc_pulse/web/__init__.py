@@ -12,7 +12,9 @@ from nyc_pulse.config import NEW_YORK
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.web.alerts import with_badges
 from nyc_pulse.web.api import api
+from nyc_pulse.web.health import health
 from nyc_pulse.web.pages import pages
+from nyc_pulse.web.security import install_security
 
 
 def utc_now() -> datetime:
@@ -28,6 +30,8 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
 
     app.register_blueprint(pages)
     app.register_blueprint(api)
+    app.register_blueprint(health)
+    install_security(app)
 
     @app.template_filter("ny_time")
     def ny_time(value: datetime | None, with_seconds: bool = False) -> str:

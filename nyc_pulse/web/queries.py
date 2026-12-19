@@ -38,6 +38,16 @@ def station_name(station_id: str) -> str:
         return station_id
 
 
+STATION_ID = re.compile(r"[A-Z0-9]{1,5}")  # e.g. "127", "A27", "R16"
+
+
+def is_known_station(station_id: str) -> bool:
+    """Only well-formed ids of real stations; anything else is refused."""
+    if not STATION_ID.fullmatch(station_id):
+        return False
+    return station_name(station_id) != station_id
+
+
 @dataclass
 class LineStatus:
     line: Line

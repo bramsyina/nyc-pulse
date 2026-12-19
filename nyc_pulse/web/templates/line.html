@@ -5,7 +5,7 @@
   <p class="back"><a href="{{ url_for('pages.board') }}">&larr; BOARD</a></p>
 
   <section class="panel line-head">
-    <span class="badge badge-big" style="background: {{ line.color }}; color: {{ line.text_color }}">{{ line.label }}</span>
+    <span class="badge badge-big line-{{ line.route_id }}">{{ line.label }}</span>
     <div>
       <h2>{{ line.name | upper }}</h2>
       {% set gap = status.gap %}

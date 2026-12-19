@@ -1,9 +1,9 @@
 """The HTML pages: the departure board and one page per line."""
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, Response, abort, render_template, request
 
 from nyc_pulse import thresholds
-from nyc_pulse.lines import LINES_BY_ID
+from nyc_pulse.lines import LINES, LINES_BY_ID
 from nyc_pulse.web import queries
 from nyc_pulse.web.alerts import active_alerts
 from nyc_pulse.web.chart import build_chart
@@ -22,6 +22,8 @@ CHART_HOURS = 24
 def board():
     moment = now()
     station_id = request.args.get("station", DEFAULT_STATION)
+    if not queries.is_known_station(station_id):
+        station_id = DEFAULT_STATION  # a typo or a made-up id: just show the default
     with db_session() as session:
         alerts = active_alerts(session, moment)
         return render_template(
@@ -37,6 +39,19 @@ def board():
             more_alerts=max(0, len(alerts) - BOARD_ALERTS),
             refresh_seconds=REFRESH_SECONDS,
         )
+
+
+@pages.get("/line-colors.css")
+def line_colors():
+    """Our badge colors as CSS classes (.line-A and so on), made from lines.py so
+    the colors live in one place."""
+    css = "\n".join(
+        f".line-{line.route_id} {{ background: {line.color}; color: {line.text_color}; }}" for line in LINES
+    )
+    response = Response(css + "\n", mimetype="text/css")
+    response.cache_control.public = True
+    response.cache_control.max_age = 3600
+    return response
 
 
 @pages.get("/lines/<line_id>")

@@ -74,3 +74,8 @@ HEADWAY_KEEP_DAYS = 7  # one row per train per platform; the biggest table
 
 # How often the fetcher re-downloads the MTA timetable for "normal".
 SCHEDULE_REFRESH_DAYS = 7
+
+# --- Health check ------------------------------------------------------------
+
+# /health answers 503 when the newest stored feed is older than this.
+HEALTH_MAX_FETCH_AGE = timedelta(minutes=5)

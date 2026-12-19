@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYC Pulse · {{ code }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+  <link rel="stylesheet" href="{{ url_for('pages.line_colors') }}">
+</head>
+<body>
+<main class="board">
+  <header class="board-head">
+    <h1><a href="{{ url_for('pages.board') }}">NYC PULSE</a></h1>
+  </header>
+  <section class="panel">
+    <h2>{{ code }}</h2>
+    <p class="empty">{{ message | upper }}</p>
+    <p class="back"><a href="{{ url_for('pages.board') }}">&larr; BACK TO THE BOARD</a></p>
+  </section>
+</main>
+</body>
+</html>
