@@ -114,8 +114,17 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=nycpulse.dev" \
             -addext "subjectAltName=DNS:nycpulse.dev,DNS:*.nycpulse.dev" \
             -keyout deploy/certs/origin.key -out deploy/certs/origin.pem
+          # The same permissions as on the server (docs/DEPLOY.md, step 4).
+          sudo chown root:root deploy/certs/origin.key
+          sudo chmod 600 deploy/certs/origin.key
           cp .env.production.example .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+
+      - name: Check the Caddyfile
+        run: |
+          docker run --rm -e SITE_ADDRESS=nycpulse.dev \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/deploy/certs:/etc/caddy/certs:ro" \
+            caddy:2.11 caddy validate --config /etc/caddy/Caddyfile
 
       - name: Deploy with scripts/deploy.sh
         env:
@@ -174,4 +183,11 @@ jobs:
 
       - name: Show the logs if something failed
         if: failure()
-        run: docker compose logs --tail 80
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 80
+          # The same as annotations: those show on the run's page without signing in.
+          for service in caddy web fetcher migrate postgres; do
+            text="$(docker compose logs --no-color --tail 12 "$service" 2>&1 | cut -c1-220 | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')"
+            echo "::warning title=$service logs::$text"
+          done
