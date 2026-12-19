@@ -13,8 +13,6 @@ from sqlalchemy.orm import Session
 from nyc_pulse.db import Alert, FetchRun, StopArrival, Trip
 from nyc_pulse.fetcher.parse import ParsedFeed
 
-# SQLite allows at most 32,766 values in one statement; stay well below it.
-BATCH_SIZE = 500
 
 
 def record_failed_run(session: Session, feed_id: str, fetched_at: datetime, error: str) -> FetchRun:
@@ -65,10 +63,10 @@ def _upsert(session: Session, model, rows: list[dict], key: list[str]) -> None:
     insert = {"sqlite": sqlite.insert, "postgresql": postgresql.insert}[dialect]
     update_columns = [c for c in rows[0] if c not in key and c != "first_seen_at"]
 
-    for start in range(0, len(rows), BATCH_SIZE):
-        statement = insert(model).values(rows[start : start + BATCH_SIZE])
-        statement = statement.on_conflict_do_update(
-            index_elements=key,
-            set_={column: statement.excluded[column] for column in update_columns},
-        )
-        session.execute(statement)
+    statement = insert(model)
+    statement = statement.on_conflict_do_update(
+        index_elements=key,
+        set_={column: statement.excluded[column] for column in update_columns},
+    )
+    # Passing the rows separately lets SQLAlchemy send them in efficient batches.
+    session.execute(statement, rows)

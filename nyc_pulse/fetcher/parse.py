@@ -74,10 +74,23 @@ def station_of(stop_id: str) -> str:
     return stop_id
 
 
+_reader = None
+
+
+def feed_reader() -> NYCTFeed:
+    """One shared nyct-gtfs reader, so its station and route lists load only once.
+
+    The dummy URL is never used: we hand it bytes we downloaded ourselves.
+    """
+    global _reader
+    if _reader is None:
+        _reader = NYCTFeed("https://example.invalid/feed", fetch_immediately=False)
+    return _reader
+
+
 def parse_feed(feed_id: str, feed_bytes: bytes) -> ParsedFeed:
     """Parse one feed. Raises an exception if the bytes are not a valid feed."""
-    # A dummy URL: we already have the bytes, so the library must not download.
-    feed = NYCTFeed("https://example.invalid/feed", fetch_immediately=False)
+    feed = feed_reader()
     feed.load_gtfs_bytes(feed_bytes)
     raw = feed._feed  # the protobuf message, for the raw UTC timestamps
 
