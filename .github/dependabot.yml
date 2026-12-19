@@ -1,0 +1,26 @@
+# Dependabot opens a pull request when a newer version of something we use
+# comes out, so security fixes don't go unnoticed. CI tests each one.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-packages:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker  # FROM python:... in the Dockerfile
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose  # postgres and caddy images
+    directory: /
+    schedule:
+      interval: weekly
