@@ -230,3 +230,11 @@ data/
 
 # Bram's private learning notes
 NOTES.md
+
+# NYC Pulse: production secrets and data. Never commit these.
+.env.production
+deploy/certs/*
+!deploy/certs/README.md
+*.pem
+*.key
+backups/

@@ -1,3 +1,7 @@
 # Saved feeds and fonts are binary: never convert line endings in them.
 *.pb binary
 *.ttf binary
+# Shell scripts and server config run on Linux: always LF line endings,
+# also when checked out on Windows.
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

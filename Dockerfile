@@ -20,5 +20,7 @@ RUN useradd --create-home --uid 1000 app && mkdir data && chown app data
 USER app
 
 EXPOSE 8000
+# One worker process with 8 threads: the rate limiter keeps its counts in
+# memory, and with one process every request sees the same counts.
 # Many hosts tell the app which port to use through $PORT, hence "sh -c".
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT} --workers 2 --timeout 60 'nyc_pulse.web:create_app()'"]
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT} --workers 1 --threads 8 --timeout 60 'nyc_pulse.web:create_app()'"]

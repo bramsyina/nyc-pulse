@@ -1,0 +1,128 @@
+# Production setup for one server (Ubuntu, 2 vCPU, 4 GB RAM).
+#
+# Only Caddy can be reached from the internet, on ports 80 and 443, and the
+# firewall only lets Cloudflare in. The website listens on 127.0.0.1 (the
+# server itself), the fetcher and PostgreSQL have no ports at all.
+#
+# On the server, .env (copied from .env.production.example) holds the
+# settings and contains COMPOSE_FILE=docker-compose.prod.yml, so a plain
+# "docker compose ps" or "docker compose logs web" uses this file.
+# docs/DEPLOY.md has the full runbook.
+
+name: nyc-pulse
+
+# Keep at most 3 x 10 MB of logs per container, so logs can't fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared by migrate, fetcher and web: they're the same image.
+x-app: &app
+  build: .
+  image: nyc-pulse:latest
+  environment:
+    DATABASE_URL: postgresql://nyc_pulse:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/nyc_pulse
+    NORMAL_SOURCE: ${NORMAL_SOURCE:-schedule}
+    # The website only believes X-Real-IP from these addresses: Caddy reaches
+    # it through Docker's private network (see nyc_pulse/web/client_ip.py).
+    TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  # The app never writes to its own files; only /tmp is writable (the timetable
+  # download goes there). An attacker who got in couldn't change the code.
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging: *logging
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: nyc_pulse
+      POSTGRES_USER: nyc_pulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nyc_pulse -d nyc_pulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+
+  # Runs once at every start or deploy: brings the tables up to date, then exits.
+  migrate:
+    <<: *app
+    command: ["python", "-m", "nyc_pulse.migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 256m
+    restart: "no"
+
+  fetcher:
+    <<: *app
+    command: ["python", "-m", "nyc_pulse.fetcher"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 768m
+
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"  # only reachable from the server itself (Caddy)
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # "Is the website answering at all?" Any HTTP answer counts, also a 503
+    # from /health (that means the data is stale, not that the site is down).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r, urllib.error as e\ntry: r.urlopen('http://127.0.0.1:8000/health', timeout=5)\nexcept e.HTTPError: pass"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    mem_limit: 512m
+
+  caddy:
+    image: caddy:2.11
+    # Caddy uses the server's own network, so the firewall (ufw) decides who
+    # may reach ports 80 and 443. Ports published by Docker would bypass ufw.
+    network_mode: host
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-nycpulse.dev}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/certs:/etc/caddy/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE  # to listen on ports 80 and 443
+    mem_limit: 256m
+    logging: *logging
+    restart: unless-stopped
+
+# Memory budget (4 GB server): postgres 1 GB + fetcher 768 MB + web 512 MB
+# + caddy 256 MB = about 2.5 GB, leaving room for Ubuntu, Docker and builds.
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

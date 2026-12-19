@@ -1,0 +1,56 @@
+# Caddy: the only program the internet can reach on our server.
+# It does HTTPS (with the Cloudflare Origin certificate), redirects plain
+# HTTP to HTTPS, and passes requests on to the website on 127.0.0.1:8000.
+
+{
+	# Caddy's admin API would let any program on the server reconfigure it.
+	# We don't need it: restarting the container reloads this file.
+	admin off
+
+	servers {
+		# Cloudflare talks to us over HTTP/1.1 or HTTP/2 on TCP, so no HTTP/3 (UDP).
+		protocols h1 h2
+		# Drop slow or stuck connections instead of keeping them open forever.
+		timeouts {
+			read_header 10s
+			read_body 10s
+			write 30s
+			idle 2m
+		}
+	}
+}
+
+# The site itself. SITE_ADDRESS comes from .env (normally nycpulse.dev).
+{$SITE_ADDRESS:nycpulse.dev} {
+	# Our certificate from Cloudflare instead of one from Let's Encrypt.
+	# Cloudflare checks it in "Full (strict)" mode.
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+
+	encode zstd gzip
+
+	# We accept no uploads; refuse big request bodies early.
+	request_body {
+		max_size 16KB
+	}
+
+	# Don't advertise which web server software we run.
+	header -Server
+
+	reverse_proxy 127.0.0.1:8000 {
+		# Tell the app who really connected to us (a Cloudflare server).
+		# This overwrites any X-Real-IP a visitor sends themselves.
+		header_up X-Real-IP {remote_host}
+		header_down -Server
+		# While the website restarts during a deploy, wait and retry for up
+		# to 15 seconds instead of showing visitors an error.
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}
+
+# www.nycpulse.dev -> nycpulse.dev
+www.{$SITE_ADDRESS:nycpulse.dev} {
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+	header -Server
+	redir https://{$SITE_ADDRESS:nycpulse.dev}{uri} permanent
+}
