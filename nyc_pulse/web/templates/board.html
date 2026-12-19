@@ -1,26 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  {# Reload every 30 s. The station stays selected because it's in the URL. #}
-  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
-  <title>NYC Pulse · Subway board</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
-</head>
-<body>
-<main class="board">
+{% extends "base.html" %}
+{% block title %}NYC Pulse · Subway board{% endblock %}
 
-  <header class="board-head">
-    <h1>NYC PULSE</h1>
-    <div class="clock">
-      <span class="clock-time">{{ now | ny_time }}</span>
-      <span class="clock-zone">NEW YORK</span>
-    </div>
-  </header>
-
+{% block content %}
   <section class="panel" aria-labelledby="next-title">
-    <form class="station-picker" method="get" action="/">
+    <form class="station-picker" method="get" action="{{ url_for('pages.board') }}">
       <h2 id="next-title"><label for="station">NEXT TRAINS AT</label></h2>
       <select id="station" name="station" onchange="this.form.submit()">
         {% for option in stations %}
@@ -53,34 +36,52 @@
     {% endif %}
   </section>
 
+  {% if alerts %}
+    <section class="panel" aria-labelledby="alerts-title">
+      <h2 id="alerts-title">SERVICE ALERTS</h2>
+      <ul class="alerts">
+        {% for alert in alerts %}
+          <li class="alert">
+            <span class="alert-type{% if 'Delay' in alert.alert_type or 'Suspend' in alert.alert_type %} serious{% endif %}">{{ alert.alert_type | upper }}</span>
+            <p class="alert-title">{{ alert.title | with_badges }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if more_alerts %}<p class="more">+ {{ more_alerts }} MORE ON THE LINE PAGES</p>{% endif %}
+    </section>
+  {% endif %}
+
   <section class="panel" aria-labelledby="lines-title">
     <h2 id="lines-title">ALL LINES</h2>
     <ul class="rows lines">
       {% for status in lines %}
-        <li class="row{% if not status.has_data %} no-data{% endif %}">
-          <span class="badge" style="background: {{ status.line.color }}; color: {{ status.line.text_color }}">{{ status.line.label }}</span>
-          <span class="dest">{{ status.line.name | upper }}</span>
-          <span class="when">
-            {% if not status.has_data %}
-              NO DATA
-            {% elif status.running == 0 %}
-              NOT RUNNING
-            {% else %}
-              {{ status.running }} RUNNING{% if status.delayed %} <em class="flag">{{ status.delayed }} DLY</em>{% endif %}
-            {% endif %}
-          </span>
+        <li>
+          <a class="row{% if not status.has_data %} no-data{% endif %}" href="{{ url_for('pages.line_page', line_id=status.line.route_id) }}">
+            <span class="badge" style="background: {{ status.line.color }}; color: {{ status.line.text_color }}">{{ status.line.label }}</span>
+            <span class="dest">
+              {{ status.line.name | upper }}
+              {% if status.gap and status.gap.recent_median and status.running %}
+                <small>every {{ status.gap.recent_median | minutes }}{% if status.gap.normal %} · normal {{ status.gap.normal.seconds | minutes }}{% endif %}</small>
+              {% endif %}
+            </span>
+            <span class="when">
+              {% if not status.has_data %}
+                NO DATA
+              {% elif status.running == 0 %}
+                NOT RUNNING
+              {% else %}
+                {{ status.running }} RUNNING
+              {% endif %}
+              <small>
+                {% if status.gap and status.gap.worse_than_usual %}<em class="flag">SLOW</em>{% endif %}
+                {% if status.delayed %}<em class="flag">{{ status.delayed }} DLY</em>{% endif %}
+                {% if status.alerts %}{{ status.alerts | length }} ALERT{{ 'S' if status.alerts | length > 1 }}{% endif %}
+              </small>
+            </span>
+          </a>
         </li>
       {% endfor %}
     </ul>
+    <p class="more">SLOW = trains further apart than usual. Tap a line for details.</p>
   </section>
-
-  <footer class="credits">
-    <p>Updated {{ last_update | ny_time(with_seconds=True) }} New York time · refreshes every {{ refresh_seconds }} s</p>
-    <p>Subway data from the MTA (GTFS-realtime feeds). Not affiliated with or endorsed by the MTA.
-       Line badges and colors are our own.</p>
-    <p>Font: Doto, SIL Open Font License 1.1.</p>
-  </footer>
-
-</main>
-</body>
-</html>
+{% endblock %}

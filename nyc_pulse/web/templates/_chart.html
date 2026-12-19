@@ -1,0 +1,44 @@
+{# The "today vs normal" chart. Lines in SVG, labels in HTML; see web/chart.py. #}
+<figure class="chart">
+  <div class="chart-legend" aria-hidden="true">
+    <span><i class="key key-today"></i>TODAY</span>
+    <span><i class="key key-normal"></i>NORMAL</span>
+  </div>
+
+  {% if chart.has_data %}
+    <div class="chart-area" id="gap-chart" role="img"
+         aria-label="Minutes between {{ line.label }} trains over the last {{ chart_hours }} hours compared with normal. The table below has the numbers.">
+      <div class="y-labels">
+        {% for label in chart.y_labels %}<span style="top: {{ label.percent }}%">{{ label.text }}</span>{% endfor %}
+      </div>
+      <div class="plot">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <line class="axis" x1="0" y1="100" x2="1000" y2="100" />
+          {% for y in chart.gridlines %}<line class="grid" x1="0" y1="{{ y }}" x2="1000" y2="{{ y }}" />{% endfor %}
+          <path class="normal" d="{{ chart.normal_path }}" />
+          {% for d in chart.today_paths %}<path class="today" d="{{ d }}" />{% endfor %}
+        </svg>
+        <div class="crosshair" hidden></div>
+        <div class="tooltip" hidden></div>
+      </div>
+      <div class="x-labels">
+        {% for label in chart.x_labels %}<span class="{{ 'minor' if label.minor }}" style="left: {{ label.percent }}%">{{ label.text }}</span>{% endfor %}
+      </div>
+      <script type="application/json" class="chart-data">{{ chart.points | tojson }}</script>
+    </div>
+
+    <details class="chart-table">
+      <summary>Show as table</summary>
+      <table>
+        <thead><tr><th>Time (NY)</th><th>Gap today</th><th>Normal</th></tr></thead>
+        <tbody>
+          {% for p in chart.points | reverse if p.today %}
+            <tr><td>{{ p.time }}</td><td>{{ p.today }} min</td><td>{{ p.normal ~ ' min' if p.normal else '--' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  {% else %}
+    <p class="empty">NO GAPS MEASURED YET. THE FETCHER NEEDS A FEW MINUTES OF DATA.</p>
+  {% endif %}
+</figure>

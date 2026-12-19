@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}NYC Pulse · {{ line.label }} {{ line.name }}{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('pages.board') }}">&larr; BOARD</a></p>
+
+  <section class="panel line-head">
+    <span class="badge badge-big" style="background: {{ line.color }}; color: {{ line.text_color }}">{{ line.label }}</span>
+    <div>
+      <h2>{{ line.name | upper }}</h2>
+      {% set gap = status.gap %}
+      <p class="verdict">
+        {% if not status.has_data %}
+          NO LIVE DATA
+        {% elif status.running == 0 %}
+          NOT RUNNING NOW
+        {% elif gap and gap.worse_than_usual %}
+          <em class="flag">WORSE THAN USUAL</em>
+        {% elif gap and gap.worse_than_usual == false %}
+          RUNNING NORMALLY
+        {% else %}
+          NOT ENOUGH DATA YET
+        {% endif %}
+      </p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <dl class="stats">
+      <div><dt>TRAINS RUNNING</dt><dd>{{ status.running }}</dd></div>
+      <div><dt>GAP, LAST {{ window_minutes }} MIN</dt><dd>{{ gap.recent_median | minutes if gap else '--' }}</dd></div>
+      <div><dt>NORMAL NOW</dt><dd>{{ gap.normal.seconds | minutes if gap and gap.normal else '--' }}</dd></div>
+    </dl>
+    <p class="more">
+      Gap = median time between two {{ line.label }} trains at the same platform.
+      Normal comes from the {{ 'MTA timetable' if not gap or not gap.normal or gap.normal.source == 'schedule' else 'our own history' }}.
+      "Worse than usual" means at least {{ factor }}&times; normal{% if gap and gap.sample_size %}, based on {{ gap.sample_size }} gaps{% endif %}.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="chart-title">
+    <h2 id="chart-title">MINUTES BETWEEN TRAINS · LAST {{ chart_hours }} HOURS</h2>
+    {% include "_chart.html" %}
+  </section>
+
+  <section class="panel" aria-labelledby="line-alerts-title">
+    <h2 id="line-alerts-title">SERVICE ALERTS</h2>
+    {% if status.alerts %}
+      <ul class="alerts">
+        {% for alert in status.alerts %}
+          <li class="alert">
+            <span class="alert-type{% if 'Delay' in alert.alert_type or 'Suspend' in alert.alert_type %} serious{% endif %}">{{ alert.alert_type | upper }}</span>
+            <p class="alert-title">{{ alert.title | with_badges }}</p>
+            {% if alert.period_text %}<p class="alert-period">{{ alert.period_text }}</p>{% endif %}
+            {% if alert.description %}
+              <details><summary>More</summary><p class="alert-text">{{ alert.description | with_badges }}</p></details>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">NO ACTIVE ALERTS FOR THIS LINE.</p>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='chart.js') }}"></script>
+{% endblock %}

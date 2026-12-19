@@ -174,3 +174,131 @@ select, button {
 }
 
 .credits p { margin: 4px 0; }
+
+/* ---- Week 2: links, alerts, line page, chart ---------------------------- */
+
+a { color: inherit; }
+h1 a { text-decoration: none; }
+
+/* Line rows are links to the line page. */
+.lines a.row { text-decoration: none; }
+.lines a.row:hover, .lines a.row:focus-visible { background: rgba(255, 178, 46, 0.06); outline: none; }
+.lines li:first-child .row { border-top: none; }
+
+.dest small {
+  display: block;
+  font-size: 0.72em;
+  color: var(--amber-dim);
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.more {
+  margin: 10px 0 0;
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  color: var(--amber-dim);
+  text-shadow: none;
+}
+
+/* Service alerts: the MTA's own text, so a plain readable font. */
+.alerts { list-style: none; margin: 0; padding: 0; }
+.alert { padding: 9px 2px; border-top: 1px dotted #3a2c12; }
+.alert:first-child { border-top: none; }
+.alert-type { font-size: 0.85rem; }
+.alert-type.serious { color: var(--red); text-shadow: 0 0 6px rgba(255, 90, 60, 0.6); }
+.alert-title, .alert-period, .alert-text {
+  margin: 4px 0 0;
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: #f3d9a8;
+  text-shadow: none;
+}
+.alert-period { font-size: 0.85rem; color: var(--amber-dim); }
+.alert details { margin-top: 4px; font-family: system-ui, sans-serif; font-weight: 400; letter-spacing: 0; text-shadow: none; }
+.alert summary { cursor: pointer; color: var(--amber-dim); font-size: 0.85rem; }
+.alert-text { font-size: 0.9rem; }
+
+.badge-inline {
+  width: 1.45em;
+  height: 1.45em;
+  font-size: 0.8em;
+  border-radius: 4px;
+  vertical-align: 0.05em;
+}
+
+/* Line page */
+.back { margin: 14px 0 0; }
+.back a { text-decoration: none; }
+.line-head { display: flex; align-items: center; gap: 16px; }
+.line-head h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 4.5vw, 1.5rem); }
+.badge-big { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; border-radius: 10px; flex: none; }
+.verdict { margin: 0; font-size: 1.1rem; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+.stats dt { font-size: 0.75rem; color: var(--amber-dim); text-shadow: none; }
+.stats dd { margin: 4px 0 0; font-size: clamp(1.4rem, 6vw, 2rem); }
+
+/* Chart: amber solid line for today, dim dotted line for normal. */
+.chart { margin: 0; }
+.chart-legend { display: flex; gap: 18px; font-size: 0.85rem; margin-bottom: 8px; }
+.key { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
+.key-today { border-top: 2px solid var(--amber); }
+.key-normal { border-top: 2px dotted var(--amber-dim); }
+
+.chart-area {
+  position: relative;
+  padding: 8px 0 24px 52px; /* room for the y labels (left) and x labels (below) */
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: none;
+  font-size: 12px;
+  color: var(--amber-dim);
+}
+.plot { position: relative; height: 200px; touch-action: pan-y; }
+.plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plot path, .plot line { fill: none; vector-effect: non-scaling-stroke; }
+.plot .today { stroke: var(--amber); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255, 178, 46, 0.6)); }
+.plot .normal { stroke: var(--amber-dim); stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }
+.plot .grid { stroke: #2b2214; stroke-width: 1; }
+.plot .axis { stroke: #4a3817; stroke-width: 1; }
+
+.y-labels { position: absolute; left: 0; top: 8px; bottom: 24px; width: 46px; }
+.y-labels span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.x-labels { position: absolute; left: 52px; right: 0; bottom: 0; height: 18px; }
+.x-labels span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.crosshair { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid rgba(255, 178, 46, 0.5); pointer-events: none; }
+.tooltip {
+  position: absolute;
+  top: 4px;
+  padding: 6px 9px;
+  background: #000;
+  border: 1px solid var(--amber-dim);
+  border-radius: 4px;
+  color: #f3d9a8;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tooltip strong { color: var(--amber); font-weight: 600; }
+.tooltip-time { color: var(--amber-dim); margin-bottom: 2px; }
+
+.chart-table { margin-top: 10px; font-family: system-ui, sans-serif; font-weight: 400; letter-spacing: 0; text-shadow: none; font-size: 0.85rem; }
+.chart-table summary { cursor: pointer; color: var(--amber-dim); }
+.chart-table table { width: 100%; margin-top: 6px; border-collapse: collapse; color: #f3d9a8; }
+.chart-table th, .chart-table td { text-align: left; padding: 3px 6px; border-bottom: 1px dotted #3a2c12; }
+
+@media (max-width: 520px) {
+  .x-labels .minor { display: none; }
+  .stats dt { font-size: 0.65rem; }
+}

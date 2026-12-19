@@ -6,15 +6,17 @@ its lines show "no data" instead of old predictions.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from nyct_gtfs.gtfs_static_types import Stations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from nyc_pulse.db import Alert, FetchRun, StopArrival, Trip
+from nyc_pulse.db import Alert, FetchRun, StopArrival, Trip, latest_ok_runs
 from nyc_pulse.lines import LINES, LINES_BY_ID, Line
+from nyc_pulse.web.alerts import ActiveAlert, active_alerts
+from nyc_pulse.web.gaps import GapStatus, line_gap_statuses
 
 STALE_AFTER = timedelta(minutes=3)
 # Keep a train on the board for half a minute after its predicted arrival,
@@ -42,6 +44,8 @@ class LineStatus:
     waiting: int  # trips about to start
     delayed: int  # trips with a delay alert
     has_data: bool
+    gap: GapStatus | None = None  # recent gaps versus normal
+    alerts: list[ActiveAlert] = field(default_factory=list)  # active service alerts
 
 
 @dataclass
@@ -58,18 +62,6 @@ class Arrival:
     arrival_time: datetime  # UTC
     minutes: int
     delayed: bool
-
-
-def latest_ok_runs(session: Session) -> dict[str, FetchRun]:
-    """The newest successful fetch run of every feed, keyed by feed id."""
-    newest = (
-        select(FetchRun.feed_id, func.max(FetchRun.id).label("id"))
-        .where(FetchRun.ok)
-        .group_by(FetchRun.feed_id)
-        .subquery()
-    )
-    runs = session.scalars(select(FetchRun).join(newest, FetchRun.id == newest.c.id))
-    return {run.feed_id: run for run in runs}
 
 
 def fresh_runs(session: Session, now: datetime) -> dict[str, FetchRun]:
@@ -96,6 +88,9 @@ def line_statuses(session: Session, now: datetime) -> list[LineStatus]:
         ).all()
     )
 
+    gaps = line_gap_statuses(session, now)
+    alerts = active_alerts(session, now)
+
     return [
         LineStatus(
             line=line,
@@ -103,6 +98,8 @@ def line_statuses(session: Session, now: datetime) -> list[LineStatus]:
             waiting=waiting.get(line.route_id, 0),
             delayed=delayed.get(line.route_id, 0),
             has_data=line.feed in runs,
+            gap=gaps.get(line.route_id),
+            alerts=[alert for alert in alerts if line.route_id in alert.lines],
         )
         for line in LINES
     ]

@@ -1,4 +1,4 @@
-"""The website: a Flask app that shows the LED departure board.
+"""The website: a Flask app with the LED departure board, line pages and a JSON API.
 
 It only reads from the database, so a slow or broken MTA feed never makes
 the page slow. Run it with:  python -m nyc_pulse.web
@@ -6,14 +6,13 @@ the page slow. Run it with:  python -m nyc_pulse.web
 
 from datetime import datetime, timezone
 
-from flask import Flask, render_template, request
+from flask import Flask
 
 from nyc_pulse.config import NEW_YORK
 from nyc_pulse.db import make_engine, make_session_factory
-from nyc_pulse.web import queries
-
-DEFAULT_STATION = "127"  # Times Sq-42 St on the 1 2 3
-REFRESH_SECONDS = 30
+from nyc_pulse.web.alerts import with_badges
+from nyc_pulse.web.api import api
+from nyc_pulse.web.pages import pages
 
 
 def utc_now() -> datetime:
@@ -23,7 +22,12 @@ def utc_now() -> datetime:
 def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     """Build the app. Tests pass their own database URL and a fixed clock."""
     app = Flask(__name__)
-    session_factory = make_session_factory(make_engine(database_url))
+    app.config["SESSION_FACTORY"] = make_session_factory(make_engine(database_url))
+    app.config["CLOCK"] = clock
+    app.json.sort_keys = False  # keep API fields in the order we wrote them
+
+    app.register_blueprint(pages)
+    app.register_blueprint(api)
 
     @app.template_filter("ny_time")
     def ny_time(value: datetime | None, with_seconds: bool = False) -> str:
@@ -33,22 +37,12 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
         pattern = "%I:%M:%S %p" if with_seconds else "%I:%M %p"
         return value.astimezone(NEW_YORK).strftime(pattern).lstrip("0")
 
-    @app.route("/")
-    def board():
-        now = clock()
-        with session_factory() as session:
-            stations = queries.stations_with_trains(session, now)
-            station_id = request.args.get("station", DEFAULT_STATION)
-            return render_template(
-                "board.html",
-                now=now,
-                last_update=queries.last_update(session),
-                lines=queries.line_statuses(session, now),
-                stations=stations,
-                station_id=station_id,
-                station_name=queries.station_name(station_id),
-                arrivals=queries.next_arrivals(session, station_id, now),
-                refresh_seconds=REFRESH_SECONDS,
-            )
+    @app.template_filter("minutes")
+    def minutes(seconds: float | None) -> str:
+        """Seconds -> "7 min" for the board."""
+        if seconds is None:
+            return "--"
+        return f"{round(seconds / 60)} min"
 
+    app.add_template_filter(with_badges, "with_badges")
     return app

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Reload now and then. Anything you picked stays, because it's in the URL. #}
+  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
+  <title>{% block title %}NYC Pulse{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+</head>
+<body>
+<main class="board">
+
+  <header class="board-head">
+    <h1><a href="{{ url_for('pages.board') }}">NYC PULSE</a></h1>
+    <div class="clock">
+      <span class="clock-time">{{ now | ny_time }}</span>
+      <span class="clock-zone">NEW YORK</span>
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <footer class="credits">
+    <p>Updated {{ last_update | ny_time(with_seconds=True) }} New York time · refreshes every {{ refresh_seconds }} s</p>
+    <p>Subway data and service alerts from the MTA (GTFS and GTFS-realtime feeds). Not affiliated with or endorsed by the MTA.
+       Line badges and colors are our own.</p>
+    <p>Font: Doto, SIL Open Font License 1.1. <a href="https://github.com/bramsyina/nyc-pulse">Source and API docs</a>.</p>
+  </footer>
+
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

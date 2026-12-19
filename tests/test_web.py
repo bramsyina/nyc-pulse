@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from nyc_pulse.web import create_app, queries
+from nyc_pulse.web import queries
 from tests.conftest import FEED_TIME
 
 TIMES_SQ = "127"
@@ -44,8 +44,8 @@ def test_station_dropdown_sorts_numbers_naturally(loaded_session_factory):
     assert names.index("14 St") < names.index("103 St")
 
 
-def test_board_page_shows_new_york_time(database_url, loaded_session_factory):
-    app = create_app(database_url, clock=lambda: FEED_TIME)
+def test_board_page_shows_new_york_time(make_app, loaded_session_factory):
+    app = make_app()
     response = app.test_client().get(f"/?station={TIMES_SQ}")
     page = response.get_data(as_text=True)
 
@@ -58,8 +58,8 @@ def test_board_page_shows_new_york_time(database_url, loaded_session_factory):
     assert 'http-equiv="refresh" content="30"' in page
 
 
-def test_board_page_works_with_an_empty_database(database_url):
-    app = create_app(database_url, clock=lambda: FEED_TIME)
+def test_board_page_works_with_an_empty_database(make_app):
+    app = make_app()
     response = app.test_client().get("/")
 
     assert response.status_code == 200
