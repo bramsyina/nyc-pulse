@@ -6,11 +6,14 @@ departure board. So far it covers the subway:
 - the next trains at any station, in New York time
 - every line: trains running, how far apart they are versus normal, and a
   **SLOW** flag when gaps are 1.5x normal or worse
+- a **NO TRAINS 22 MIN** flag when a line is suspended or stuck
 - MTA service alerts (planned work, suspensions, delays)
 - a page per line with a "today vs normal" chart
-- a JSON API
+- a JSON API and a `/health` check for uptime monitoring
 
-Citi Bike, weather and events follow in later weeks.
+Citi Bike, weather and events follow in later weeks. It's built to run as a
+real public service: see [SECURITY.md](SECURITY.md) for how it's protected and
+[docs/DEPLOY.md](docs/DEPLOY.md) for how it goes online.
 
 ## How it works
 
@@ -38,8 +41,16 @@ only reads from the database, so a slow MTA feed never makes the page slow.
 5. **Normal.** The fetcher downloads the MTA timetable once a week and
    works out the scheduled gap for every line, direction and hour of the week.
 6. **Worse than usual.** A line's median gap over the last 30 minutes is
-   compared with normal. At 1.5x or more it's flagged. All thresholds live in
-   [`nyc_pulse/thresholds.py`](nyc_pulse/thresholds.py).
+   compared with normal. At 1.5x or more it's flagged.
+7. **No trains.** A suspended line has no gaps to measure, so we also track
+   the wait *since the last train*: for every platform of a line, how long ago
+   its last train came, and the median over the platforms (so half the line
+   must be waiting). At 3x the normal gap and at least 15 minutes it's
+   flagged, but never at night, never when the timetable has no service, and
+   not in the first or last hour of service. The fetcher keeps the last train
+   per platform in a small table, updated every minute.
+
+All thresholds live in [`nyc_pulse/thresholds.py`](nyc_pulse/thresholds.py).
 
 ## Run it on Windows
 
@@ -53,7 +64,8 @@ Copy-Item .env.example .env
 ```
 
 Leave `DATABASE_URL` in `.env` empty to use a local SQLite file
-(`data/nyc_pulse.db`, created automatically).
+(`data/nyc_pulse.db`, created automatically). The fetcher creates or updates
+the tables when it starts (see "Database migrations" below).
 
 Then open **two** PowerShell windows, activate the venv in both
 (`.\venv\Scripts\Activate.ps1`), and run one program in each:
@@ -82,6 +94,7 @@ Other commands:
 ```powershell
 python -m nyc_pulse.fetcher --once      # every job once, then stop
 python -m nyc_pulse.fetcher.schedule    # re-download the timetable now
+python -m nyc_pulse.migrate             # create or update the tables (the fetcher does this too)
 ```
 
 ## Settings (`.env`)
@@ -91,15 +104,26 @@ python -m nyc_pulse.fetcher.schedule    # re-download the timetable now
 | `DATABASE_URL` | Empty = local SQLite. For PostgreSQL: `postgresql://user:password@host:5432/nyc_pulse` |
 | `NORMAL_SOURCE` | `schedule` (default) or `history`. With `history`, "normal" becomes our own median for that weekday and hour once there are 2 weeks of it, and falls back to the timetable until then. |
 | `POSTGRES_PASSWORD` | Only for `docker compose`: the password of its database container. |
+| `TRUSTED_PROXIES` | Empty on your PC. Online: the private addresses our own proxy (Caddy) connects from, so the app may believe its `X-Real-IP` header. Set in `docker-compose.prod.yml`. |
+
+Production settings are listed in [`.env.production.example`](.env.production.example).
 
 ## JSON API
 
 All times are UTC in ISO 8601 (`2026-12-19T15:20:41Z`). All gaps are in seconds.
 
+Errors are JSON too: `{"error": "Not found"}`, with status 400 (bad parameter,
+the message says which), 404 (unknown line, station or path), 405 (only GET is
+allowed) or 429 (more than 60 API requests a minute; `Retry-After` says when
+to try again).
+
 ### `GET /api/lines`
 
-Every line with trains running, gap versus normal, the worse-than-usual flag and
-active alerts. `worse_than_usual` is `null` when there isn't enough data to judge.
+Every line with trains running, gap versus normal, the worse-than-usual flag,
+the wait since the last train per direction, and active alerts.
+`worse_than_usual` is `null` when there isn't enough data to judge.
+`waits` only lists directions the timetable says are running now, and
+`no_trains_too_long` is `true` when one of them has waited too long.
 
 ```json
 {
@@ -116,6 +140,11 @@ active alerts. `worse_than_usual` is `null` when there isn't enough data to judg
         "ratio": 1.17, "worse_than_usual": false
       },
       "worse_than_usual": false,
+      "no_trains_too_long": false,
+      "waits": [
+        { "direction": "N", "toward": "Van Cortlandt Park-242 St", "seconds_since_last_train": 186,
+          "normal_gap_seconds": 420, "limit_seconds": 1260, "too_long": false }
+      ],
       "alerts": [{ "id": "lmm:planned_work:36269", "type": "Reduced Service", "title": "[1] runs every 8 minutes" }]
     }
   ]
@@ -169,6 +198,36 @@ MTA's own; `[A]` in it means the A line.
 }
 ```
 
+### `GET /health`
+
+For uptime monitors. `200` when the database answers and the newest stored
+feed is under 5 minutes old, `503` otherwise. It says nothing more than this:
+
+```json
+{ "status": "ok", "database": "ok", "last_fetch_seconds_ago": 23 }
+```
+
+`status` is `ok`, `stale` (no recent data: the fetcher or the MTA is down) or
+`error` (database unreachable).
+
+## Database migrations
+
+The tables are created and changed by **migrations**: small numbered scripts
+in [`nyc_pulse/migrations/versions/`](nyc_pulse/migrations/versions/), made
+with Alembic. The database remembers which ones it already has, so
+`python -m nyc_pulse.migrate` only applies new ones. The fetcher runs it when
+it starts, and Docker runs it as a one-off `migrate` service before the
+website and the fetcher start.
+
+When you change a table in `nyc_pulse/db.py`, write a migration for it:
+
+```powershell
+alembic revision --autogenerate -m "add a column for ..."
+```
+
+Then read the new file in `nyc_pulse/migrations/versions/` and check it. A
+test fails if the migrations and the models don't build exactly the same tables.
+
 ## Tests
 
 ```powershell
@@ -183,13 +242,23 @@ fresh SQLite file per test. To run them on PostgreSQL instead, point
 $env:TEST_DATABASE_URL = "postgresql://user:password@localhost:5432/nyc_pulse_test"; python -m pytest
 ```
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
-the tests on SQLite and on PostgreSQL 17 on every push, and builds the
-Docker image.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on
+every push:
+
+- the tests on SQLite and on PostgreSQL 17
+- pip-audit: our Python packages against known vulnerabilities
+- the Docker image build
+- the production setup end to end: shellcheck on the scripts, `scripts/deploy.sh`
+  with a throwaway certificate, HTTPS through Caddy, security headers,
+  redirects, which ports are open, and a backup-and-restore round trip
+
+[CodeQL](.github/workflows/codeql.yml) scans the code for security bugs, and
+Dependabot opens pull requests for outdated packages.
 
 ## Docker
 
-`docker-compose.yml` runs PostgreSQL, the fetcher and the website together.
+`docker-compose.yml` runs PostgreSQL, the migrations, the fetcher and the
+website together on your own computer.
 Put `POSTGRES_PASSWORD=<letters and digits>` in `.env`, then:
 
 ```powershell
@@ -200,6 +269,10 @@ The website is then on <http://localhost:8000>. The image's default command
 is the website (gunicorn, port `$PORT`, default 8000); the fetcher runs the
 same image with `python -m nyc_pulse.fetcher`.
 
+For the live server there's [`docker-compose.prod.yml`](docker-compose.prod.yml):
+Caddy in front with HTTPS, nothing else reachable from outside, nightly
+backups. [docs/DEPLOY.md](docs/DEPLOY.md) is the step-by-step runbook.
+
 ## Project layout
 
 ```
@@ -209,11 +282,13 @@ nyc_pulse/
   timeutil.py        hour of the week (New York time) and friends
   lines.py           every line, its MTA feed and our own badge colors
   db.py              SQLAlchemy tables
+  migrate.py         python -m nyc_pulse.migrate: create or update the tables
+  migrations/        Alembic migrations, one file per change to the tables
   fetcher/
     run.py           the 60-second loop and the timed jobs
     parse.py         subway feed bytes -> trips, arrivals, delay alerts
     store.py         upsert a parsed feed into the database
-    history.py       settled arrivals -> headways -> hourly summary; cleanup
+    history.py       settled arrivals -> headways, last trains, hourly summary; cleanup
     schedule.py      MTA timetable -> normal gap per line, direction, hour
     service_alerts.py MTA service alerts
   web/
@@ -222,10 +297,18 @@ nyc_pulse/
     api.py           the JSON API
     queries.py       trains, stations, arrivals
     gaps.py          gaps now versus normal, gap history
+    waits.py         wait since the last train ("no trains for 22 min")
+    health.py        /health for uptime monitoring
+    security.py      security headers, rate limits, safe error pages
+    client_ip.py     the visitor's real IP, trusting Cloudflare only when it's really Cloudflare
+    rate_limit.py    at most N requests per minute per visitor
     alerts.py        active service alerts, our badges in alert text
     chart.py         the today-vs-normal chart
     templates/, static/
 tests/               pytest tests and saved feeds
+deploy/              Caddyfile; certs/ holds the certificate on the server (never committed)
+scripts/             server setup, deploy, backup, restore
+docs/DEPLOY.md       the runbook for going online
 ```
 
 ## How times work
