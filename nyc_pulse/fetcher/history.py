@@ -4,6 +4,8 @@
    predicted arrival at every stop ahead. When the train leaves a stop, that
    stop drops out of the feed. The last prediction we saw is then our best
    estimate of when the train really arrived: a "settled" arrival.
+   We also remember the latest settled arrival per line and platform
+   (last_trains), for "no trains for 22 min".
 2. Headways. For each line and platform we sort the settled arrivals by time;
    the gap between two neighbours is how long riders waited. A gap only
    counts if we fetched that feed without a break the whole time: if the
@@ -28,6 +30,7 @@ from nyc_pulse.db import (
     FetchRun,
     Headway,
     HourlyGap,
+    LastTrain,
     ServiceAlert,
     StopArrival,
     Trip,
@@ -41,6 +44,10 @@ from nyc_pulse.timeutil import floor_hour, hour_of_week
 # "train before" to measure its gap against.
 WRITE_WINDOW = timedelta(hours=1)
 CONTEXT = timedelta(hours=1)
+
+# update_last_trains looks this far back. It runs every minute, so this only
+# needs to cover a few cycles (and a short hiccup of the fetcher).
+LAST_TRAIN_WINDOW = timedelta(minutes=15)
 
 
 @dataclass
@@ -83,6 +90,22 @@ def settled_arrivals(session: Session, since: datetime, now: datetime) -> list[S
             )
         )
     return settled
+
+
+def update_last_trains(session: Session, now: datetime) -> None:
+    """Remember when each line last arrived at each platform. Runs every cycle."""
+    latest = {}
+    for arrival in settled_arrivals(session, now - LAST_TRAIN_WINDOW, now):
+        key = (arrival.line, arrival.stop_id)
+        if arrival.direction and (key not in latest or arrival.arrived_at > latest[key]["arrived_at"]):
+            latest[key] = {
+                "line": arrival.line,
+                "stop_id": arrival.stop_id,
+                "direction": arrival.direction,
+                "arrived_at": arrival.arrived_at,
+            }
+    upsert(session, LastTrain, list(latest.values()), key=["line", "stop_id"])
+    session.commit()
 
 
 def watched_periods(fetch_times: list[datetime]) -> list[tuple[datetime, datetime]]:

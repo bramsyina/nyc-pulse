@@ -28,7 +28,6 @@ from sqlalchemy import (
     create_engine,
     event,
 )
-from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from nyc_pulse.config import database_url, normalize_database_url
@@ -158,6 +157,19 @@ class Headway(Base):
     gap_seconds: Mapped[int] = mapped_column(Integer)
 
 
+class LastTrain(Base):
+    """When a train of a line last arrived at a platform: one row per line and
+    platform, updated by the fetcher every minute. Small (about 1,000 rows),
+    and the source of "no trains for 22 min"."""
+
+    __tablename__ = "last_trains"
+
+    line: Mapped[str] = mapped_column(String(10), primary_key=True)
+    stop_id: Mapped[str] = mapped_column(String(10), primary_key=True)  # platform, e.g. "127S"
+    direction: Mapped[str] = mapped_column(String(1))
+    arrived_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
 class HourlyGap(Base):
     """Summary of one hour of gaps for one line and direction. Kept forever."""
 
@@ -242,32 +254,12 @@ def latest_ok_runs(session) -> dict[str, FetchRun]:
 
 
 def make_engine(url: str | None = None):
-    """Create the engine, plus any tables and indexes that don't exist yet."""
+    """Connect to the database. The tables themselves come from migrations:
+    run python -m nyc_pulse.migrate (the fetcher and Docker do it for you)."""
     engine = create_engine(normalize_database_url(url or database_url()))
     if engine.dialect.name == "sqlite":
         event.listen(engine, "connect", _tune_sqlite)
-    create_tables(engine)
     return engine
-
-
-def create_tables(engine) -> None:
-    """Create missing tables and indexes.
-
-    create_all only adds whole tables, so indexes added later to an existing
-    table are created one by one ("checkfirst" skips ones that exist).
-    The website and the fetcher may both start at the same moment; if the
-    other one wins the race we get an error, and simply try once more.
-    """
-    for attempt in range(2):
-        try:
-            Base.metadata.create_all(engine)
-            for table in Base.metadata.sorted_tables:
-                for index in table.indexes:
-                    index.create(engine, checkfirst=True)
-            return
-        except DatabaseError:
-            if attempt == 1:
-                raise
 
 
 def _tune_sqlite(dbapi_connection, _record):

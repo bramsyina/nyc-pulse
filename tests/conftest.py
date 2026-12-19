@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 
 from nyc_pulse.db import Base, make_engine, make_session_factory
 from nyc_pulse.fetcher.parse import parse_feed
@@ -51,15 +52,21 @@ def parsed_fixture(feed_id: str):
 
 @pytest.fixture
 def database_url(tmp_path):
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        return f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
-    # PostgreSQL: start every test from empty tables.
+    """An empty database with all tables. (Tables come straight from the models
+    here, which is quicker; test_migrations checks the migrations build the same.)"""
+    url = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
     engine = make_engine(url)
-    Base.metadata.drop_all(engine)
+    reset_database(engine)
     Base.metadata.create_all(engine)
     engine.dispose()
     return url
+
+
+def reset_database(engine) -> None:
+    """Drop every table, including Alembic's own, so each test starts empty."""
+    Base.metadata.drop_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
 
 
 @pytest.fixture

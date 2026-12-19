@@ -1,6 +1,7 @@
 """The fetcher loop: every 60 seconds, read all 8 subway feeds and store them.
 Slower jobs run on their own timers inside the same loop:
 
+    last trains every cycle   when each line last reached each platform
     alerts     every 2 min    MTA service alerts
     gaps       every 5 min    settled arrivals -> headways -> hourly summary
     schedule   every 6 hours  re-download the timetable, but only if it's a week old
@@ -25,12 +26,13 @@ from sqlalchemy.orm import Session
 
 from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
-from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary
+from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary, update_last_trains
 from nyc_pulse.fetcher.parse import parse_feed
 from nyc_pulse.fetcher.schedule import refresh_schedule
 from nyc_pulse.fetcher.service_alerts import fetch_service_alerts
 from nyc_pulse.fetcher.store import record_failed_run, save_feed
 from nyc_pulse.lines import FEEDS
+from nyc_pulse.migrate import upgrade_database
 
 CYCLE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 15
@@ -114,6 +116,7 @@ def clean_up(session: Session, now: datetime) -> str | None:
 
 def default_jobs() -> list[Job]:
     return [
+        Job("last trains", timedelta(0), update_last_trains),  # every cycle
         Job("alerts", timedelta(minutes=2), fetch_service_alerts),
         Job("gaps", timedelta(minutes=5), update_gaps),
         Job("schedule", timedelta(hours=6), refresh_schedule),
@@ -146,6 +149,7 @@ def main() -> None:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+    upgrade_database()  # create or update the tables first; does nothing if they're current
     session_factory = make_session_factory(make_engine())
     jobs = default_jobs()
 

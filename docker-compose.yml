@@ -18,15 +18,24 @@ services:
       retries: 10
     restart: unless-stopped
 
-  fetcher:
+  # Runs once: brings the tables up to date, then exits. The others wait for it.
+  migrate:
     build: .
-    command: ["python", "-m", "nyc_pulse.fetcher"]
+    command: ["python", "-m", "nyc_pulse.migrate"]
     environment: &app-environment
       DATABASE_URL: postgresql://nyc_pulse:${POSTGRES_PASSWORD}@postgres:5432/nyc_pulse
       NORMAL_SOURCE: ${NORMAL_SOURCE:-schedule}
     depends_on:
       postgres:
         condition: service_healthy
+
+  fetcher:
+    build: .
+    command: ["python", "-m", "nyc_pulse.fetcher"]
+    environment: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   web:
@@ -35,8 +44,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:
