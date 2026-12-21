@@ -94,7 +94,7 @@ export function fairClouds(cover, view, seconds, drift) {
       clouds.push({
         x: (i + 0.15 + 0.7 * cellRandom(i, j, 2)) * FAIR_GRID_M + dx,
         y: (j + 0.15 + 0.7 * cellRandom(i, j, 3)) * FAIR_GRID_M + dy,
-        size: (420 + 520 * seed) * (0.8 + 0.4 * cover) * Math.min(k, 3) ** 0.5,
+        size: (320 + 400 * seed) * (0.8 + 0.4 * cover) * Math.min(k, 3) ** 0.5,
         seed,
       });
     }

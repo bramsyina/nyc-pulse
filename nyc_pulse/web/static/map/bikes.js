@@ -43,6 +43,10 @@ const ALERT = ["match", STATE, ["empty", "full"], true, false]; // stations that
 const STATIONS_FROM = 13.6;
 const STATIONS_FULL = 14.1; // street level opens at 14.2 or closer: stations first
 
+// Areas with enough bikes are only a light tint, so the city's own colors come
+// through; the ones running dry are what you want to spot.
+const areaOpacity = (value) => ["match", ["get", "level"], "good", value * 0.35, value];
+
 function stationsOpacity(value, stale) {
   const factor = stale ? 0.4 : 1;
   const scaled = typeof value === "number" ? value * factor : ["*", factor, value];
@@ -109,7 +113,7 @@ function layerDefinitions(stale) {
       id: "st-bike-areas", type: "fill", source: "bike-areas", maxzoom: 14.2,
       paint: {
         "fill-color": ["match", ["get", "level"], "good", AREA_COLORS.good, "low", AREA_COLORS.low, AREA_COLORS.dry],
-        "fill-opacity": byZoom(11, stale ? 0.12 : 0.36, STATIONS_FROM, stale ? 0.1 : 0.3, STATIONS_FULL, 0),
+        "fill-opacity": byZoom(11, areaOpacity(stale ? 0.12 : 0.36), STATIONS_FROM, areaOpacity(stale ? 0.1 : 0.3), STATIONS_FULL, 0),
       },
     },
     {
