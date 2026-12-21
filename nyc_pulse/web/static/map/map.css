@@ -350,7 +350,7 @@ body[data-gfx="low"] .sky-fx i { display: none; }
   position: fixed;
   z-index: 16;
   left: 0.9rem;
-  top: calc(5.2rem + var(--safe-top));
+  top: calc(10rem + var(--safe-top));
   width: 15rem;
   padding: 0.7rem 0.8rem;
   border-radius: 10px;
@@ -461,6 +461,138 @@ body[data-world="street"] .led-screen { color: var(--amber); font-family: var(--
 .chip .badge { width: 1.3rem; height: 1.3rem; font-size: 0.8rem; }
 body[data-gfx="low"] .chip { box-shadow: 0 3px 8px rgba(20, 90, 140, 0.25); }
 
+/* --- the weather chip: "above ground" sign underground, glass bubble at street level --- */
+
+.sky-chip {
+  position: fixed;
+  z-index: 11;
+  left: calc(0.9rem + var(--safe-left));
+  top: calc(5rem + var(--safe-top));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.35rem 0.7rem 0.4rem;
+  font: inherit;
+  color: var(--amber);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 7px;
+  background: rgba(5, 6, 8, 0.82);
+  border: 1px solid #3a2d18;
+}
+.sky-chip[hidden] { display: none; }
+.sky-chip:hover, .sky-chip[aria-expanded="true"] { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 166, 0, 0.3); }
+.sky-chip:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.sky-kicker { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.18em; color: var(--amber-dim); }
+.sky-now { display: flex; align-items: center; gap: 0.4rem; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.08em; }
+.sky-temp { font-size: 1rem; text-shadow: 0 0 8px var(--amber-glow); }
+.sky-now .wx { width: 1.35rem; height: 1.35rem; }
+.sky-hours { display: flex; gap: 0.7rem; margin-top: 0.2rem; }
+.sky-hour { display: flex; flex-direction: column; align-items: center; font-size: 0.72rem; font-weight: 800; }
+.sky-hour-time { font-size: 0.62rem; font-weight: 700; opacity: 0.75; white-space: nowrap; }
+.sky-hour .wx { width: 1.15rem; height: 1.15rem; }
+
+body[data-world="street"] .sky-chip {
+  color: #0f4a57;
+  font-family: var(--aero-font);
+  border-radius: 20px;
+  padding: 0.4rem 0.9rem 0.5rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 48%, rgba(220, 246, 252, 0.5) 52%, rgba(240, 252, 255, 0.78) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 26px rgba(20, 90, 140, 0.22), inset 0 1px 0 #fff, inset 0 -6px 14px rgba(120, 210, 235, 0.25);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+body[data-world="street"][data-gfx="low"] .sky-chip { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body[data-world="street"] .sky-chip:hover,
+body[data-world="street"] .sky-chip[aria-expanded="true"] { box-shadow: 0 8px 26px rgba(20, 140, 190, 0.35), inset 0 1px 0 #fff, 0 0 0 3px rgba(80, 200, 235, 0.35); }
+body[data-world="street"] .sky-kicker { color: #5a9aa5; letter-spacing: 0.08em; }
+body[data-world="street"] .sky-now { letter-spacing: 0.01em; font-size: 0.85rem; }
+body[data-world="street"] .sky-temp { font-size: 1.15rem; font-weight: 900; color: #0b6d80; text-shadow: 0 1px 0 #fff; }
+
+/* Our weather icons: shapes from icons.js, colored here for each world. */
+.wx { flex: none; overflow: visible; }
+.wx-sun circle { fill: #ffd23f; }
+.wx-sun line { stroke: #ffd23f; stroke-width: 1.6; stroke-linecap: round; }
+.wx-moon { fill: #f5c542; stroke: #d39b12; stroke-width: 0.6; }
+.wx-cloud { fill: #f4f8fb; stroke: #9fb6c4; stroke-width: 0.9; }
+.wx-dark { fill: #c7d0dc; }
+.wx-rain line { stroke: #2aa8ff; stroke-width: 1.6; stroke-linecap: round; }
+.wx-snow circle { fill: #a9b4ff; }
+.wx-bolt { fill: #ffc21f; stroke: #e08a00; stroke-width: 0.5; }
+.wx-fog line, .wx-wind path { stroke: #9fb6c4; stroke-width: 1.7; stroke-linecap: round; fill: none; }
+/* Underground everything is amber light. */
+body[data-world="underground"] :is(.sky-chip, .panel) .wx :is(circle, path, line) { fill: none; stroke: var(--amber); stroke-width: 1.3; }
+body[data-world="underground"] :is(.sky-chip, .panel) .wx :is(.wx-sun circle, .wx-moon, .wx-snow circle, .wx-bolt) { fill: var(--amber); }
+body[data-world="underground"] :is(.sky-chip, .panel) .wx { filter: drop-shadow(0 0 3px var(--amber-glow)); }
+
+/* --- the data-age line under the status --- */
+
+.data-note { margin-top: 0.3rem; font-size: 0.68rem; }
+.data-note[hidden] { display: none; }
+.data-note.stale { color: #ff8a5c; }
+body[data-world="street"] .data-note.stale { color: #b8361a !important; background: rgba(255, 240, 232, 0.94) !important; border-color: #ffb199 !important; }
+
+/* --- the bike station panel --- */
+
+.panel .muted { opacity: 0.7; }
+.bike-state { display: flex; align-items: center; gap: 0.45rem; font-weight: 800 !important; }
+.legend-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; vertical-align: -0.05rem; border: 1.5px solid #fff; background: var(--state); }
+.bike-dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); background: var(--state); }
+.state-ok { --state: #0ea37c; }
+.state-few { --state: #ffab2e; }
+.state-empty { --state: #ff4d6a; }
+.state-full { --state: #7c5cff; }
+.state-closed { --state: #a6afb8; }
+.bike-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.6rem 0; }
+.bike-number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.3rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(225, 247, 252, 0.7));
+  border: 1px solid #fff;
+  box-shadow: inset 0 -4px 10px rgba(120, 210, 235, 0.22);
+}
+.bike-count { font-size: 1.7rem; font-weight: 900; line-height: 1.1; color: #0b6d80; font-variant-numeric: tabular-nums; }
+.bike-label { font-size: 0.74rem; font-weight: 700; color: #3f8b98; text-align: center; }
+.bike-ebike .bike-count { color: #1a8f62; }
+.bike-dock .bike-count { color: #5546c9; }
+.bike-age, .wx-radar { font-size: 0.8rem; }
+.bike-age.stale, .wx-radar.stale { font-weight: 800 !important; color: #b8361a !important; }
+
+/* --- the weather panel --- */
+
+.wx-hours { list-style: none; margin: 0.4rem 0; padding: 0; }
+.wx-hour {
+  display: grid;
+  grid-template-columns: 3.4rem 1.4rem 2.8rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.28rem 0;
+  border-bottom: 1px dashed rgba(15, 74, 87, 0.15);
+  font-size: 0.86rem;
+  font-family: var(--aero-font);
+}
+.wx-hour:last-child { border-bottom: none; }
+.wx-hour .wx { width: 1.35rem; height: 1.35rem; }
+.wx-hour-time { font-weight: 700; opacity: 0.75; white-space: nowrap; }
+.wx-hour-temp { font-weight: 900; }
+.wx-hour-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-hour-rain { font-size: 0.78rem; font-weight: 800; color: #1d7fc4; }
+body[data-world="underground"] .wx-hour { border-bottom-color: #2a2010; color: #e7c98f; }
+body[data-world="underground"] .wx-hour-rain { color: var(--amber); }
+.wx-now { font-weight: 800 !important; }
+.wx-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin: 0.5rem 0 0.2rem; font-size: 0.76rem; font-family: var(--aero-font); }
+.wx-legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.wx-swatch { width: 0.9rem; height: 0.9rem; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.8); }
+.wx-swatch-light { background: #7fdcff; }
+.wx-swatch-moderate { background: #2aa8ff; }
+.wx-swatch-heavy { background: #2f5fe8; }
+.wx-swatch-violent { background: #9a3dff; }
+
 /* --- phones in portrait --- */
 
 @media (max-width: 640px) {
@@ -489,7 +621,14 @@ body[data-gfx="low"] .chip { box-shadow: 0 3px 8px rgba(20, 90, 140, 0.25); }
   .hud-bottom { right: calc(3rem + var(--safe-right)); padding: 0 0.5rem; bottom: calc(3.8rem + var(--safe-bottom)); min-height: 2.2rem; justify-content: center; }
   .status { font-size: 0.66rem; }
   .panel { left: 0.5rem; right: 0.5rem; width: auto; top: auto; bottom: calc(6.6rem + var(--safe-bottom)); max-height: 56vh; }
-  .taste { top: calc(3.9rem + var(--safe-top)); left: 0.5rem; width: 12.5rem; font-size: 0.72rem; padding: 0.5rem 0.6rem; }
+  .taste { top: calc(7.4rem + var(--safe-top)); left: 0.5rem; width: 12.5rem; font-size: 0.72rem; padding: 0.5rem 0.6rem; }
+  /* The weather chip: one compact line under the brand; tap for the hours. */
+  .sky-chip { left: calc(0.5rem + var(--safe-left)); top: calc(3.6rem + var(--safe-top)); padding: 0.25rem 0.55rem 0.3rem; }
+  body[data-world="street"] .sky-chip { padding: 0.3rem 0.7rem 0.35rem; }
+  .sky-kicker { font-size: 0.56rem; }
+  .sky-now { font-size: 0.7rem; }
+  .sky-hours { display: none; }
+  .data-note { font-size: 0.6rem; }
   /* The credits (i): in the status row, with a thumb-sized target. Opened, the
      credits grow left and up from there, above the switch. */
   .maplibregl-ctrl-bottom-right { bottom: calc(3.8rem + var(--safe-bottom)); right: var(--safe-right); }

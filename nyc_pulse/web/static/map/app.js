@@ -6,7 +6,8 @@
 // transition. Mini trains are drawn by our own WebGL layer (trains.js).
 //
 // Data: /api/map/lines and /api/map/stations once, /api/map/trains every
-// ~20 s, /api/lines (line health) every minute. Everything pauses while the
+// ~20 s, /api/lines (line health) every minute. At street level also Citi
+// Bike (bikes.js) and the weather (weather.js). Everything pauses while the
 // tab is hidden.
 
 import {
@@ -15,7 +16,10 @@ import {
   Marker,
   NavigationControl,
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
+import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
+import { agoText, oldText } from "./fields.js";
 import { Track, TrainsLayer } from "./trains.js";
+import { Weather } from "./weather.js";
 
 // --- settings -----------------------------------------------------------------
 
@@ -23,13 +27,15 @@ const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const coarsePointer = matchMedia("(pointer: coarse)").matches;
 
-// Taste tests: ?look=ghost,pastel,spark (any order) or the panel shown with ?dev.
+// Taste tests: ?look=ghost,pastel,spark,pins,radar (any order) or the panel shown with ?dev.
 const LOOK_CHOICES = {
   buildings: ["dotted", "ghost", "bare"],
   palette: ["pastel", "vivid"],
   trains: ["capsule", "spark"],
+  bikes: ["bubbles", "pins", "glow"],
+  weather: ["glossy", "clouds", "radar"],
 };
-const look = { buildings: "dotted", palette: "vivid", trains: "capsule" };
+const look = { buildings: "dotted", palette: "vivid", trains: "capsule", bikes: "bubbles", weather: "glossy" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -219,6 +225,9 @@ if (params.has("dev")) window.nycMap = map; // for poking around in the browser 
 if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
 
 let trains = null; // the TrainsLayer, once the track has loaded
+let bikes = null; // Citi Bike stations (street level)
+let weather = null; // rain fields and the weather chip
+const dataNotes = { bikes: null, radar: null }; // how old the bike and radar data are
 let statuses = {}; // line id -> its entry from /api/lines
 let flagged = []; // line ids with a problem right now
 let highlighted = null; // line ids picked by a click
@@ -249,7 +258,10 @@ function applyWorld() {
   map.setSky(underground ? SKY.underground : SKY[look.palette]);
   map.setLight(LIGHT[world]);
   trains?.configure({ world, style: look.trains, trails: high });
+  bikes?.configure({ world, style: look.bikes, graphics });
+  weather?.configure({ world, style: look.weather, graphics });
   showHubs();
+  renderDataNote();
 
   document.body.dataset.world = world;
   document.body.dataset.gfx = graphics;
@@ -350,6 +362,7 @@ async function switchWorld() {
 // --- panels ----------------------------------------------------------------------
 
 const infoPanel = $("#info-panel");
+const skyChip = $("#sky-chip");
 let panelTimer = null;
 
 function closePanel() {
@@ -357,6 +370,8 @@ function closePanel() {
   document.querySelectorAll("[aria-controls]").forEach((b) => b.setAttribute("aria-expanded", "false"));
   infoPanel.hidden = true;
   infoPanel.replaceChildren();
+  delete infoPanel.dataset.kind;
+  skyChip?.setAttribute("aria-expanded", "false");
   clearInterval(panelTimer);
   if (highlighted) {
     highlighted = null;
@@ -431,6 +446,87 @@ function openLines(lineIds) {
   infoPanel.hidden = false;
 }
 
+const nyTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+async function openBikeStation(index) {
+  const station = bikes.station(index);
+  if (!station) return;
+  closePanel();
+  const [id, name, , , capacity, region] = station;
+  const body = element("div", { class: "bike-body" }, element("p", { class: "muted", text: "Loading…" }));
+  infoPanel.replaceChildren(panelHead(region === "New York" ? "BIKE STATION" : `BIKE STATION · ${region.toUpperCase()}`, name), body);
+  infoPanel.hidden = false;
+  infoPanel.dataset.kind = "bikes";
+
+  async function load() {
+    try {
+      const data = await getJSON(`/api/bikes/stations/${encodeURIComponent(id)}`);
+      const number = (value, label, kind) => element("div", { class: `bike-number bike-${kind}` },
+        element("span", { class: "bike-count", text: String(value) }), element("span", { class: "bike-label", text: label }));
+      const nodes = [
+        element("p", { class: `bike-state state-${data.state}` }, element("i", { class: "bike-dot" }), STATE_WORDS[data.state]),
+        element("div", { class: "bike-numbers" },
+          number(data.classic, data.classic === 1 ? "classic bike" : "classic bikes", "classic"),
+          number(data.ebikes, data.ebikes === 1 ? "e-bike" : "e-bikes", "ebike"),
+          number(data.docks, data.docks === 1 ? "free dock" : "free docks", "dock")),
+      ];
+      if (data.state === "closed") {
+        nodes.push(element("p", { text: "This station isn't renting or taking bikes back right now, so it's left out of the area colors." }));
+      } else if (data.usual_bikes != null) {
+        const usual = Math.round(data.usual_bikes);
+        nodes.push(element("p", { class: "bike-usual", text: data.compared_to_usual === "about usual"
+          ? `About usual for this hour (usually ${usual}).`
+          : `${data.compared_to_usual.replace(/^./, (c) => c.toUpperCase())} for this hour: usually about ${usual} bikes.` }));
+      }
+      const reported = data.reported_at ? new Date(data.reported_at) : null;
+      nodes.push(element("p", { class: `bike-age${data.stale ? " stale" : ""}`, text: data.stale
+        ? `Bike data is ${oldText(data.age_seconds)}: not live right now.`
+        : `Station reported at ${reported ? nyTime.format(reported) : "an unknown time"} · data ${agoText(data.age_seconds)} · ${capacity} docks in all` }));
+      nodes.push(element("p", { class: "panel-note", text: BIKE_CREDIT }));
+      body.replaceChildren(...nodes);
+    } catch (error) {
+      body.replaceChildren(element("p", { class: "muted", text: error.status === 404 ? "This station isn't in the data right now." : "Couldn't load. Trying again…" }));
+    }
+  }
+  await load();
+  panelTimer = setInterval(load, 30_000);
+}
+
+function openWeather() {
+  if (!weather?.data) return;
+  closePanel();
+  const { title, nodes } = weather.panelContent();
+  infoPanel.replaceChildren(panelHead(world === "underground" ? "ABOVE GROUND" : "WEATHER", title), ...nodes);
+  infoPanel.hidden = false;
+  infoPanel.dataset.kind = "weather";
+  skyChip.setAttribute("aria-expanded", "true");
+}
+
+// The small line under the status: how old the bike and radar data are, and
+// a clear warning when either is too old to call live.
+function renderDataNote() {
+  const note = $("#data-note");
+  const parts = [];
+  let stale = false;
+  if (world === "street") {
+    const b = dataNotes.bikes;
+    if (b?.stale) {
+      parts.push(`BIKE DATA ${oldText(b.age).toUpperCase()} · NOT LIVE`);
+      stale = true;
+    }
+    const r = dataNotes.radar;
+    if (r?.stale) {
+      parts.push(`RADAR ${r.old.toUpperCase()} · NOT LIVE`);
+      stale = true;
+    } else if (r?.wet) {
+      parts.push(`RADAR ${r.ago.toUpperCase()}`);
+    }
+  }
+  note.textContent = parts.join(" · ");
+  note.hidden = parts.length === 0;
+  note.classList.toggle("stale", stale);
+}
+
 function togglePanel(panel, button) {
   const open = panel.hidden;
   closePanel(); // one panel at a time
@@ -456,13 +552,35 @@ map.on("click", (event) => {
   const stationLayers = [`${prefix}stations`, `${prefix}station-labels`].filter((id) => map.getLayer(id));
   const station = map.queryRenderedFeatures(box, { layers: stationLayers })[0];
   if (station) return openStation(station.properties.id, station.properties.name);
+  if (world === "street" && bikes) {
+    const bikeLayers = CLICKABLE_LAYERS.filter((id) => map.getLayoutProperty(id, "visibility") === "visible");
+    const nearest = closestFeature(map.queryRenderedFeatures(box, { layers: bikeLayers }), event.point);
+    if (nearest && map.getZoom() >= 13.9) return openBikeStation(nearest.properties.i);
+    const area = map.getLayoutProperty(AREA_LAYER, "visibility") === "visible" && map.getZoom() < 13.9
+      ? map.queryRenderedFeatures(event.point, { layers: [AREA_LAYER] })[0] : null;
+    if (area) {
+      closePanel();
+      return map.easeTo({ center: event.lngLat, zoom: 15, duration: reducedMotion.matches ? 0 : 900 });
+    }
+  }
   const lineLayers = (world === "underground" ? ["ug-line-leds", "ug-line-core"] : ["st-line"]).filter((id) => map.getLayer(id));
   const track = map.queryRenderedFeatures(box, { layers: lineLayers })[0];
   if (track) return openLines(parseList(track.properties.lines));
   closePanel();
 });
 
-for (const id of ["ug-stations", "st-stations", "ug-line-leds", "st-line"]) {
+function closestFeature(features, point) {
+  let best = null;
+  for (const feature of features) {
+    const [lng, lat] = feature.geometry.coordinates;
+    const at = map.project([lng, lat]);
+    const distance = Math.hypot(at.x - point.x, at.y - point.y);
+    if (!best || distance < best.distance) best = { feature, distance };
+  }
+  return best?.feature ?? null;
+}
+
+for (const id of ["ug-stations", "st-stations", "ug-line-leds", "st-line", ...CLICKABLE_LAYERS, AREA_LAYER]) {
   map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
 }
@@ -603,10 +721,14 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(trainsTimer);
     clearTimeout(statusTimer);
     clearTimeout(hubTimer);
+    bikes?.pause();
+    weather?.pause();
   } else {
     refreshTrains();
     refreshStatus();
     refreshHubs();
+    bikes?.resume();
+    weather?.refresh();
     requestAnimationFrame(frame);
   }
 });
@@ -614,6 +736,7 @@ document.addEventListener("visibilitychange", () => {
 // --- controls ------------------------------------------------------------------------
 
 $("#world-switch").addEventListener("click", switchWorld);
+skyChip.addEventListener("click", () => (infoPanel.dataset.kind === "weather" ? closePanel() : openWeather()));
 $("#about-button").addEventListener("click", (e) => togglePanel($("#about-panel"), e.currentTarget));
 $("#estimates-note").addEventListener("click", () => togglePanel($("#about-panel"), $("#about-button")));
 $("#settings-button").addEventListener("click", (e) => togglePanel($("#settings-panel"), e.currentTarget));
@@ -639,7 +762,7 @@ if (showTastePanel) {
   const showUrl = () => {
     const url = new URL(location.href);
     url.searchParams.delete("dev");
-    url.searchParams.set("look", [look.buildings, look.palette, look.trains].join(","));
+    url.searchParams.set("look", Object.keys(LOOK_CHOICES).map((kind) => look[kind]).join(","));
     history.replaceState(null, "", url);
     $("#taste-url").textContent = `?look=${url.searchParams.get("look")}`;
   };
@@ -664,8 +787,28 @@ map.once("load", async () => {
     // On phones the credits fold behind the (i) button (they're also in About).
     document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   }
+  bikes = new Bikes(map, {
+    getJSON,
+    beforeLayer: "st-stations", // subway stations stay on top
+    onAge: (info) => {
+      dataNotes.bikes = info.error ? dataNotes.bikes : info;
+      renderDataNote();
+    },
+  });
+  weather = new Weather(map, {
+    getJSON,
+    groundBefore: "st-line", // rain tints the ground, under the subway lines and buildings
+    deckBefore: "st-stations", // the glassy layer floats above the buildings
+    chip: skyChip,
+    onUpdate: (info) => {
+      dataNotes.radar = info.missing ? null : info;
+      renderDataNote();
+    },
+  });
+  map.on("moveend", () => weather.updateChip());
   applyGraphics();
   refreshStatus();
+  weather.refresh();
   try {
     const [lines, stations] = await Promise.all([getJSON("/api/map/lines"), getJSON("/api/map/stations")]);
     map.getSource("subway").setData(lines);

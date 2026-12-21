@@ -280,3 +280,12 @@ h1 a { text-decoration: none; }
   .x-labels .minor { display: none; }
   .stats dt { font-size: 0.65rem; }
 }
+
+/* --- the /about page: readable text in the board's colors --- */
+
+.about-text { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 400; letter-spacing: 0; text-shadow: none; color: #e7c98f; line-height: 1.55; max-width: 46rem; }
+.about-text strong { font-weight: 700; color: var(--amber, #ffb22e); }
+.about-text h2 { font-family: inherit; font-weight: 700; font-size: 1.05rem; color: var(--amber, #ffb22e); margin: 1.6rem 0 0.4rem; letter-spacing: 0.04em; }
+.about-text ul { padding-left: 1.2rem; }
+.about-text li { margin: 0.35rem 0; }
+.about-text a { color: var(--amber, #ffb22e); }

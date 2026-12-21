@@ -31,6 +31,7 @@ WET_MM_PER_HOUR = 0.1  # less than this counts as dry
 FORECAST_HOURS_KEPT = 24  # the API shows the next 12; keep extra for a late update
 
 # One forecast point per borough, plus Jersey City for the stations across the river.
+# (slug, name, lat, lon): the forecast is for that point (NWS's 2.5 km grid).
 AREAS = [
     ("manhattan", "Manhattan", 40.7831, -73.9712),
     ("brooklyn", "Brooklyn", 40.6782, -73.9442),
@@ -39,6 +40,17 @@ AREAS = [
     ("staten-island", "Staten Island", 40.5795, -74.1502),
     ("jersey-city", "Jersey City", 40.7178, -74.0431),
 ]
+
+# Extra points that help the map pick the right area for where it's looking
+# (e.g. Lower Manhattan is closer to Jersey City's point than to Central Park's).
+AREA_CENTERS = {
+    "manhattan": [(40.7075, -74.0113), (40.7484, -73.9857), (40.8448, -73.9400)],
+    "brooklyn": [(40.6928, -73.9903), (40.7081, -73.9571), (40.6100, -73.9600)],
+    "queens": [(40.7447, -73.9485), (40.7600, -73.8300), (40.6650, -73.8000)],
+    "bronx": [(40.8200, -73.9100), (40.8700, -73.8300)],
+    "staten-island": [],
+    "jersey-city": [(40.7440, -74.0324), (40.7280, -74.0780)],
+}
 
 
 # --- radar ----------------------------------------------------------------------------------

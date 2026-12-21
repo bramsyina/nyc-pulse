@@ -27,7 +27,7 @@
     <p>Updated {{ last_update | ny_time(with_seconds=True) }} New York time · refreshes every {{ refresh_seconds }} s</p>
     <p>Subway data and service alerts from the MTA (GTFS and GTFS-realtime feeds). Not affiliated with or endorsed by the MTA.
        Line badges and colors are our own.</p>
-    <p>Font: Doto, SIL Open Font License 1.1. <a href="https://github.com/bramsyina/nyc-pulse">Source and API docs</a>.</p>
+    <p>Font: Doto, SIL Open Font License 1.1. <a href="{{ url_for('pages.about') }}">About &amp; credits</a> · <a href="https://github.com/bramsyina/nyc-pulse">Source and API docs</a>.</p>
   </footer>
 
 </main>

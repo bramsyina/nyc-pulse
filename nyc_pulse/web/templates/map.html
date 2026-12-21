@@ -36,6 +36,9 @@
   </nav>
 </header>
 
+{# The weather where the map is looking; underground a small "above ground" sign. Filled by weather.js. #}
+<button id="sky-chip" class="sky-chip" type="button" hidden aria-expanded="false" aria-controls="info-panel"></button>
+
 <section id="settings-panel" class="panel panel-small" hidden aria-label="Graphics">
   <h2 class="panel-title">GRAPHICS</h2>
   <div class="segmented" role="radiogroup" aria-label="Graphics quality">
@@ -57,16 +60,27 @@
      the timetable says they should run.</p>
   <p>Two worlds: <em>underground</em> shows the network like a giant LED board; <em>street level</em> is the
      city above it. Tap a station for its next trains, or a line for how it's doing.</p>
+  <p><strong>Bikes at street level.</strong> Each bubble is a Citi Bike station with its number of bikes:
+     <span class="legend-dot state-ok"></span> plenty, <span class="legend-dot state-few"></span> a few left,
+     <span class="legend-dot state-empty"></span> empty, <span class="legend-dot state-full"></span> full (no free docks),
+     <span class="legend-dot state-closed"></span> out of service. Zoom out and hexagons show which areas have bikes
+     and which are running dry; stations that are out of service don't count.</p>
+  <p><strong>Rain and snow</strong> come from weather radar: the deeper the color, the heavier it falls. A note says how
+     old the radar picture is, and if the bike or radar data is more than 15 minutes old, the map says so.</p>
   <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
+     Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.
+     Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.
      Map data &copy; OpenStreetMap contributors, tiles by OpenFreeMap and OpenMapTiles.
      Map library: MapLibre GL JS (BSD-3-Clause). Fonts: Doto and Nunito (SIL Open Font License).
-     Line colors and badges are our own. <a href="https://github.com/bramsyina/nyc-pulse">Source code</a>.</p>
+     Line colors, badges, bike and weather looks and icons are our own.
+     <a href="{{ url_for('pages.about') }}">All credits</a> · <a href="https://github.com/bramsyina/nyc-pulse">Source code</a>.</p>
 </section>
 
 <section id="info-panel" class="panel panel-info" hidden aria-live="polite"></section>
 
 <footer class="hud hud-bottom">
   <p class="status"><span id="status-text">LOADING THE CITY…</span> <button id="estimates-note" class="note-link" type="button">positions are estimates</button></p>
+  <p id="data-note" class="status data-note" hidden role="status"></p>
   <div id="flags" class="flags" aria-label="Lines with problems"></div>
 </footer>
 
@@ -80,6 +94,12 @@
   </label>
   <label>Mini trains
     <select data-look="trains"><option value="capsule">Glowing capsules</option><option value="spark">Bright dots + trails</option></select>
+  </label>
+  <label>Citi Bike stations
+    <select data-look="bikes"><option value="bubbles">Glossy bubbles</option><option value="pins">Pins</option><option value="glow">Glow</option></select>
+  </label>
+  <label>Rain and snow
+    <select data-look="weather"><option value="glossy">Glossy fields</option><option value="clouds">Soft clouds</option><option value="radar">Bare radar tint</option></select>
   </label>
   <output id="taste-url"></output>
 </aside>

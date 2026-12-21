@@ -64,3 +64,18 @@ def test_board_page_works_with_an_empty_database(make_app):
 
     assert response.status_code == 200
     assert "NO TRAINS EXPECTED" in response.get_data(as_text=True)
+
+
+def test_about_page_credits_every_source_without_implying_affiliation(make_app):
+    page = make_app().test_client().get("/about").get_data(as_text=True)
+    assert "Citi Bike system data (Lyft), used under its" in page
+    assert "Data Sharing Policy" in page
+    assert "NOAA" in page and "National Weather Service" in page
+    assert page.count("Not affiliated") >= 3
+    assert "OpenStreetMap" in page and "SIL Open Font License" in page
+
+
+def test_map_credits_name_the_bike_and_weather_sources(make_app):
+    page = make_app().test_client().get("/").get_data(as_text=True)
+    assert "Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated." in page
+    assert "Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated." in page

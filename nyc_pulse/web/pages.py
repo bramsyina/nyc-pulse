@@ -30,6 +30,12 @@ def map_page():
     return render_template("map.html", default_station=DEFAULT_STATION)
 
 
+@pages.get("/about")
+def about():
+    """Where the data comes from, and the credits."""
+    return render_template("about.html")
+
+
 @pages.get("/board")
 def board():
     moment = now()

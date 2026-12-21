@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Where NYC Pulse's live data comes from, and the credits for the map, fonts and code.">
+  <title>About and credits · NYC Pulse</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+</head>
+<body>
+<main class="board about">
+
+  <header class="board-head">
+    <h1><a href="{{ url_for('pages.map_page') }}">NYC PULSE</a></h1>
+    <div class="clock"><span class="clock-zone">ABOUT &amp; CREDITS</span></div>
+  </header>
+
+  <section class="about-text">
+    <p>NYC Pulse is a live picture of how New York moves right now: the subway, Citi Bike and the weather, on a
+       3D map in two worlds and on an LED departure board. It's a student portfolio project; the code is open on
+       <a href="https://github.com/bramsyina/nyc-pulse">GitHub</a>.</p>
+
+    <h2>Where the live data comes from</h2>
+    <ul>
+      <li><strong>Subway:</strong> MTA GTFS and GTFS-realtime feeds and service alerts. Train positions on the
+          map are estimates between stations. Not affiliated with or endorsed by the MTA.</li>
+      <li><strong>Bikes:</strong> Citi Bike system data (Lyft), used under its
+          <a href="https://citibikenyc.com/data-sharing-policy">Data Sharing Policy</a>. Not affiliated.
+          The map shows each station's bikes and free docks as the feed reports them, about once a minute.</li>
+      <li><strong>Radar:</strong> NOAA's Multi-Radar/Multi-Sensor System (MRMS), via the National Centers for
+          Environmental Prediction. Not affiliated.</li>
+      <li><strong>Forecast:</strong> the US National Weather Service (api.weather.gov). Not affiliated.</li>
+      <li><strong>Map:</strong> map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+          contributors, vector tiles by <a href="https://openfreemap.org">OpenFreeMap</a> and
+          <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
+    </ul>
+    <p>All times are New York time. If bike or radar data is more than 15 minutes old, the map says so instead of
+       showing it as live.</p>
+
+    <h2>Made with</h2>
+    <ul>
+      <li>MapLibre GL JS (BSD-3-Clause license).</li>
+      <li>Fonts: Doto and Nunito, both under the SIL Open Font License 1.1.</li>
+      <li>Line badges and colors, the bike and weather looks, the icons and the map styles are our own. NYC Pulse
+          doesn't use the logos, symbols or brand colors of the MTA, Citi Bike, Lyft, NOAA or anyone else.</li>
+    </ul>
+
+    <h2>Privacy</h2>
+    <p>No accounts, no ads, no trackers and no cookies. Your choices (world, graphics) stay in your own browser.
+       The map tiles load from OpenFreeMap; everything else comes from this site.</p>
+
+    <p><a href="{{ url_for('pages.map_page') }}">&larr; Back to the map</a> · <a href="{{ url_for('pages.board') }}">Departure board</a></p>
+  </section>
+
+</main>
+</body>
+</html>

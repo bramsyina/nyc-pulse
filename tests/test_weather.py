@@ -255,3 +255,10 @@ def test_old_radar_is_marked_as_not_live(make_app, weather_in_database):
 def test_weather_says_so_until_the_data_exists(make_app):
     response = make_app().test_client().get("/api/weather/now")
     assert response.status_code == 503
+
+
+def test_areas_list_their_centers_for_the_map(make_app, weather_in_database):
+    body = make_app(RADAR_TIME).test_client().get("/api/weather/now").get_json()
+    manhattan = next(area for area in body["areas"] if area["id"] == "manhattan")
+    assert manhattan["centers"][0] == [manhattan["lon"], manhattan["lat"]]
+    assert [-74.0113, 40.7075] in manhattan["centers"]  # Lower Manhattan

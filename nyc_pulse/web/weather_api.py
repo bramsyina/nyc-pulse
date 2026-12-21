@@ -16,7 +16,7 @@ from flask import Blueprint, current_app, jsonify
 from sqlalchemy import select
 
 from nyc_pulse.db import SourceData
-from nyc_pulse.fetcher.weather import AREAS
+from nyc_pulse.fetcher.weather import AREA_CENTERS, AREAS
 from nyc_pulse.web.context import data_age, db_session, now
 from nyc_pulse.web.security import error_response
 
@@ -51,6 +51,8 @@ def _area(slug: str, name: str, lat: float, lon: float, row: SourceData | None, 
         "name": name,
         "lon": lon,
         "lat": lat,
+        # [lon, lat] points the map uses to tell which area it's looking at
+        "centers": [[lon, lat]] + [[c_lon, c_lat] for c_lat, c_lon in AREA_CENTERS.get(slug, [])],
         "hours": hours,
         "stale": fetched is None or moment - fetched > FORECAST_STALE_AFTER or not hours,
     }
