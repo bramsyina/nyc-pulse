@@ -99,6 +99,9 @@ Content-Security-Policy blocks scripts we didn't write, so these would break
 or just be blocked:
 
 - Speed → Optimization → Content Optimization → **Rocket Loader: Off**
+  (New zones start with it off, and the dashboard may not show it at all.
+  To check from outside: `curl -s https://nycpulse.dev/ | Select-String rocket-loader`
+  must print nothing.)
 - Scrape Shield (Security → Settings): **Email Address Obfuscation: Off**
 - Web Analytics: don't use "automatic setup" (it injects a script)
 
