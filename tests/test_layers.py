@@ -107,3 +107,51 @@ def test_every_switch_reaches_its_layer():
     for wiring in ("visible: shown.trains", "visible: shown.bikes", "visible: shown.weather",
                    "buildings: shown.buildings", "trees: shown.trees"):
         assert wiring in app
+
+
+@pytest.fixture(scope="module")
+def forest():
+    """forest.js on its own, with a clock that jumps 1 ms per look."""
+    with py_mini_racer.MiniRacer() as ctx:
+        ctx.eval("""
+          let clock = 0; const performance = { now: () => (clock += 1) };
+          const ORIGIN = [0, 0], mercatorX = (lon) => lon, mercatorY = (lat) => lat, compile = () => null;
+          const tree = (i, p) => ({ properties: p, geometry: { coordinates: [-74 + i * 1e-4, 40.7] } });
+          function readAll(trees, graphics) {
+            const layer = new ForestLayer();
+            layer.map = { querySourceFeatures: () => trees };
+            layer.options.graphics = graphics;
+            layer.startReading();
+            let frames = 0;
+            while (layer.reading) { layer.readSome(); frames += 1; }
+            const kinds = [];
+            for (let n = 0; n < layer.count; n++) kinds.push(layer.data[n * FLOATS + 3]);
+            return { count: layer.count, frames, kinds };
+          }
+        """ + script("forest.js"))
+
+        def run(code):
+            return json.loads(ctx.eval(f"JSON.stringify((() => {{ {code} }})())"))
+
+        yield run
+
+
+def test_every_tree_is_read_once_over_several_frames(forest):
+    result = forest("""const trees = Array.from({length: 5000}, (_, i) => tree(i, {s: 1, k: 2, g: 0}));
+                       return readAll([...trees, ...trees.slice(0, 700)], "high")""")  # some came from two tiles
+    assert result["count"] == 5000
+    assert result["frames"] > 1  # never all at once: that would freeze the map for a moment
+
+
+def test_far_trees_without_a_kind_still_get_a_shape(forest):
+    # In a tilted view the far half of Central Park comes from zoom-14 tiles: it once had no trees at all.
+    trees = "[tree(1, {s: 1, k: 3, g: 0}), tree(2, {s: 1}), tree(3, {s: 1, k: 2, g: 1, f: 1})]"
+    high = forest(f"return readAll({trees}, 'high')")
+    assert high["count"] == 3 and high["kinds"][:2] == [3, 2]  # near ones first
+    assert high["kinds"][2] in (0, 1)
+    low = forest(f"return readAll({trees}, 'low')")
+    assert low["kinds"] == [3]  # Low: no far trees, no filler trees
+
+
+def test_no_trees_at_all(forest):
+    assert forest("return readAll([], 'high')")["count"] == 0

@@ -109,18 +109,20 @@ export class City {
         // Zoomed out each dot stands for its whole grid cell (CANOPY_CELL in tiles.py halves
         // with every zoom as the map doubles), so it stays a few pixels wide; at zoom 15 it's
         // a real crown, 5 m across. (Zoom may only drive the outermost interpolate.)
-        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+        "circle-radius": ["interpolate", ["exponential", 2], ["zoom"],
           12, ["*", TREE_SIZE, 2.4], 13, ["*", TREE_SIZE, 2.8], 14, ["*", TREE_SIZE, 3.2],
-          15, ["*", TREE_SIZE, pixels(5, 15)], 16, ["*", TREE_SIZE, pixels(5, 16)]],
+          15, ["*", TREE_SIZE, pixels(5, 15)], 18, ["*", TREE_SIZE, pixels(5, 18)]],
         "circle-color": TREE_GREENS[1],
         "circle-blur": 0.55,
         "circle-opacity": fade,
       },
     }, this.canopyBefore); // under the subway lines, so they stay easy to follow
     canopy("st-city-canopy", "city", 12, 14.5, ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.7, 14, 0.7, 14.5, 0]);
-    // Up close the soft canopy hands over to the 3D trees as they grow (forest.js).
-    canopy("st-city-canopy-near", "city-detail", 14, 16, ["interpolate", ["linear"], ["zoom"], 14, 0, 14.5, 0.75,
-      TREES_FROM_ZOOM, 0.75, TREES_FROM_ZOOM + 0.5, 0]);
+    // Up close the soft canopy hands over to the 3D trees as they grow (forest.js). In a
+    // tilted view the far part of the map comes from zoom-14 tiles (their trees have no
+    // "k"): there the canopy stays, under the small far-away trees.
+    canopy("st-city-canopy-near", "city-detail", 14, 24, ["interpolate", ["linear"], ["zoom"], 14, 0, 14.5, 0.75,
+      TREES_FROM_ZOOM, 0.75, TREES_FROM_ZOOM + 0.5, ["case", ["has", "k"], 0, 0.6]]);
     this.forest = new ForestLayer();
     map.addLayer(this.forest, this.treesBefore); // after the buildings, so they can hide trees behind them
     this.ready = true;

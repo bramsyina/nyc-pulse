@@ -94,6 +94,9 @@ void main() {
   fragColor = vec4(min(color, vec3(1.0)), 1.0);
 }`;
 
+const READ_MS_PER_FRAME = 4;
+const READ_AGAIN_MS = 400; // while tiles stream in, at most this often
+
 export class ForestLayer {
   constructor() {
     this.id = "city-trees-3d";
@@ -102,7 +105,9 @@ export class ForestLayer {
     this.options = { visible: false, graphics: "high" };
     this.data = new Float32Array(0);
     this.count = 0;
-    this.dirty = true;
+    this.dirty = true; // new tiles or settings: read the trees again
+    this.reading = null; // the reading in progress, spread over frames
+    this.lastRead = -Infinity;
     this.timer = null;
   }
 
@@ -132,7 +137,7 @@ export class ForestLayer {
     gl.bindVertexArray(null);
     this.uniforms = Object.fromEntries(["u_matrix", "u_px_per_m", "u_center_w", "u_grow", "u_viewport", "u_gloss"]
       .map((name) => [name, gl.getUniformLocation(program, name)]));
-    // New tiles or a new view: read the trees again, at most a few times a second.
+    // New tiles or a new view: read the trees again.
     const later = () => {
       this.dirty = true;
       clearTimeout(this.timer);
@@ -152,35 +157,70 @@ export class ForestLayer {
     gl.deleteVertexArray(this.vao);
   }
 
-  /** Read the trees from the loaded zoom-15 tiles (the only ones with a kind, "k"). */
-  collect() {
+  /**
+   * Read the trees from the loaded tiles. Near the camera those are zoom-15 tiles with
+   * every tree and its kind; far away in a tilted view they're zoom-14 tiles with fewer
+   * trees and no kind, so there each gets a shape and green from its place. (Low
+   * graphics leaves the far ones to the soft canopy, city.js.)
+   *
+   * A tilted view over Central Park has 60,000 trees. Reading them in one go would
+   * freeze the map for a moment, so each frame does a few milliseconds of it; the old
+   * trees stay until the new list is complete.
+   */
+  startReading() {
     this.dirty = false;
+    this.lastRead = performance.now();
     const low = this.options.graphics === "low";
+    const features = this.map.querySourceFeatures("city-detail", { sourceLayer: "trees" });
     const max = MAX_TREES[low ? "low" : "high"];
-    const features = this.map.querySourceFeatures("city-detail", { sourceLayer: "trees", filter: ["has", "k"] });
-    const seen = new Set(); // a tree can come back from more than one tile copy
-    const rows = [];
-    for (const feature of features) {
+    this.reading = { features, at: 0, low, far: false, max, seen: new Set(), count: 0,
+      data: new Float32Array(Math.min(features.length, max) * FLOATS) };
+  }
+
+  /** Read on for a few milliseconds. */
+  readSome() {
+    const job = this.reading;
+    const stopAt = performance.now() + READ_MS_PER_FRAME;
+    let done = 0;
+    while (job.count < job.max) {
+      if (job.at === job.features.length) {
+        // Near trees first, then the list again for the far ones: if there are more
+        // than we draw, those are the ones to miss.
+        if (job.far || job.low) break;
+        job.far = true;
+        job.at = 0;
+      }
+      if (!job.features.length) break; // no trees here at all
+      if (++done % 256 === 0 && performance.now() > stopAt) return; // go on in the next frame
+      const feature = job.features[job.at++];
       const p = feature.properties;
-      if (low && p.f) continue;
+      const far = p.k === undefined;
+      if (far !== job.far || (job.low && p.f)) continue;
       const [lon, lat] = feature.geometry.coordinates;
-      const key = `${lon.toFixed(6)},${lat.toFixed(6)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      rows.push([mercatorX(lon) - ORIGIN[0], mercatorY(lat) - ORIGIN[1], CROWN_M[p.s] ?? 7, p.k ?? 0, p.g ?? 0,
-        (Math.abs(lon * 1e5 + lat * 1e5) % 1000) / 1000]);
-      if (rows.length >= max) break;
+      const key = Math.round((lon + 75) * 1e6) * 2 ** 26 + Math.round((lat - 40) * 1e6);
+      if (job.seen.has(key)) continue; // a tree can come back from more than one tile copy
+      job.seen.add(key);
+      const seed = (Math.abs(lon * 1e5 + lat * 1e5) % 1000) / 1000; // the same on every visit
+      const n = job.count++ * FLOATS;
+      job.data[n] = mercatorX(lon) - ORIGIN[0];
+      job.data[n + 1] = mercatorY(lat) - ORIGIN[1];
+      job.data[n + 2] = CROWN_M[p.s] ?? 7;
+      job.data[n + 3] = far ? (seed < 0.75 ? 0 : 1) : p.k;
+      job.data[n + 4] = far ? Math.floor(seed * 97) % 3 : p.g ?? 0;
+      job.data[n + 5] = seed;
     }
-    if (this.data.length < rows.length * FLOATS) this.data = new Float32Array(rows.length * FLOATS * 1.5);
-    rows.forEach((row, n) => this.data.set(row, n * FLOATS));
-    this.count = rows.length;
+    this.data = job.data;
+    this.count = job.count;
     this.uploaded = false;
+    this.reading = null;
   }
 
   render(gl, options) {
     const zoom = this.map.getZoom();
     if (!this.options.visible || zoom < TREES_FROM_ZOOM) return;
-    if (this.dirty) this.collect();
+    if (this.dirty && !this.reading && performance.now() - this.lastRead > READ_AGAIN_MS) this.startReading();
+    if (this.reading) this.readSome();
+    if (this.reading || this.dirty) this.map.triggerRepaint(); // more to do in the next frame
     if (!this.count) return;
     const m = options.defaultProjectionData.mainMatrix;
     const matrix = Float32Array.from(m);
