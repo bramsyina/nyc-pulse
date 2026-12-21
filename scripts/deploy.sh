@@ -53,12 +53,13 @@ if command -v crontab > /dev/null && ! grep -qF "scripts/backup.sh" <<< "$(cront
   (crontab -l 2>/dev/null || true; echo "$cron_line") | crontab -
   echo "    nightly backup scheduled (03:30 UTC)"
 fi
-# The city tiles: monthly, on the 2nd at 08:15 UTC (3:15 or 4:15 at night in
-# New York, after the backup). Added once, like the backup.
-tiles_line="15 8 2 * * cd $PWD && scripts/build-tiles.sh >> $PWD/logs/build-tiles.log 2>&1"
+# The city tiles: monthly, on the 2nd at 06:15 UTC (1:15 or 2:15 at night in
+# New York): after the backup (03:30), and long done before the 09:00 slot in
+# which Ubuntu may reboot for a kernel update. Added once, like the backup.
+tiles_line="15 6 2 * * cd $PWD && scripts/build-tiles.sh >> $PWD/logs/build-tiles.log 2>&1"
 if command -v crontab > /dev/null && ! grep -qF "scripts/build-tiles.sh" <<< "$(crontab -l 2>/dev/null || true)"; then
   (crontab -l 2>/dev/null || true; echo "$tiles_line") | crontab -
-  echo "    monthly city tiles build scheduled (2nd of the month, 08:15 UTC)"
+  echo "    monthly city tiles build scheduled (2nd of the month, 06:15 UTC)"
 fi
 [[ -f city-tiles/current.json ]] || echo "    no city tiles yet: run scripts/build-tiles.sh once (about an hour)"
 
