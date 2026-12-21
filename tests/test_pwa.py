@@ -192,6 +192,12 @@ def test_our_own_files_come_from_the_versioned_cache(sw):
     assert sw('return decide("/manifest.webmanifest")') == "app-file"
 
 
+def test_city_tiles_are_left_to_the_browser(sw):
+    # Thousands of small files that never change: the browser's own cache handles
+    # them (and cleans up when it's full), the app's cache would only grow.
+    assert sw('return decide("/tiles/20260101-000000/15/9650/12320.pbf")') == "browser"
+
+
 def test_other_sites_and_other_methods_are_left_to_the_browser(sw):
     assert sw('return decide("https://tiles.openfreemap.org/planet/1/2/3.pbf")') == "browser"
     assert sw('return decide("/static/map/app.js", "POST")') == "browser"

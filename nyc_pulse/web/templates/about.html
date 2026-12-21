@@ -37,6 +37,21 @@
           contributors, vector tiles by <a href="https://openfreemap.org">OpenFreeMap</a> and
           <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
     </ul>
+
+    <h2>Where the city comes from</h2>
+    <ul>
+      <li><strong>Buildings:</strong> <a href="https://opendata.cityofnewyork.us/">NYC Open Data</a>: building
+          outlines and heights from the Office of Technology and Innovation (OTI), and each lot's age and type from
+          the Department of City Planning's PLUTO. We color them by era and type ourselves, so a color is our best
+          guess, not a survey.</li>
+      <li><strong>Trees:</strong> NYC Parks' forestry tree points, via NYC Open Data. Trees in park woods aren't
+          recorded one by one, so there we place trees where the city's 2017 tree canopy map (from an aerial laser
+          scan) shows woods. The city and NYC Parks don't endorse this site.</li>
+      <li><strong>New Jersey's waterfront:</strong> buildings &copy;
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, under the Open Database
+          License.</li>
+    </ul>
+
     <p>All times are New York time. If bike or radar data is more than 15 minutes old, the map says so instead of
        showing it as live.</p>
 
@@ -44,12 +59,12 @@
     <ul>
       <li>MapLibre GL JS (BSD-3-Clause license).</li>
       <li>Fonts: Doto and Nunito, both under the SIL Open Font License 1.1.</li>
-      <li>Line badges and colors, the bike and weather looks, the icons and the map styles are our own. NYC Pulse
-          doesn't use the logos, symbols or brand colors of the MTA, Citi Bike, Lyft, NOAA or anyone else.</li>
+      <li>Line badges and colors, the building, tree, bike and weather looks, the icons and the map styles are our own. NYC Pulse
+          doesn't use the logos, symbols or brand colors of the MTA, Citi Bike, Lyft, NOAA, NYC Parks, the City of New York or anyone else.</li>
     </ul>
 
     <h2>Privacy</h2>
-    <p>No accounts, no ads, no trackers and no cookies. Your choices (world, graphics) stay in your own browser.
+    <p>No accounts, no ads, no trackers and no cookies. Your choices (world, layers, graphics) stay in your own browser.
        The map tiles load from OpenFreeMap; everything else comes from this site.</p>
 
     <p><a href="{{ url_for('pages.map_page') }}">&larr; Back to the map</a> · <a href="{{ url_for('pages.board') }}">Departure board</a></p>

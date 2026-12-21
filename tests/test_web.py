@@ -75,6 +75,18 @@ def test_about_page_credits_every_source_without_implying_affiliation(make_app):
     assert "OpenStreetMap" in page and "SIL Open Font License" in page
 
 
+def test_buildings_and_trees_are_credited_everywhere(make_app):
+    from pathlib import Path
+
+    client = make_app().test_client()
+    credit_line = (Path(__file__).resolve().parents[1] / "nyc_pulse/web/static/map/city.js").read_text(encoding="utf-8")
+    pages = {"map": client.get("/").get_data(as_text=True), "about": client.get("/about").get_data(as_text=True),
+             "(i) on the map": credit_line}
+    for where, text in pages.items():
+        for source in ("NYC Open Data", "NYC Parks", "New Jersey", "OpenStreetMap"):
+            assert source in text, f"{source} is missing in {where}"
+
+
 def test_map_credits_name_the_bike_and_weather_sources(make_app):
     page = make_app().test_client().get("/").get_data(as_text=True)
     assert "Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated." in page
