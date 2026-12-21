@@ -17,7 +17,7 @@ def client(make_app):
     return make_app().test_client()
 
 
-@pytest.mark.parametrize("path", ["/", "/lines/A", "/api/lines", "/health", "/static/board.css", "/does-not-exist"])
+@pytest.mark.parametrize("path", ["/", "/board", "/lines/A", "/api/lines", "/health", "/static/board.css", "/does-not-exist"])
 def test_every_response_has_security_headers(client, path):
     headers = client.get(path).headers
     assert headers["Strict-Transport-Security"].startswith("max-age=")
@@ -32,11 +32,46 @@ def test_every_response_has_security_headers(client, path):
 
 def test_pages_need_no_inline_code(loaded_session_factory, make_app):
     client = make_app().test_client()
-    for path in ["/", "/lines/A"]:
+    for path in ["/", "/board", "/lines/A"]:
         html = client.get(path).get_data(as_text=True)
         assert not re.search(r"\sstyle=", html), path  # would be blocked by our CSP
         assert not re.search(r"\son[a-z]+=", html), path  # onclick= and friends, too
         assert not re.search(r"<script>", html), path  # only <script src=...> and JSON data
+
+
+def csp_rules(response) -> dict[str, str]:
+    rules = [rule.strip().split(" ", 1) for rule in response.headers["Content-Security-Policy"].split(";")]
+    return {name: value for name, value in rules}
+
+
+def test_only_the_map_may_fetch_tiles_and_start_a_worker(client):
+    """The map page (and MapLibre's worker, which fetches the tiles) may reach
+    exactly one outside host; every other response keeps the strict policy."""
+    for path in ["/", "/static/vendor/maplibre-gl-6.23.0/maplibre-gl-worker.mjs"]:
+        rules = csp_rules(client.get(path))
+        assert rules["connect-src"] == "'self' https://tiles.openfreemap.org", path
+        assert rules["worker-src"] == "'self'", path
+        assert rules["script-src"] == "'self'" and rules["img-src"] == "'self'", path
+        assert "blob:" not in str(rules) and "*" not in str(rules), path
+    for path in ["/board", "/lines/A", "/api/map/trains", "/static/map/app.js"]:
+        rules = csp_rules(client.get(path))
+        assert rules["connect-src"] == "'self'", path
+        assert "worker-src" not in rules, path
+
+
+def test_map_page_loads_our_own_maplibre(client):
+    html = client.get("/").get_data(as_text=True)
+    assert '<script type="module" src="/static/map/app.js' in html
+    assert "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.css" in html
+    assert 'href="/board' in html  # the departure board is one click away
+    assert "estimates" in html  # train positions are labeled as estimates
+    js = client.get("/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs")
+    assert js.status_code == 200 and js.mimetype == "text/javascript"  # modules need a JavaScript type
+
+
+def test_old_board_links_still_work(client):
+    response = client.get("/?station=127")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/board?station=127")
 
 
 def test_style_block_nonce_matches_the_header(session_factory, make_app):
@@ -149,7 +184,7 @@ def test_alerts_line_filter_is_checked(client):
 
 
 def test_unknown_station_on_the_board_falls_back_to_the_default(client):
-    response = client.get("/?station=%3Cb%3Ehi")
+    response = client.get("/board?station=%3Cb%3Ehi")
     assert response.status_code == 200
     assert "<b>hi" not in response.get_data(as_text=True)
 

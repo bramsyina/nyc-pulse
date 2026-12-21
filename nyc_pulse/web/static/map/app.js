@@ -1,0 +1,682 @@
+// NYC Pulse: the live map in two worlds.
+//
+// One MapLibre map holds both worlds: the underground style's layers (ids
+// "ug-...") and the street style's ("st-..."). Only one world is visible at a
+// time; switching flips which layers show, behind a short "descend / rise"
+// transition. Mini trains are drawn by our own WebGL layer (trains.js).
+//
+// Data: /api/map/lines and /api/map/stations once, /api/map/trains every
+// ~20 s, /api/lines (line health) every minute. Everything pauses while the
+// tab is hidden.
+
+import {
+  AttributionControl,
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+} from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
+import { Track, TrainsLayer } from "./trains.js";
+
+// --- settings -----------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const coarsePointer = matchMedia("(pointer: coarse)").matches;
+
+// Taste tests: ?look=ghost,pastel,spark (any order) or the panel shown with ?dev.
+const LOOK_CHOICES = {
+  buildings: ["dotted", "ghost", "bare"],
+  palette: ["pastel", "vivid"],
+  trains: ["capsule", "spark"],
+};
+const look = { buildings: "dotted", palette: "vivid", trains: "capsule" };
+for (const token of (params.get("look") || "").toLowerCase().split(",")) {
+  for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
+    if (choices.includes(token)) look[kind] = token;
+  }
+}
+const showTastePanel = params.has("look") || params.has("dev");
+// Dev only: ?dev&flag=G,L pretends those lines are in trouble, to check the warning look.
+const demoFlags = showTastePanel ? (params.get("flag") || "").toUpperCase().split(",").filter(Boolean) : [];
+
+function defaultGraphics() {
+  const smallScreen = Math.min(screen.width, screen.height) < 700;
+  const lowMemory = navigator.deviceMemory !== undefined && navigator.deviceMemory < 4;
+  return (coarsePointer && smallScreen) || lowMemory ? "low" : "high";
+}
+
+function stored(key, allowed, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return allowed.includes(value) ? value : fallback;
+  } catch {
+    return fallback; // storage can be blocked; the defaults are fine
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* not important */
+  }
+}
+
+let graphics = stored("nycpulse.graphics", ["low", "high"], defaultGraphics());
+let world = stored("nycpulse.world", ["underground", "street"], "underground");
+
+// --- the look of each world ------------------------------------------------------
+
+const SKY = {
+  underground: {
+    "sky-color": "#050608",
+    "horizon-color": "#0c0b09",
+    "fog-color": "#050608",
+    "sky-horizon-blend": 0.5,
+    "horizon-fog-blend": 0.9,
+    "fog-ground-blend": 0.75,
+    "atmosphere-blend": 0,
+  },
+  pastel: {
+    "sky-color": "#5fb4f2",
+    "horizon-color": "#f2fbff",
+    "fog-color": "#e9f6fb",
+    "sky-horizon-blend": 0.7,
+    "horizon-fog-blend": 0.6,
+    "fog-ground-blend": 0.65,
+    "atmosphere-blend": 0,
+  },
+  vivid: {
+    "sky-color": "#1576e6",
+    "horizon-color": "#e9f8ff",
+    "fog-color": "#dff4fb",
+    "sky-horizon-blend": 0.75,
+    "horizon-fog-blend": 0.55,
+    "fog-ground-blend": 0.65,
+    "atmosphere-blend": 0,
+  },
+};
+
+const LIGHT = {
+  underground: { anchor: "viewport", color: "#93a6e8", intensity: 0.5, position: [1.3, 120, 35] },
+  street: { anchor: "viewport", color: "#ffffff", intensity: 0.42, position: [1.35, 200, 38] },
+};
+
+const PALETTES = {
+  pastel: {
+    "st-ground": { "background-color": "#eef4ef" },
+    "st-landuse": { "fill-color": "#e6eeea" },
+    "st-grass": { "fill-color": ["match", ["get", "class"], "wood", "#86cf74", "#b8e3a2"] }, // woods deeper than lawns
+    "st-park": { "fill-color": "#a9dc90" },
+    "st-water": { "fill-color": "#8fd9e6" },
+    "st-buildings": {
+      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 10],
+        0, "#f8fbfa", 30, "#eef6f5", 90, "#d9f0f0", 200, "#b9e6ec", 400, "#9fdbe6"],
+    },
+  },
+  vivid: {
+    "st-ground": { "background-color": "#eaf5e8" },
+    "st-landuse": { "fill-color": "#e4f0e6" },
+    "st-grass": { "fill-color": ["match", ["get", "class"], "wood", "#2fa24a", "#79d25a"] },
+    "st-park": { "fill-color": "#55c443" },
+    "st-water": { "fill-color": "#1fc2dc" },
+    "st-buildings": {
+      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 10],
+        0, "#ffffff", 30, "#f4fbfb", 90, "#d2f2f5", 200, "#8fdeea", 400, "#57cde2"],
+    },
+  },
+};
+
+const WORLD_PREFIX = { underground: "ug-", street: "st-" };
+
+// The map tiles carry building heights from zoom 14 (zoom 13 tiles have flat
+// footprints only), so street level stays at 14 or closer.
+const STREET_MIN_ZOOM = 14.05;
+
+function homeView(forWorld) {
+  const portrait = innerHeight > innerWidth;
+  const low = graphics === "low";
+  const street = forWorld === "street";
+  // Bigger windows show more city at the same zoom, so zoom in a little on them.
+  const wide = Math.max(0, Math.min(0.5, Math.log2(innerWidth / 1280) * 0.7));
+  return {
+    center: street ? (portrait ? [-73.992, 40.735] : [-73.99, 40.728]) : portrait ? [-73.988, 40.734] : [-73.958, 40.712],
+    zoom: street ? (portrait ? 14.2 : 14.3) : portrait ? 11.9 : 12.4 + wide,
+    pitch: low ? (street ? 52 : 42) : street ? 70 : 55,
+    bearing: 29, // Manhattan's street grid runs 29 degrees east of north: this makes it point "up"
+  };
+}
+
+// --- small helpers ---------------------------------------------------------------
+
+const $ = (selector) => document.querySelector(selector);
+
+async function getJSON(url) {
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw Object.assign(new Error(`${url}: ${response.status}`), { status: response.status });
+  return response.json();
+}
+
+function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+function badge(lineId, label) {
+  return element("span", { class: `badge line-${lineId}`, text: label ?? lineId });
+}
+
+const nyClock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+function tickClock() {
+  $("#clock").textContent = nyClock.format(new Date());
+}
+
+// --- the map ---------------------------------------------------------------------
+
+async function loadStyle() {
+  const [underground, street] = await Promise.all([
+    getJSON("/static/map/styles/underground.json"),
+    getJSON("/static/map/styles/street.json"),
+  ]);
+  return {
+    version: 8,
+    glyphs: underground.glyphs,
+    sources: { ...street.sources, ...underground.sources },
+    layers: [...street.layers, ...underground.layers],
+    sky: SKY.underground,
+    light: LIGHT.underground,
+  };
+}
+
+const style = await loadStyle();
+const baseOpacity = {}; // the styles' own line opacities, for dimming and highlighting
+for (const layer of style.layers) {
+  if (layer.type === "line") baseOpacity[layer.id] = layer.paint["line-opacity"] ?? 1;
+}
+
+const map = new MapLibreMap({
+  container: "map",
+  style,
+  ...homeView(world),
+  maxBounds: [[-74.65, 40.3], [-73.3, 41.15]],
+  minZoom: 9.5,
+  maxZoom: 17.5,
+  maxPitch: graphics === "low" ? 55 : 72,
+  attributionControl: false,
+  pixelRatio: Math.min(devicePixelRatio, graphics === "low" ? 1.5 : 2),
+  canvasContextAttributes: { antialias: graphics === "high" },
+  fadeDuration: 180,
+});
+map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+if (params.has("dev")) window.nycMap = map; // for poking around in the browser console
+if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+
+let trains = null; // the TrainsLayer, once the track has loaded
+let statuses = {}; // line id -> its entry from /api/lines
+let flagged = []; // line ids with a problem right now
+let highlighted = null; // line ids picked by a click
+
+// --- worlds, looks and graphics ----------------------------------------------------
+
+function setVisible(id, visible) {
+  if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+}
+
+function applyWorld() {
+  for (const layer of map.getStyle().layers) {
+    if (layer.id.startsWith("ug-") || layer.id.startsWith("st-")) {
+      setVisible(layer.id, layer.id.startsWith(WORLD_PREFIX[world]));
+    }
+  }
+  const underground = world === "underground";
+  const high = graphics === "high";
+  // Building variants and graphics levels.
+  setVisible("ug-buildings-dotted", underground && (look.buildings === "dotted" || (look.buildings === "ghost" && !high)));
+  setVisible("ug-buildings-ghost", underground && look.buildings === "ghost" && high);
+  setVisible("st-buildings", !underground);
+  setVisible("ug-line-glow", underground && high);
+
+  for (const [layer, paint] of Object.entries(PALETTES[look.palette])) {
+    for (const [property, value] of Object.entries(paint)) map.setPaintProperty(layer, property, value);
+  }
+  map.setSky(underground ? SKY.underground : SKY[look.palette]);
+  map.setLight(LIGHT[world]);
+  trains?.configure({ world, style: look.trains, trails: high });
+  showHubs();
+
+  document.body.dataset.world = world;
+  document.body.dataset.gfx = graphics;
+  document.body.dataset.palette = look.palette;
+  const button = $("#world-switch");
+  button.setAttribute("aria-pressed", String(!underground));
+  button.querySelector(".btn-world-label").textContent = underground ? "RISE TO STREET LEVEL" : "DESCEND UNDERGROUND";
+  document.querySelector('meta[name="theme-color"]').content = underground ? "#050608" : "#2a8ff0";
+  applyLineEmphasis();
+}
+
+function applyGraphics() {
+  map.setPixelRatio(Math.min(devicePixelRatio, graphics === "low" ? 1.5 : 2));
+  map.setMaxPitch(graphics === "low" ? 55 : 72);
+  for (const button of document.querySelectorAll("[data-gfx]")) {
+    if (button.tagName === "BUTTON") button.setAttribute("aria-checked", String(button.dataset.gfx === graphics));
+  }
+  applyWorld();
+}
+
+// A filter matching track used by any of the given lines (see "ids" in map_api.py).
+function usedBy(lineIds) {
+  return lineIds.length ? ["any", ...lineIds.map((id) => ["in", ` ${id} `, ["get", "ids"]])] : ["boolean", false];
+}
+
+function applyLineEmphasis() {
+  // While a line is picked, only its own warning stays lit.
+  const warn = highlighted ? flagged.filter((id) => highlighted.includes(id)) : flagged;
+  for (const id of ["ug-line-warning", "st-line-warning"]) {
+    if (map.getLayer(id)) map.setFilter(id, usedBy(warn));
+  }
+  // The thin core under the LED beads turns warning red; the beads keep the line's color.
+  map.setPaintProperty("ug-line-core", "line-color", ["case", usedBy(warn), "#ff3b1f", ["get", "color"]]);
+  for (const [id, base] of Object.entries(baseOpacity)) {
+    if (!id.includes("-line") || id.includes("warning")) continue;
+    const value = highlighted ? ["case", usedBy(highlighted), base, base * 0.12] : base;
+    map.setPaintProperty(id, "line-opacity", value);
+  }
+  trains?.configure({ highlight: highlighted });
+}
+
+// --- the descend / rise transition --------------------------------------------------
+
+const veil = $("#veil");
+let switching = false;
+
+function animate(target, keyframes, duration, easing = "ease-in-out") {
+  return target.animate(keyframes, { duration, easing, fill: "forwards" }).finished;
+}
+
+async function switchWorld() {
+  if (switching) return;
+  switching = true;
+  closePanel();
+  const next = world === "underground" ? "street" : "underground";
+  const down = next === "underground";
+  veil.dataset.mode = down ? "descend" : "rise";
+  const sky = veil.querySelector(".veil-sky");
+  const dots = veil.querySelector(".veil-dots");
+
+  if (reducedMotion.matches) {
+    // A plain crossfade, no camera movement.
+    await animate(veil, [{ opacity: 0 }, { opacity: 1 }], 260);
+    world = next;
+    applyWorld();
+    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), STREET_MIN_ZOOM) });
+    await animate(veil, [{ opacity: 1 }, { opacity: 0 }], 420);
+  } else {
+    const start = { zoom: map.getZoom(), pitch: map.getPitch() };
+    const settleZoom = down ? start.zoom : Math.max(start.zoom, STREET_MIN_ZOOM);
+    // 1. The camera dips (down) or lifts (up) while the curtain closes.
+    map.easeTo({
+      zoom: start.zoom + (down ? 0.6 : -0.45),
+      pitch: down ? Math.min(map.getMaxPitch(), start.pitch + 14) : Math.max(15, start.pitch - 22),
+      duration: 850,
+      easing: (t) => t * t * t,
+    });
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
+    await Promise.all([
+      animate(sky, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], 850, "cubic-bezier(.5,0,.75,0)"),
+      animate(dots, [{ opacity: 0 }, { opacity: down ? 0.9 : 0.25 }], 850),
+    ]);
+    // 2. Behind the curtain: the other world.
+    world = next;
+    applyWorld();
+    // 3. The camera settles and the curtain opens; underground, the dots dissolve last.
+    map.easeTo({ zoom: settleZoom, pitch: homeView(world).pitch, duration: 1100, easing: (t) => 1 - Math.pow(1 - t, 3) });
+    await Promise.all([
+      animate(sky, [{ transform: "translateY(0)" }, { transform: down ? "translateY(100%)" : "translateY(-100%)" }], 900, "cubic-bezier(.25,0,.5,1)"),
+      animate(dots, [{ opacity: down ? 0.9 : 0.25 }, { opacity: 0 }], down ? 1300 : 500),
+    ]);
+    await animate(veil, [{ opacity: 1 }, { opacity: 0 }], 150);
+  }
+  store("nycpulse.world", world);
+  switching = false;
+}
+
+// --- panels ----------------------------------------------------------------------
+
+const infoPanel = $("#info-panel");
+let panelTimer = null;
+
+function closePanel() {
+  for (const panel of [$("#about-panel"), $("#settings-panel")]) panel.hidden = true;
+  document.querySelectorAll("[aria-controls]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  infoPanel.hidden = true;
+  infoPanel.replaceChildren();
+  clearInterval(panelTimer);
+  if (highlighted) {
+    highlighted = null;
+    applyLineEmphasis();
+  }
+}
+
+function panelHead(kicker, title, ...extra) {
+  const close = element("button", { class: "panel-close", type: "button", "aria-label": "Close", text: "×" });
+  close.addEventListener("click", closePanel);
+  return element("header", { class: "panel-head" },
+    element("div", {}, element("p", { class: "panel-kicker", text: kicker }), element("h2", { class: "panel-title", text: title }), ...extra),
+    close);
+}
+
+async function openStation(stationId, name) {
+  closePanel();
+  const rows = element("ol", { class: "led-rows" }, element("li", { class: "led-row muted", text: "LOADING…" }));
+  const screen = element("div", { class: "led-screen" }, rows);
+  const link = element("a", { class: "panel-link", href: `/board?station=${encodeURIComponent(stationId)}`, text: "FULL BOARD →" });
+  infoPanel.replaceChildren(panelHead("STATION", name.toUpperCase()), screen, link);
+  infoPanel.hidden = false;
+
+  async function load() {
+    try {
+      const data = await getJSON(`/api/stations/${encodeURIComponent(stationId)}/arrivals`);
+      const items = data.arrivals.slice(0, 8).map((arrival) =>
+        element("li", { class: `led-row${arrival.delayed ? " delayed" : ""}` },
+          badge(arrival.line, arrival.label),
+          element("span", { class: "led-dest", text: (arrival.headsign || "").toUpperCase() }),
+          element("span", { class: "led-when", text: arrival.minutes <= 0 ? "NOW" : `${arrival.minutes} MIN` })));
+      rows.replaceChildren(...(items.length ? items : [element("li", { class: "led-row muted", text: "NO TRAINS EXPECTED SOON" })]));
+    } catch (error) {
+      rows.replaceChildren(element("li", { class: "led-row muted", text: error.status === 404 ? "NO DATA FOR THIS STATION" : "COULDN'T LOAD. TRYING AGAIN…" }));
+    }
+  }
+  await load();
+  panelTimer = setInterval(load, 30_000);
+}
+
+function lineSummary(status) {
+  if (!status || !status.has_data) return { text: "No live data right now", flag: false };
+  const wait = (status.waits || []).find((w) => w.too_long);
+  if (wait) {
+    const minutes = Math.round(wait.seconds_since_last_train / 60);
+    return { text: `No trains for ${minutes} min${wait.toward ? ` toward ${wait.toward}` : ""}`, flag: true };
+  }
+  const gap = status.gap || {};
+  const every = gap.recent_median_seconds ? `every ${Math.round(gap.recent_median_seconds / 60)} min` : null;
+  const normal = gap.normal_seconds ? `normal ${Math.round(gap.normal_seconds / 60)}` : null;
+  const parts = [`${status.trains_running} trains running`, every && normal ? `${every} (${normal})` : every];
+  if (status.worse_than_usual) return { text: `Slower than usual · ${parts.filter(Boolean).join(" · ")}`, flag: true };
+  if (!status.trains_running) return { text: "Not running now", flag: false };
+  return { text: parts.filter(Boolean).join(" · "), flag: false };
+}
+
+function openLines(lineIds) {
+  closePanel();
+  highlighted = lineIds;
+  applyLineEmphasis();
+  const list = element("ul", { class: "line-list" });
+  for (const id of lineIds) {
+    const status = statuses[id];
+    const summary = lineSummary(status);
+    list.append(element("li", { class: `line-item${summary.flag ? " flagged" : ""}` },
+      badge(id, status?.label),
+      element("div", {}, element("p", { class: "line-name", text: status?.name ?? "" }), element("p", { class: "line-state", text: summary.text })),
+      element("a", { class: "panel-link", href: `/lines/${encodeURIComponent(id)}`, text: "LINE PAGE →" })));
+  }
+  const title = lineIds.length > 1 ? lineIds.join(" · ") : (statuses[lineIds[0]]?.name ?? lineIds[0]).toUpperCase();
+  infoPanel.replaceChildren(panelHead(lineIds.length > 1 ? "LINES ON THIS TRACK" : "LINE", title), list);
+  infoPanel.hidden = false;
+}
+
+function togglePanel(panel, button) {
+  const open = panel.hidden;
+  closePanel(); // one panel at a time
+  panel.hidden = !open;
+  button?.setAttribute("aria-expanded", String(open));
+}
+
+// --- clicks on the map ----------------------------------------------------------------
+
+function parseList(value) {
+  if (Array.isArray(value)) return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return [];
+  }
+}
+
+map.on("click", (event) => {
+  const { x, y } = event.point;
+  const box = [[x - 10, y - 10], [x + 10, y + 10]];
+  const prefix = WORLD_PREFIX[world];
+  const stationLayers = [`${prefix}stations`, `${prefix}station-labels`].filter((id) => map.getLayer(id));
+  const station = map.queryRenderedFeatures(box, { layers: stationLayers })[0];
+  if (station) return openStation(station.properties.id, station.properties.name);
+  const lineLayers = (world === "underground" ? ["ug-line-leds", "ug-line-core"] : ["st-line"]).filter((id) => map.getLayer(id));
+  const track = map.queryRenderedFeatures(box, { layers: lineLayers })[0];
+  if (track) return openLines(parseList(track.properties.lines));
+  closePanel();
+});
+
+for (const id of ["ug-stations", "st-stations", "ug-line-leds", "st-line"]) {
+  map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+}
+
+// --- street level: a few big stations show their next trains -------------------------
+
+const HUBS = [
+  ["127", "Times Sq"],
+  ["631", "Grand Central"],
+  ["R20", "Union Sq"],
+  ["A38", "Fulton St"],
+  ["A24", "Columbus Circle"],
+  ["235", "Atlantic Av"],
+];
+const hubChips = new Map(); // station id -> {marker, times}
+let hubTimer = null;
+
+function makeHubChips(stations) {
+  const byId = new Map(stations.features.map((f) => [f.properties.id, f]));
+  for (const [id, short] of HUBS) {
+    const feature = byId.get(id);
+    if (!feature) continue;
+    const times = element("span", { class: "chip-times", text: "…" });
+    const chip = element("button", { class: "chip", type: "button", "aria-label": `${feature.properties.name}: next trains` },
+      element("span", { class: "chip-name", text: short }), times);
+    chip.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openStation(id, feature.properties.name);
+    });
+    const marker = new Marker({ element: chip, anchor: "bottom", offset: [0, -10] })
+      .setLngLat(feature.geometry.coordinates);
+    hubChips.set(id, { marker, times });
+  }
+}
+
+async function refreshHubs() {
+  clearTimeout(hubTimer);
+  if (world !== "street" || document.hidden) return;
+  for (const [id, { times }] of hubChips) {
+    try {
+      const data = await getJSON(`/api/stations/${encodeURIComponent(id)}/arrivals`);
+      const soonest = [];
+      // The next train per line, skipping ones already in the station: a chip
+      // full of "now" says little.
+      for (const arrival of data.arrivals) {
+        if (soonest.length === 3) break;
+        if (arrival.minutes >= 1 && !soonest.some((a) => a.line === arrival.line)) soonest.push(arrival);
+      }
+      times.replaceChildren(...soonest.map((a) =>
+        element("span", { class: "chip-time" }, badge(a.line, a.label), element("span", { text: `${a.minutes}′` }))));
+    } catch {
+      /* keep what we showed last */
+    }
+  }
+  hubTimer = setTimeout(refreshHubs, 60_000);
+}
+
+function showHubs() {
+  for (const { marker } of hubChips.values()) {
+    if (world === "street") marker.addTo(map);
+    else marker.remove();
+  }
+  if (world === "street") refreshHubs();
+  else clearTimeout(hubTimer);
+}
+
+// --- live data -----------------------------------------------------------------------
+
+let trainsTimer = null;
+let statusTimer = null;
+
+async function refreshTrains() {
+  clearTimeout(trainsTimer);
+  let wait = 20;
+  try {
+    const payload = await getJSON("/api/map/trains");
+    trains?.update(payload);
+    wait = payload.refresh_seconds || 20;
+    $("#status-text").textContent = `${payload.trains.length} TRAINS LIVE`;
+  } catch (error) {
+    $("#status-text").textContent = error.status === 503 ? "THE MAP IS BEING PREPARED…" : "LIVE DATA PAUSED · RETRYING";
+    wait = 30;
+  }
+  if (!document.hidden) trainsTimer = setTimeout(refreshTrains, wait * 1000);
+}
+
+function renderFlags() {
+  const holder = $("#flags");
+  holder.replaceChildren(...flagged.map((id) => {
+    const status = statuses[id];
+    const summary = lineSummary(status);
+    if (!summary.flag) summary.text = "Demo warning"; // only reachable with ?dev&flag=
+    const chip = element("button", { class: "flag", type: "button", title: summary.text },
+      badge(id, status?.label), element("span", { text: summary.text.split(" · ")[0].toUpperCase() }));
+    chip.addEventListener("click", () => openLines([id]));
+    return chip;
+  }));
+}
+
+async function refreshStatus() {
+  clearTimeout(statusTimer);
+  try {
+    const data = await getJSON("/api/lines");
+    statuses = Object.fromEntries(data.lines.map((line) => [line.id, line]));
+    flagged = data.lines.filter((line) => line.worse_than_usual || line.no_trains_too_long).map((line) => line.id);
+    flagged.push(...demoFlags.filter((id) => statuses[id] && !flagged.includes(id)));
+    applyLineEmphasis();
+    renderFlags();
+  } catch {
+    /* keep the last known state; try again next minute */
+  }
+  if (!document.hidden) statusTimer = setTimeout(refreshStatus, 60_000);
+}
+
+// --- animation -----------------------------------------------------------------------
+
+let lastPaint = 0;
+
+function frame(time) {
+  if (document.hidden) return; // the browser stops calling us anyway; restarted on "visible"
+  // Low graphics: about 30 frames a second is plenty.
+  if (graphics === "high" || time - lastPaint > 30) {
+    lastPaint = time;
+    if (trains) map.triggerRepaint();
+    if (flagged.length && !reducedMotion.matches) {
+      // Problem lines breathe slowly instead of blinking.
+      const pulse = 0.5 + 0.5 * Math.sin((time / 2200) * Math.PI * 2);
+      for (const id of ["ug-line-warning", "st-line-warning"]) {
+        if (map.getLayoutProperty(id, "visibility") !== "none") map.setPaintProperty(id, "line-opacity", 0.25 + 0.55 * pulse);
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearTimeout(trainsTimer);
+    clearTimeout(statusTimer);
+    clearTimeout(hubTimer);
+  } else {
+    refreshTrains();
+    refreshStatus();
+    refreshHubs();
+    requestAnimationFrame(frame);
+  }
+});
+
+// --- controls ------------------------------------------------------------------------
+
+$("#world-switch").addEventListener("click", switchWorld);
+$("#about-button").addEventListener("click", (e) => togglePanel($("#about-panel"), e.currentTarget));
+$("#estimates-note").addEventListener("click", () => togglePanel($("#about-panel"), $("#about-button")));
+$("#settings-button").addEventListener("click", (e) => togglePanel($("#settings-panel"), e.currentTarget));
+$("#about-panel [data-close]").addEventListener("click", () => togglePanel($("#about-panel"), $("#about-button")));
+for (const button of document.querySelectorAll("#settings-panel [data-gfx]")) {
+  button.addEventListener("click", () => {
+    graphics = button.dataset.gfx;
+    store("nycpulse.graphics", graphics);
+    applyGraphics();
+  });
+}
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closePanel();
+    $("#about-panel").hidden = true;
+    $("#settings-panel").hidden = true;
+  }
+});
+
+if (showTastePanel) {
+  const panel = $("#taste-panel");
+  panel.hidden = false;
+  const showUrl = () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("dev");
+    url.searchParams.set("look", [look.buildings, look.palette, look.trains].join(","));
+    history.replaceState(null, "", url);
+    $("#taste-url").textContent = `?look=${url.searchParams.get("look")}`;
+  };
+  for (const select of panel.querySelectorAll("select")) {
+    select.value = look[select.dataset.look];
+    select.addEventListener("change", () => {
+      look[select.dataset.look] = select.value;
+      applyWorld();
+      showUrl();
+    });
+  }
+  showUrl();
+}
+
+// --- start ---------------------------------------------------------------------------
+
+tickClock();
+setInterval(tickClock, 10_000);
+
+map.once("load", async () => {
+  if (innerWidth < 640) {
+    // On phones the credits fold behind the (i) button (they're also in About).
+    document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+  }
+  applyGraphics();
+  refreshStatus();
+  try {
+    const [lines, stations] = await Promise.all([getJSON("/api/map/lines"), getJSON("/api/map/stations")]);
+    map.getSource("subway").setData(lines);
+    map.getSource("stations").setData(stations);
+    trains = new TrainsLayer(new Track(lines, stations), lines.lines);
+    makeHubChips(stations);
+    map.addLayer(trains, "ug-station-labels");
+    applyWorld();
+    await refreshTrains();
+  } catch (error) {
+    $("#status-text").textContent = error.status === 503 ? "THE MAP IS BEING PREPARED… TRY AGAIN IN A FEW MINUTES" : "COULDN'T LOAD THE SUBWAY";
+  }
+  requestAnimationFrame(frame);
+});

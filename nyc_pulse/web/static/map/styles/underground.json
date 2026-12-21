@@ -1,0 +1,152 @@
+{
+  "version": 8,
+  "name": "NYC Pulse underground",
+  "metadata": {
+    "about": "Our own style. Near-black ground, faint warm streets, deep dark water, buildings as dim dots or ghost glass, and the subway as glowing LED beads in our own line colors. Layer ids start with ug- so app.js can show one world at a time."
+  },
+  "glyphs": "/static/map/glyphs/{fontstack}/{range}.pbf",
+  "sources": {
+    "openmaptiles": {"type": "vector", "url": "https://tiles.openfreemap.org/planet"},
+    "subway": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}, "attribution": "Subway data: MTA (not affiliated)"},
+    "stations": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}
+  },
+  "layers": [
+    {"id": "ug-ground", "type": "background", "paint": {"background-color": "#050608"}},
+    {
+      "id": "ug-park", "type": "fill", "source": "openmaptiles", "source-layer": "park",
+      "paint": {"fill-color": "#08100c", "fill-opacity": 0.9}
+    },
+    {
+      "id": "ug-water", "type": "fill", "source": "openmaptiles", "source-layer": "water",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": {"fill-color": "#08111f"}
+    },
+    {
+      "id": "ug-shore", "type": "line", "source": "openmaptiles", "source-layer": "water",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": {"line-color": "#1d3a5c", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 15, 1.4], "line-opacity": 0.8}
+    },
+    {
+      "id": "ug-streets-minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
+      "minzoom": 12.5,
+      "filter": ["match", ["get", "class"], ["minor", "service"], true, false],
+      "paint": {"line-color": "#3b342b", "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.2, 16, 0.9], "line-opacity": 0.75}
+    },
+    {
+      "id": "ug-streets", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
+      "filter": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false],
+      "paint": {
+        "line-color": ["match", ["get", "class"], ["motorway", "trunk"], "#6e5d44", "#54493a"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.3, 13, 0.8, 16, 1.6],
+        "line-opacity": 0.85
+      }
+    },
+    {
+      "id": "ug-buildings-dotted", "type": "line", "source": "openmaptiles", "source-layer": "building",
+      "minzoom": 13,
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#4d4868",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.7, 16, 1.6],
+        "line-dasharray": [0, 2.2],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.6, 0.75]
+      }
+    },
+    {
+      "id": "ug-buildings-ghost", "type": "fill-extrusion", "source": "openmaptiles", "source-layer": "building",
+      "minzoom": 13,
+      "filter": ["!", ["has", "hide_3d"]],
+      "layout": {"visibility": "none"},
+      "paint": {
+        "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 10], 0, "#1c2436", 60, "#2a3656", 250, "#3e5182"],
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.38,
+        "fill-extrusion-vertical-gradient": true
+      }
+    },
+    {
+      "id": "ug-place-labels", "type": "symbol", "source": "openmaptiles", "source-layer": "place",
+      "minzoom": 11,
+      "filter": ["match", ["get", "class"], ["suburb", "neighbourhood", "quarter"], true, false],
+      "layout": {
+        "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]]],
+        "text-font": ["Doto Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 13],
+        "text-letter-spacing": 0.18,
+        "text-max-width": 8
+      },
+      "paint": {"text-color": "#6f5326", "text-halo-color": "#050608", "text-halo-width": 1.2}
+    },
+    {
+      "id": "ug-line-glow", "type": "line", "source": "subway",
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": ["get", "color"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 5, 14, 12, 17, 22],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 9, 17, 16],
+        "line-opacity": 0.28,
+        "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "slot"], 1.6], 14, ["*", ["get", "slot"], 4.5], 17, ["*", ["get", "slot"], 9]]
+      }
+    },
+    {
+      "id": "ug-line-warning", "type": "line", "source": "subway",
+      "filter": ["boolean", false],
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#ff4a2e",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 12, 14, 28, 17, 46],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 8, 14, 16, 17, 26],
+        "line-opacity": 0.6,
+        "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "slot"], 1.6], 14, ["*", ["get", "slot"], 4.5], 17, ["*", ["get", "slot"], 9]]
+      }
+    },
+    {
+      "id": "ug-line-core", "type": "line", "source": "subway",
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": ["get", "color"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 14, 1.2, 17, 2],
+        "line-opacity": 0.55,
+        "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "slot"], 1.6], 14, ["*", ["get", "slot"], 4.5], 17, ["*", ["get", "slot"], 9]]
+      }
+    },
+    {
+      "id": "ug-line-leds", "type": "line", "source": "subway",
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": ["get", "color"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.6, 14, 3.2, 17, 5.5],
+        "line-dasharray": [0, 1.9],
+        "line-opacity": 1,
+        "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "slot"], 1.6], 14, ["*", ["get", "slot"], 4.5], 17, ["*", ["get", "slot"], 9]]
+      }
+    },
+    {
+      "id": "ug-stations", "type": "circle", "source": "stations",
+      "paint": {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 13, 3, 16, 6],
+        "circle-color": "#050608",
+        "circle-stroke-color": "#ffc65c",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 14, 1.4, 17, 2],
+        "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 13, 0.95],
+        "circle-pitch-alignment": "map"
+      }
+    },
+    {
+      "id": "ug-station-labels", "type": "symbol", "source": "stations",
+      "minzoom": 13.4,
+      "layout": {
+        "text-field": ["upcase", ["get", "name"]],
+        "text-font": ["Doto Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13.4, 10, 16, 14],
+        "text-letter-spacing": 0.06,
+        "text-offset": [0, 1.1],
+        "text-anchor": "top",
+        "text-max-width": 9,
+        "text-padding": 4
+      },
+      "paint": {"text-color": "#ffb22e", "text-halo-color": "rgba(5, 6, 8, 0.9)", "text-halo-width": 1.6, "text-halo-blur": 0.5}
+    }
+  ]
+}

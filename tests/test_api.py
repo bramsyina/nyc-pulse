@@ -66,6 +66,6 @@ def test_line_page(make_app, loaded_session_factory):
 
 def test_board_links_to_line_pages_and_shows_alerts(make_app, loaded_session_factory):
     save_alerts_fixture(loaded_session_factory)
-    page = make_app(ALERTS_TIME).test_client().get("/").get_data(as_text=True)
+    page = make_app(ALERTS_TIME).test_client().get("/board").get_data(as_text=True)
     assert 'href="/lines/A"' in page
     assert "SERVICE ALERTS" in page

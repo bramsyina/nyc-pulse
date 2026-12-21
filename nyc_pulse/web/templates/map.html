@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A live 3D map of the New York City subway: every train, moving, in two worlds.">
+  <meta name="theme-color" content="#050608">
+  <title>NYC Pulse · Live subway map</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre-gl-6.23.0/maplibre-gl.css') }}">
+  <link rel="stylesheet" href="{{ url_for('pages.line_colors') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='map/map.css') }}">
+</head>
+<body data-world="underground" data-gfx="high">
+
+<div id="map" class="map" role="region" aria-label="3D map of the New York City subway with live trains"></div>
+
+{# Floating bubbles and a soft sun for the street-level sky (decoration only). #}
+<div class="sky-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
+
+{# The curtain for the descend / rise transition between the two worlds. #}
+<div id="veil" class="veil" aria-hidden="true"><div class="veil-sky"></div><div class="veil-dots"></div></div>
+
+<header class="hud hud-top">
+  <a class="brand" href="{{ url_for('pages.map_page') }}" aria-label="NYC Pulse, home">
+    <span class="brand-name">NYC PULSE</span>
+    <span class="brand-clock"><span id="clock">--:--</span> <span class="brand-zone">NEW YORK</span></span>
+  </a>
+  <nav class="hud-actions" aria-label="Map controls">
+    <button id="world-switch" class="btn btn-world" type="button" aria-pressed="false">
+      <span class="btn-world-label">RISE TO STREET LEVEL</span>
+    </button>
+    <a class="btn" href="{{ url_for('pages.board', station=default_station) }}">BOARD</a>
+    <button id="settings-button" class="btn" type="button" aria-expanded="false" aria-controls="settings-panel">GFX</button>
+    <button id="about-button" class="btn" type="button" aria-expanded="false" aria-controls="about-panel">ABOUT</button>
+  </nav>
+</header>
+
+<section id="settings-panel" class="panel panel-small" hidden aria-label="Graphics">
+  <h2 class="panel-title">GRAPHICS</h2>
+  <div class="segmented" role="radiogroup" aria-label="Graphics quality">
+    <button type="button" role="radio" data-gfx="low" aria-checked="false">LOW</button>
+    <button type="button" role="radio" data-gfx="high" aria-checked="true">HIGH</button>
+  </div>
+  <p class="panel-note">Low: gentler tilt, no glow or trails, fewer effects. Good for phones and older laptops.</p>
+</section>
+
+<section id="about-panel" class="panel" hidden aria-labelledby="about-title">
+  <header class="panel-head">
+    <h2 id="about-title" class="panel-title">ABOUT THIS MAP</h2>
+    <button class="panel-close" type="button" data-close aria-label="Close">&times;</button>
+  </header>
+  <p><strong>Train positions are estimates.</strong> The MTA publishes when each train should reach its next
+     stations, not where it is in between. Each mini train slides from the station it last passed to the
+     next one at the timetable's pace, and is corrected every 20 seconds.</p>
+  <p>A glowing line means trouble: trains much further apart than usual, or none for a long time where
+     the timetable says they should run.</p>
+  <p>Two worlds: <em>underground</em> shows the network like a giant LED board; <em>street level</em> is the
+     city above it. Tap a station for its next trains, or a line for how it's doing.</p>
+  <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
+     Map data &copy; OpenStreetMap contributors, tiles by OpenFreeMap and OpenMapTiles.
+     Map library: MapLibre GL JS (BSD-3-Clause). Fonts: Doto and Nunito (SIL Open Font License).
+     Line colors and badges are our own. <a href="https://github.com/bramsyina/nyc-pulse">Source code</a>.</p>
+</section>
+
+<section id="info-panel" class="panel panel-info" hidden aria-live="polite"></section>
+
+<footer class="hud hud-bottom">
+  <p class="status"><span id="status-text">LOADING THE CITY…</span> <button id="estimates-note" class="note-link" type="button">positions are estimates</button></p>
+  <div id="flags" class="flags" aria-label="Lines with problems"></div>
+</footer>
+
+<aside id="taste-panel" class="taste" hidden aria-label="Taste test">
+  <h2>TASTE TEST</h2>
+  <label>Underground buildings
+    <select data-look="buildings"><option value="dotted">Dotted outlines</option><option value="ghost">Ghost glass</option><option value="bare">None</option></select>
+  </label>
+  <label>Street palette
+    <select data-look="palette"><option value="pastel">Soft pastel</option><option value="vivid">Vivid</option></select>
+  </label>
+  <label>Mini trains
+    <select data-look="trains"><option value="capsule">Glowing capsules</option><option value="spark">Bright dots + trails</option></select>
+  </label>
+  <output id="taste-url"></output>
+</aside>
+
+<noscript><p class="noscript">The live map needs JavaScript. The <a href="{{ url_for('pages.board') }}">departure board</a> works without it.</p></noscript>
+
+<script type="module" src="{{ url_for('static', filename='map/app.js') }}"></script>
+</body>
+</html>

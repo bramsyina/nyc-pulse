@@ -1,0 +1,131 @@
+{
+  "version": 8,
+  "name": "NYC Pulse street level",
+  "metadata": {
+    "about": "Our own style. A fresh green concrete jungle: white and glassy towers with soft teal tints, lush parks, clear turquoise water, white streets. The subway runs faint underneath. Colors here are the 'pastel' palette; app.js swaps in 'vivid' when asked. Layer ids start with st-."
+  },
+  "glyphs": "/static/map/glyphs/{fontstack}/{range}.pbf",
+  "sources": {
+    "openmaptiles": {"type": "vector", "url": "https://tiles.openfreemap.org/planet"},
+    "subway": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}, "attribution": "Subway data: MTA (not affiliated)"},
+    "stations": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}
+  },
+  "layers": [
+    {"id": "st-ground", "type": "background", "paint": {"background-color": "#eef4ef"}},
+    {
+      "id": "st-landuse", "type": "fill", "source": "openmaptiles", "source-layer": "landuse",
+      "filter": ["match", ["get", "class"], ["residential", "commercial", "retail", "industrial"], true, false],
+      "paint": {"fill-color": "#e6eeea", "fill-opacity": 0.7}
+    },
+    {
+      "id": "st-grass", "type": "fill", "source": "openmaptiles", "source-layer": "landcover",
+      "filter": ["match", ["get", "class"], ["grass", "wood", "farmland"], true, false],
+      "paint": {"fill-color": ["match", ["get", "class"], "wood", "#86cf74", "#b8e3a2"], "fill-opacity": 0.85}
+    },
+    {
+      "id": "st-park", "type": "fill", "source": "openmaptiles", "source-layer": "park",
+      "paint": {"fill-color": "#a9dc90", "fill-opacity": 0.95}
+    },
+    {
+      "id": "st-water", "type": "fill", "source": "openmaptiles", "source-layer": "water",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": {"fill-color": "#8fd9e6"}
+    },
+    {
+      "id": "st-shore", "type": "line", "source": "openmaptiles", "source-layer": "water",
+      "filter": ["!=", ["get", "brunnel"], "tunnel"],
+      "paint": {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 2.2], "line-opacity": 0.75, "line-blur": 0.6}
+    },
+    {
+      "id": "st-street-casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
+      "minzoom": 11,
+      "filter": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"], true, false],
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#cfdcdc",
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 1.6, 0.4], 16, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 12, ["secondary", "tertiary"], 9, 6]]
+      }
+    },
+    {
+      "id": "st-streets", "type": "line", "source": "openmaptiles", "source-layer": "transportation",
+      "filter": ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"], true, false],
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 0.8, 0.15], 16, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 10, ["secondary", "tertiary"], 7.5, 4.5]]
+      }
+    },
+    {
+      "id": "st-line", "type": "line", "source": "subway",
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": ["get", "color"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 14, 2.4, 17, 4],
+        "line-opacity": 0.38,
+        "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "slot"], 1.3], 14, ["*", ["get", "slot"], 3], 17, ["*", ["get", "slot"], 5]]
+      }
+    },
+    {
+      "id": "st-line-warning", "type": "line", "source": "subway",
+      "filter": ["boolean", false],
+      "layout": {"line-cap": "round", "line-join": "round"},
+      "paint": {
+        "line-color": "#ff6a3d",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 5, 14, 10, 17, 16],
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 6, 17, 9],
+        "line-opacity": 0.5
+      }
+    },
+    {
+      "id": "st-buildings", "type": "fill-extrusion", "source": "openmaptiles", "source-layer": "building",
+      "minzoom": 13,
+      "filter": ["!", ["has", "hide_3d"]],
+      "paint": {
+        "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 10], 0, "#f8fbfa", 30, "#eef6f5", 90, "#d9f0f0", 200, "#b9e6ec", 400, "#9fdbe6"],
+        "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.3, 0, 14, ["coalesce", ["get", "render_height"], 10]],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.92,
+        "fill-extrusion-vertical-gradient": true
+      }
+    },
+    {
+      "id": "st-stations", "type": "circle", "source": "stations",
+      "minzoom": 12,
+      "paint": {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2, 16, 5],
+        "circle-color": "#ffffff",
+        "circle-stroke-color": "#2f8f9d",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 1.6],
+        "circle-opacity": 0.95,
+        "circle-pitch-alignment": "map"
+      }
+    },
+    {
+      "id": "st-place-labels", "type": "symbol", "source": "openmaptiles", "source-layer": "place",
+      "minzoom": 11,
+      "filter": ["match", ["get", "class"], ["suburb", "neighbourhood", "quarter"], true, false],
+      "layout": {
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]],
+        "text-font": ["Nunito ExtraBold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 15],
+        "text-letter-spacing": 0.04,
+        "text-max-width": 8
+      },
+      "paint": {"text-color": "#2c6b77", "text-halo-color": "rgba(255, 255, 255, 0.92)", "text-halo-width": 1.6}
+    },
+    {
+      "id": "st-station-labels", "type": "symbol", "source": "stations",
+      "minzoom": 14,
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Nunito SemiBold"],
+        "text-size": 12,
+        "text-offset": [0, 1],
+        "text-anchor": "top",
+        "text-max-width": 9,
+        "text-padding": 4
+      },
+      "paint": {"text-color": "#22525c", "text-halo-color": "rgba(255, 255, 255, 0.95)", "text-halo-width": 1.5}
+    }
+  ]
+}

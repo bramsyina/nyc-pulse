@@ -136,7 +136,7 @@ def test_board_line_page_and_api_show_a_stuck_line(session_factory, make_app):
         session.commit()
     client = make_app(NOW).test_client()
 
-    assert "NO TRAINS 40 MIN" in client.get("/").get_data(as_text=True)
+    assert "NO TRAINS 40 MIN" in client.get("/board").get_data(as_text=True)
     assert "NO TRAINS FOR 40 MIN" in client.get("/lines/A").get_data(as_text=True)
     line_a = next(line for line in client.get("/api/lines").json["lines"] if line["id"] == "A")
     assert line_a["no_trains_too_long"] is True

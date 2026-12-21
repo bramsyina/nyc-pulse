@@ -46,7 +46,7 @@ def test_station_dropdown_sorts_numbers_naturally(loaded_session_factory):
 
 def test_board_page_shows_new_york_time(make_app, loaded_session_factory):
     app = make_app()
-    response = app.test_client().get(f"/?station={TIMES_SQ}")
+    response = app.test_client().get(f"/board?station={TIMES_SQ}")
     page = response.get_data(as_text=True)
 
     assert response.status_code == 200
@@ -60,7 +60,7 @@ def test_board_page_shows_new_york_time(make_app, loaded_session_factory):
 
 def test_board_page_works_with_an_empty_database(make_app):
     app = make_app()
-    response = app.test_client().get("/")
+    response = app.test_client().get("/board")
 
     assert response.status_code == 200
     assert "NO TRAINS EXPECTED" in response.get_data(as_text=True)

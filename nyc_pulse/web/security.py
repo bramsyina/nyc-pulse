@@ -58,19 +58,40 @@ def csp_nonce() -> str:
     return g.csp_nonce
 
 
-def content_security_policy(nonce: str | None) -> str:
+# The map's base layer (streets, water, parks, buildings) comes from OpenFreeMap.
+MAP_TILE_HOST = "https://tiles.openfreemap.org"
+
+
+def content_security_policy(nonce: str | None, map_page: bool = False) -> str:
+    """The policy for one response. Every page gets the strict one; the map
+    page may also fetch map tiles from OpenFreeMap and start MapLibre's
+    worker (a background script that cuts up the tiles), from our own site."""
     style = "style-src 'self'" + (f" 'nonce-{nonce}'" if nonce else "")
-    return "; ".join([
+    connect = "connect-src 'self'" + (f" {MAP_TILE_HOST}" if map_page else "")
+    rules = [
         "default-src 'none'",  # nothing is allowed unless listed below
         "script-src 'self'",
         style,
         "img-src 'self'",
         "font-src 'self'",
-        "connect-src 'self'",
-        "form-action 'self'",
-        "base-uri 'none'",
-        "frame-ancestors 'none'",
-    ])
+        connect,
+    ]
+    if map_page:
+        rules.append("worker-src 'self'")
+    rules += ["form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"]
+    return "; ".join(rules)
+
+
+def use_map_policy() -> None:
+    """Called by the map page: its response gets the map's CSP."""
+    g.map_page = True
+
+
+def is_map_worker(path: str) -> bool:
+    """MapLibre's worker script. A worker follows the CSP sent with its own
+    file, not the page's, and this one fetches the tiles, so it needs the
+    map policy too."""
+    return path.startswith("/static/vendor/maplibre-gl-") and path.endswith("/maplibre-gl-worker.mjs")
 
 
 def wants_json() -> bool:
@@ -111,7 +132,8 @@ def install_security(app: Flask) -> None:
     @app.after_request
     def add_security_headers(response):
         response.headers.update(SECURITY_HEADERS)
-        response.headers["Content-Security-Policy"] = content_security_policy(g.get("csp_nonce"))
+        map_policy = g.get("map_page", False) or is_map_worker(request.path)
+        response.headers["Content-Security-Policy"] = content_security_policy(g.get("csp_nonce"), map_policy)
         return response
 
     @app.errorhandler(HTTPException)

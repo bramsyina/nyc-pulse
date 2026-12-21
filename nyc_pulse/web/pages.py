@@ -1,6 +1,6 @@
-"""The HTML pages: the departure board and one page per line."""
+"""The HTML pages: the map (home page), the departure board and one page per line."""
 
-from flask import Blueprint, Response, abort, render_template, request
+from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
 from nyc_pulse import thresholds
 from nyc_pulse.lines import LINES, LINES_BY_ID
@@ -9,6 +9,7 @@ from nyc_pulse.web.alerts import active_alerts
 from nyc_pulse.web.chart import build_chart
 from nyc_pulse.web.context import db_session, now
 from nyc_pulse.web.gaps import gap_history
+from nyc_pulse.web.security import use_map_policy
 
 pages = Blueprint("pages", __name__)
 
@@ -19,6 +20,17 @@ CHART_HOURS = 24
 
 
 @pages.get("/")
+def map_page():
+    """The 3D map. Its data comes from /api/map/* (see map_api.py), loaded by static/map/app.js."""
+    if "station" in request.args:
+        # Before the map, the board lived here: keep old links to a station working.
+        station_id = request.args["station"]
+        return redirect(url_for("pages.board", station=station_id if queries.is_known_station(station_id) else None))
+    use_map_policy()
+    return render_template("map.html", default_station=DEFAULT_STATION)
+
+
+@pages.get("/board")
 def board():
     moment = now()
     station_id = request.args.get("station", DEFAULT_STATION)
