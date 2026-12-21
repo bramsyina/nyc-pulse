@@ -511,7 +511,8 @@ body[data-world="street"] .led-screen { color: var(--amber); font-family: var(--
 }
 /* Faded out while it would sit under a HUD control (tuckHubs in app.js). */
 .chip { transition: opacity 0.2s; }
-.chip.under-hud { opacity: 0; pointer-events: none; }
+/* !important: MapLibre writes its own opacity: 1 on every marker. */
+.chip.under-hud { opacity: 0 !important; pointer-events: none; }
 .chip:hover { box-shadow: 0 8px 22px rgba(20, 140, 190, 0.4), inset 0 1px 0 #fff, 0 0 0 3px rgba(80, 200, 235, 0.35); }
 .chip-name { font-weight: 900; font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap; }
 .chip-times { display: flex; gap: 0.4rem; font-weight: 800; font-size: 0.72rem; white-space: nowrap; }
