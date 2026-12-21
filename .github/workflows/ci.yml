@@ -231,6 +231,9 @@ jobs:
         run: |
           docker compose ps -a
           docker compose logs --tail 80
+          # Who listens where: Caddy once failed because port 443 was already taken on the runner.
+          ports="$(sudo ss -ltnp | cut -c1-200 | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')"
+          echo "::warning title=listening ports::$ports"
           # The same as annotations: those show on the run's page without signing in.
           for service in caddy web fetcher migrate postgres; do
             text="$(docker compose logs --no-color --tail 12 "$service" 2>&1 | cut -c1-220 | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')"
