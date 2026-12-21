@@ -3,15 +3,16 @@
 // The server tells us, per train, between which two stations it is, when it
 // left the one and when it reaches the other (see nyc_pulse/web/trains.py).
 // Here we turn that into a position on the drawn track 60 times a second.
-// New data arrives every ~20 s; instead of jumping, each train glides to its
-// new estimate over about a second.
+// How a train moves when new data arrives (placed directly on first sight,
+// never backwards, never past its next station early, catching up smoothly)
+// lives in motion.js, which has its own tests.
 //
 // Drawing is a MapLibre "custom layer": our own small WebGL program that
 // draws all trains (and their trails) in one go, as point sprites shaped by
 // the fragment shader into a capsule or a round spark.
 
-const SMOOTHING_SECONDS = 0.35; // how quickly a train catches up with its estimate
-const SNAP_METERS = 2500; // further off than this: just jump (new or confused train)
+import { Motion } from "./motion.js";
+
 const FADE_SECONDS = 0.8; // trains fade in when they appear and out when they leave
 const HISTORY_POINTS = 48; // remembered positions, for the trail
 const HISTORY_STEP_METERS = 12;
@@ -65,6 +66,23 @@ export class Track {
     }
   }
 
+  /** Is there drawn track for a leg "from>to"? (Used by motion.js.) */
+  hasLeg(leg) {
+    return this.routeFor(leg) !== null;
+  }
+
+  /** How long a leg is, in meters. (Used by motion.js.) */
+  meters(leg) {
+    const route = this.routeFor(leg);
+    return route ? route.piece.length * METERS_PER_UNIT : 1000;
+  }
+
+  /** The track for a leg "from>to": a piece, maybe driven backwards. */
+  routeFor(leg) {
+    const [from, to] = leg.split(">");
+    return this.route(from, to);
+  }
+
   /** The track from one station to the next: a piece, maybe driven backwards. */
   route(from, to) {
     const forward = this.pieces.get(`${from}>${to}`);
@@ -88,12 +106,6 @@ export class Track {
     const sign = reversed ? -1 : 1;
     return { x: piece.xs[i - 1] + dx * t, y: piece.ys[i - 1] + dy * t, dx: (sign * dx) / size, dy: (sign * dy) / size };
   }
-}
-
-// Trains speed up out of a station and slow down into the next one.
-function easeRun(fraction) {
-  const smooth = fraction * fraction * (3 - 2 * fraction);
-  return 0.35 * fraction + 0.65 * smooth;
 }
 
 // --- the WebGL program -----------------------------------------------------------
@@ -194,17 +206,17 @@ export class TrainsLayer {
       seen.add(id);
       let train = this.trains.get(id);
       if (!train) {
-        train = { line, history: [], born: performance.now() / 1000, gone: null, x: null, y: null, dx: 0, dy: -1 };
+        train = { line, motion: new Motion(this.track), history: [], born: performance.now() / 1000, gone: null, x: null, y: null, dx: 0, dy: -1 };
         this.trains.set(id, train);
       }
-      Object.assign(train, {
-        line,
-        departs,
-        arrives,
-        route: from ? this.track.route(from, to) : null,
-        station: this.track.stations.get(to) ?? null,
-        gone: null,
-      });
+      const jump = train.motion.update(from ? `${from}>${to}` : null, departs, arrives, to);
+      if (jump) {
+        // Placed straight at its estimate, without a trail. A train we were
+        // already showing fades in at its new place instead of sliding there.
+        if (train.x !== null) train.born = performance.now() / 1000;
+        train.x = null;
+      }
+      Object.assign(train, { line, station: this.track.stations.get(to) ?? null, gone: null });
     }
     for (const [id, train] of this.trains) {
       if (!seen.has(id) && train.gone === null) train.gone = performance.now() / 1000;
@@ -242,38 +254,31 @@ export class TrainsLayer {
     gl.deleteVertexArray(this.vao);
   }
 
-  /** Move every train to where it should be now, smoothly. */
+  /** Move every train to where it should be now (see motion.js for the rules). */
   step() {
     const frame = performance.now() / 1000;
     const dt = this.lastFrame === null ? 0 : Math.min(0.25, frame - this.lastFrame);
     this.lastFrame = frame;
     const now = Date.now() / 1000 + this.clockOffset;
-    const follow = 1 - Math.exp(-dt / SMOOTHING_SECONDS);
-    const snap = SNAP_METERS / METERS_PER_UNIT;
 
     for (const [id, train] of this.trains) {
       if (train.gone !== null && frame - train.gone > FADE_SECONDS) {
         this.trains.delete(id);
         continue;
       }
+      const at = train.motion.advance(now, dt);
+      const route = at && this.track.routeFor(at.leg);
       let target;
-      if (train.route) {
-        const span = Math.max(1, train.arrives - train.departs);
-        const fraction = Math.min(1, Math.max(0, (now - train.departs) / span));
-        target = this.track.pointAt(train.route, easeRun(fraction));
+      if (route) {
+        target = this.track.pointAt(route, at.fraction);
       } else if (train.station) {
         target = { x: train.station[0], y: train.station[1], dx: train.dx, dy: train.dy };
       } else {
         continue;
       }
-      if (train.x === null || Math.hypot(target.x - train.x, target.y - train.y) > snap) {
-        train.x = target.x;
-        train.y = target.y;
-        train.history = [];
-      } else {
-        train.x += (target.x - train.x) * follow;
-        train.y += (target.y - train.y) * follow;
-      }
+      if (train.x === null) train.history = []; // just placed: no trail from somewhere else
+      train.x = target.x;
+      train.y = target.y;
       train.dx = target.dx;
       train.dy = target.dy;
       const last = train.history[train.history.length - 1];

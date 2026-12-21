@@ -1,0 +1,6 @@
+# For development and CI, on top of what the live site needs.
+# The Docker image installs only requirements.txt.
+-r requirements.txt
+
+# Runs our browser JavaScript (static/map/motion.js) inside the tests, in V8
+mini-racer==0.14.1

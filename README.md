@@ -125,9 +125,12 @@ You need Python 3.11 or newer. In PowerShell, from the project folder:
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 ```
+
+(`requirements-dev.txt` is everything in `requirements.txt`, which is what the
+live site installs, plus what the tests need on top.)
 
 Leave `DATABASE_URL` in `.env` empty to use a local SQLite file
 (`data/nyc_pulse.db`, created automatically). The fetcher creates or updates
@@ -311,7 +314,9 @@ python -m pytest
 ```
 
 The tests run offline on real MTA feeds saved in `tests/fixtures/`. They use a
-fresh SQLite file per test. To run them on PostgreSQL instead, point
+fresh SQLite file per test. The map's train motion (`static/map/motion.js`) is
+tested in JavaScript itself: `tests/test_motion.py` runs it in V8 through the
+`mini-racer` package, so no Node.js is needed. To run them on PostgreSQL instead, point
 `TEST_DATABASE_URL` at an **empty test database** (the tests drop all tables):
 
 ```powershell
