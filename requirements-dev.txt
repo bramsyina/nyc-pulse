@@ -4,3 +4,8 @@
 
 # Runs our browser JavaScript (static/map/motion.js) inside the tests, in V8
 mini-racer==0.14.1
+
+# Only for scripts/build_park_canopy.py, run once on a PC to make
+# nyc_pulse/city/data/park_canopy.bin from NYC's 2017 LiDAR canopy (667 MB).
+pyogrio==0.13.0
+pyproj==3.8.0

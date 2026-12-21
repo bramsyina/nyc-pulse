@@ -4,6 +4,10 @@ requests==2.34.2
 # Decodes NOAA's radar files (their numbers are packed as PNG pictures)
 Pillow==13.0.0
 
+# The city tiles (nyc_pulse/city): shapes of buildings, parks and trees
+shapely==2.2.0
+numpy==2.5.5
+
 # Database layer: SQLite locally, PostgreSQL online (same code, other DATABASE_URL)
 SQLAlchemy==2.1.10
 # Database migrations: step-by-step changes to the tables

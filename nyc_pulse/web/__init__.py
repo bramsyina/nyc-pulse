@@ -9,11 +9,12 @@ from datetime import datetime, timezone
 
 from flask import Flask
 
-from nyc_pulse.config import NEW_YORK
+from nyc_pulse.config import CITY_TILES_DIR, NEW_YORK
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.web.alerts import with_badges
 from nyc_pulse.web.api import api
 from nyc_pulse.web.bikes_api import bikes_api
+from nyc_pulse.web.city_api import city_api
 from nyc_pulse.web.health import health
 from nyc_pulse.web.map_api import map_api
 from nyc_pulse.web.pages import pages
@@ -36,6 +37,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app = Flask(__name__)
     app.config["SESSION_FACTORY"] = make_session_factory(make_engine(database_url))
     app.config["CLOCK"] = clock
+    app.config["CITY_TILES_DIR"] = CITY_TILES_DIR
     app.json.sort_keys = False  # keep API fields in the order we wrote them
 
     app.register_blueprint(pages)
@@ -43,6 +45,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.register_blueprint(map_api)
     app.register_blueprint(bikes_api)
     app.register_blueprint(weather_api)
+    app.register_blueprint(city_api)
     app.register_blueprint(health)
     app.register_blueprint(pwa)
     install_security(app)

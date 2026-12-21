@@ -222,8 +222,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# NYC Pulse: local database files
-data/
+# NYC Pulse: local database files and city tiles (only the top-level data/;
+# nyc_pulse/city/data/ holds a small input file that belongs in git)
+/data/
 *.db
 *.db-wal
 *.db-shm
@@ -238,3 +239,6 @@ deploy/certs/*
 *.pem
 *.key
 backups/
+# The city tiles built on the server, and their build log
+city-tiles/
+logs/

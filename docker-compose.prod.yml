@@ -28,6 +28,8 @@ x-app: &app
     # The website only believes X-Real-IP from these addresses: Caddy reaches
     # it through Docker's private network (see nyc_pulse/web/client_ip.py).
     TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    # The city tiles (buildings and trees), built by the "tiles" job below.
+    CITY_TILES_DIR: /srv/tiles
   # The app never writes to its own files; only /tmp is writable (the timetable
   # download goes there). An attacker who got in couldn't change the code.
   read_only: true
@@ -93,7 +95,25 @@ services:
       timeout: 10s
       start_period: 20s
       retries: 3
+    volumes:
+      - ./city-tiles:/srv/tiles:ro  # only to read current.json (Caddy serves the tiles)
     mem_limit: 512m
+
+  # The city tiles: a job, not a service. It only runs when started, monthly
+  # by cron (scripts/build-tiles.sh) or by hand, and never by "up" or deploy.
+  # Low CPU priority and its own memory limit, so the website, the fetcher
+  # and the database always come first.
+  tiles:
+    <<: *app
+    profiles: ["jobs"]
+    command: ["python", "-m", "nyc_pulse.city.build"]
+    volumes:
+      - ./city-tiles:/srv/tiles
+    mem_limit: 1400m
+    memswap_limit: 1400m
+    cpus: 1.0
+    cpu_shares: 256  # a quarter of the others' share when the CPU is busy
+    restart: "no"
 
   caddy:
     image: caddy:2.11
@@ -105,6 +125,7 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/certs:/etc/caddy/certs:ro
+      - ./city-tiles:/srv/tiles:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -121,6 +142,8 @@ services:
 
 # Memory budget (4 GB server): postgres 1 GB + fetcher 768 MB + web 512 MB
 # + caddy 256 MB = about 2.5 GB, leaving room for Ubuntu, Docker and builds.
+# The monthly tiles job may use up to 1.4 GB more for its hour or so; the
+# limits are ceilings, and in practice the others use far less (docs/DEPLOY.md).
 
 volumes:
   pgdata:

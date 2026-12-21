@@ -119,7 +119,8 @@ def install_security(app: Flask) -> None:
 
     @app.before_request
     def rate_limit():
-        if request.endpoint == "static":
+        # Static files and map tiles are fixed files, cached at Cloudflare: not counted.
+        if request.endpoint in ("static", "city_api.tile"):
             return None
         visitor = client_ip(request.remote_addr, request.headers, trusted_proxies)
         limiter = app.config["RATE_LIMITERS"]["api" if request.path.startswith("/api/") else "pages"]

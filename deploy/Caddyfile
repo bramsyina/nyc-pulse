@@ -36,6 +36,29 @@
 	# Don't advertise which web server software we run.
 	header -Server
 
+	# The city tiles: fixed files from disk, built monthly by the "tiles" job
+	# (nyc_pulse/city/build.py). They're stored gzip-compressed, so the browser
+	# is told so, and their address holds the version, so they never change:
+	# browsers and Cloudflare may keep them for a year. A tile that isn't on
+	# disk (open water) gets an empty one instead of an error.
+	handle /tiles/* {
+		uri strip_prefix /tiles
+		root * /srv/tiles
+		@tile path_regexp ^/\d{8}-\d{6}/\d+/\d+/\d+\.pbf$
+		handle @tile {
+			header Content-Type application/x-protobuf
+			header Content-Encoding gzip
+			header Cache-Control "public, max-age=31536000, immutable"
+			header X-Content-Type-Options nosniff
+			try_files {path} /empty.pbf
+			file_server
+		}
+		# Nothing else in that folder (current.json, the work folder) is served.
+		handle {
+			respond 404
+		}
+	}
+
 	reverse_proxy 127.0.0.1:8000 {
 		# Tell the app who really connected to us (a Cloudflare server).
 		# This overwrites any X-Real-IP a visitor sends themselves.

@@ -4,6 +4,9 @@
 .claude
 venv
 data
+city-tiles
+logs
+backups
 tests
 .env
 NOTES.md
