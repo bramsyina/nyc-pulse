@@ -270,19 +270,8 @@ body[data-gfx="low"] .sky-fx i { display: none; }
 .led-dest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .led-when { font-variant-numeric: tabular-nums; }
 
-.badge {
-  display: inline-grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 50%;
-  font-family: var(--aero-font);
-  font-weight: 900;
-  font-size: 0.95rem;
-  letter-spacing: 0;
-  text-shadow: none;
-  flex: none;
-}
+/* Line badges come from ../badges.css (the same as the board); here only sizes. */
+.led-row .badge, .line-item .badge { width: 1.8rem; height: 1.8rem; font-size: 1rem; }
 
 .line-list { list-style: none; margin: 0; padding: 0; }
 .line-item { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dashed #2a2010; }
@@ -467,7 +456,7 @@ body[data-world="street"] .led-screen { color: var(--amber); font-family: var(--
 .chip-name { font-weight: 900; font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap; }
 .chip-times { display: flex; gap: 0.4rem; font-weight: 800; font-size: 0.72rem; white-space: nowrap; }
 .chip-time { display: inline-flex; align-items: center; gap: 0.18rem; }
-.chip .badge { width: 1.1rem; height: 1.1rem; font-size: 0.66rem; }
+.chip .badge { width: 1.3rem; height: 1.3rem; font-size: 0.8rem; }
 body[data-gfx="low"] .chip { box-shadow: 0 3px 8px rgba(20, 90, 140, 0.25); }
 
 /* --- phones in portrait --- */

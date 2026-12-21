@@ -1,0 +1,32 @@
+/* Our own line badge, the one shape used on every page: a rounded square
+   with the line letter in our dot-matrix font, colored from line-colors.css.
+   Never a circle: round colored bullets are the MTA's own design (CLAUDE.md).
+   Corners are a share of the size (20%), so every size has the same shape.
+   Pages may change a badge's size, never its shape (tests/test_badges.py). */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 20%;
+  font-family: "Doto", monospace;
+  font-weight: 900;
+  font-size: 1.15rem;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+/* Inside text, e.g. "[A]" in an MTA alert. */
+.badge-inline {
+  width: 1.45em;
+  height: 1.45em;
+  font-size: 0.8em;
+  vertical-align: 0.05em;
+}
+
+/* The line page's heading. */
+.badge-big { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; }

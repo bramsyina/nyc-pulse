@@ -117,20 +117,7 @@ select, button {
 
 .row:first-child { border-top: none; }
 
-/* Our own line badge: a rounded square with the line letter in our font. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 7px;
-  font-family: "Doto", monospace;
-  font-weight: 900;
-  font-size: 1.15rem;
-  letter-spacing: 0;
-  text-shadow: none;
-}
+/* Line badges: see badges.css. */
 
 .dest {
   overflow: hidden;
@@ -223,20 +210,11 @@ h1 a { text-decoration: none; }
 .alert summary { cursor: pointer; color: var(--amber-dim); font-size: 0.85rem; }
 .alert-text { font-size: 0.9rem; }
 
-.badge-inline {
-  width: 1.45em;
-  height: 1.45em;
-  font-size: 0.8em;
-  border-radius: 4px;
-  vertical-align: 0.05em;
-}
-
 /* Line page */
 .back { margin: 14px 0 0; }
 .back a { text-decoration: none; }
 .line-head { display: flex; align-items: center; gap: 16px; }
 .line-head h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 4.5vw, 1.5rem); }
-.badge-big { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; border-radius: 10px; flex: none; }
 .verdict { margin: 0; font-size: 1.1rem; }
 
 .stats {
