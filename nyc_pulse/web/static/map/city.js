@@ -60,6 +60,8 @@ function colorExpression(look) {
 const PIXELS_PER_METER_Z0 = 512 / 30_381_000;
 const pixels = (meters, zoom) => meters * PIXELS_PER_METER_Z0 * 2 ** zoom;
 const TREE_SIZE = ["match", ["get", "s"], 0, 0.75, 1, 0.9, 2, 1.1, 1.3];
+// A tree without a "k" comes from a smaller zoom and stands for its neighbors too.
+const CANOPY_SPREAD = ["case", ["has", "k"], 1, 1.8];
 
 // Low graphics draws fewer trees at once (MAX_TREES in forest.js). In park woods ("f") it
 // could run out, so there the canopy stays under them: never a bald patch.
@@ -115,7 +117,7 @@ export class City {
         // a real crown, 5 m across. (Zoom may only drive the outermost interpolate.)
         "circle-radius": ["interpolate", ["exponential", 2], ["zoom"],
           12, ["*", TREE_SIZE, 2.4], 13, ["*", TREE_SIZE, 2.8], 14, ["*", TREE_SIZE, 3.2],
-          15, ["*", TREE_SIZE, pixels(5, 15)], 18, ["*", TREE_SIZE, pixels(5, 18)]],
+          15, ["*", TREE_SIZE, CANOPY_SPREAD, pixels(5, 15)], 18, ["*", TREE_SIZE, CANOPY_SPREAD, pixels(5, 18)]],
         "circle-color": TREE_GREENS[1],
         "circle-blur": 0.55,
         "circle-opacity": canopyOpacity("high"),
