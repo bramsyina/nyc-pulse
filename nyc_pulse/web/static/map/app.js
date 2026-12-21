@@ -150,10 +150,9 @@ const PALETTES = {
 
 const WORLD_PREFIX = { underground: "ug-", street: "st-" };
 
-// OpenFreeMap's tiles carry building heights from zoom 14 (zoom 13 tiles have
-// flat footprints only), so without our own city tiles street level stays at
-// 14 or closer. With them (city.js) the whole city stands in 3D at any zoom.
-let streetMinZoom = 14.05;
+// Rising to street level lands you at least this close: in between the real
+// buildings and trees. From there you can zoom out to the whole city in 3D.
+const STREET_LANDING_ZOOM = 15.2;
 
 function homeView(forWorld) {
   const portrait = innerHeight > innerWidth;
@@ -163,7 +162,7 @@ function homeView(forWorld) {
   const wide = Math.max(0, Math.min(0.5, Math.log2(innerWidth / 1280) * 0.7));
   return {
     center: street ? (portrait ? [-73.992, 40.735] : [-73.99, 40.728]) : portrait ? [-73.988, 40.734] : [-73.958, 40.712],
-    zoom: street ? (portrait ? 14.2 : 14.3) : portrait ? 11.9 : 12.4 + wide,
+    zoom: street ? STREET_LANDING_ZOOM : portrait ? 11.9 : 12.4 + wide,
     pitch: low ? (street ? 52 : 42) : street ? 70 : 55,
     bearing: 29, // Manhattan's street grid runs 29 degrees east of north: this makes it point "up"
   };
@@ -347,11 +346,11 @@ async function switchWorld() {
     await animate(veil, [{ opacity: 0 }, { opacity: 1 }], 260);
     world = next;
     applyWorld();
-    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), streetMinZoom) });
+    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), STREET_LANDING_ZOOM) });
     await animate(veil, [{ opacity: 1 }, { opacity: 0 }], 420);
   } else {
     const start = { zoom: map.getZoom(), pitch: map.getPitch() };
-    const settleZoom = down ? start.zoom : Math.max(start.zoom, streetMinZoom);
+    const settleZoom = down ? start.zoom : Math.max(start.zoom, STREET_LANDING_ZOOM);
     // 1. The camera dips (down) or lifts (up) while the curtain closes.
     map.easeTo({
       zoom: start.zoom + (down ? 0.6 : -0.45),
@@ -364,7 +363,9 @@ async function switchWorld() {
       animate(sky, [{ transform: "translateY(-100%)" }, { transform: "translateY(0)" }], 850, "cubic-bezier(.5,0,.75,0)"),
       animate(dots, [{ opacity: 0 }, { opacity: down ? 0.9 : 0.25 }], 850),
     ]);
-    // 2. Behind the curtain: the other world.
+    // 2. Behind the curtain: the other world. Rising from far out, the camera also skips
+    // most of the way in: flying through every zoom would download tiles nobody sees.
+    if (!down && map.getZoom() < settleZoom - 0.6) map.jumpTo({ zoom: settleZoom - 0.6 });
     world = next;
     applyWorld();
     // 3. The camera settles and the curtain opens; underground, the dots dissolve last.
@@ -887,9 +888,7 @@ map.once("load", async () => {
   weather.refresh();
   city = new City(map, { getJSON, buildingsBefore: "st-buildings", canopyBefore: "st-line", treesBefore: "st-stations" });
   city.load().then((loaded) => {
-    if (!loaded) return;
-    streetMinZoom = map.getMinZoom();
-    applyWorld();
+    if (loaded) applyWorld();
   });
   try {
     const [lines, stations] = await Promise.all([getJSON("/api/map/lines"), getJSON("/api/map/stations")]);

@@ -6,7 +6,8 @@
 // zoom 13, every real building from zoom 14. To avoid a jump at zoom 14 the
 // map reads the same tiles twice: "city" stops at zoom 13 (its massing is
 // enlarged as you zoom in), "city-detail" starts at 14, and the two building
-// layers crossfade between zoom 14 and 14.5.
+// layers change over between zoom 14 and 14.4 (one of them is always solid, so
+// the city never looks washed out).
 //
 // Buildings carry h (height in meters) and s (style, see STYLES below and
 // nyc_pulse/city/classify.py). Trees carry s (size 0-3); at zoom 15 also k (kind),
@@ -42,7 +43,8 @@ const PALETTES = {
 export const BUILDING_LOOKS = Object.keys(PALETTES);
 
 const TREE_GREENS = ["#4cc25a", "#2fa94e", "#7fd65f"];
-const MASS_UNTIL = 14.5;
+const DETAIL_FULL = 14.2; // the real buildings are solid from here
+const MASS_UNTIL = 14.4; // and only then does the massing under them fade out
 
 function colorExpression(look) {
   const palette = PALETTES[look];
@@ -105,8 +107,8 @@ export class City {
         "fill-extrusion-vertical-gradient": true,
       },
     }, before);
-    extrusion("st-city-mass", "city", 0, MASS_UNTIL, ["interpolate", ["linear"], ["zoom"], 14, 1, MASS_UNTIL, 0]);
-    extrusion("st-city-buildings", "city-detail", 14, 24, ["interpolate", ["linear"], ["zoom"], 14, 0, MASS_UNTIL, 1]);
+    extrusion("st-city-mass", "city", 0, MASS_UNTIL, ["interpolate", ["linear"], ["zoom"], DETAIL_FULL, 1, MASS_UNTIL, 0]);
+    extrusion("st-city-buildings", "city-detail", 14, 24, ["interpolate", ["linear"], ["zoom"], 14, 0, DETAIL_FULL, 1]);
 
     // The canopy: soft, overlapping pools of green that merge zoomed out.
     const canopy = (id, source, minzoom, maxzoom, fade) => map.addLayer({

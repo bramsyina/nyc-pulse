@@ -162,3 +162,15 @@ def test_far_trees_without_a_kind_still_get_a_shape(forest):
 
 def test_no_trees_at_all(forest):
     assert forest("return readAll([], 'high')")["count"] == 0
+
+
+def test_the_city_is_never_see_through_while_zooming():
+    """The simple blocks may only fade out once the real buildings are solid."""
+    import re
+    from pathlib import Path
+
+    import nyc_pulse.web
+
+    source = (Path(nyc_pulse.web.__file__).parent / "static/map/city.js").read_text(encoding="utf-8")
+    full, until = (float(re.search(rf"const {name} = ([\d.]+);", source)[1]) for name in ("DETAIL_FULL", "MASS_UNTIL"))
+    assert 14 < full < until

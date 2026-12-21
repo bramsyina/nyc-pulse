@@ -41,7 +41,7 @@ const ALERT = ["match", STATE, ["empty", "full"], true, false]; // stations that
 
 // Stations fade in as the hexagon areas fade out, just below street level's zoom.
 const STATIONS_FROM = 13.6;
-const STATIONS_FULL = 14.1; // street level opens at 14.2 or closer: stations first
+const STATIONS_FULL = 14.1; // street level opens closer than this: stations first
 
 // Areas with enough bikes are only a light tint, so the city's own colors come
 // through; the ones running dry are what you want to spot.
