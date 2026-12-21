@@ -129,9 +129,21 @@ minute):
 - To check: `curl.exe -sI https://nycpulse.dev/api/bikes/status` twice; the
   second answer shows `cf-cache-status: HIT`. The same for `/api/weather/now`.
 
-`/sw.js` (the service worker) and `/offline` send `Cache-Control: no-cache`, so
-Cloudflare never keeps an old copy of them: that's what lets a new deploy
-reach installed apps on their next open. Leave them out of any Cache Rule.
+**Let our own `Cache-Control` reach browsers.** By default Cloudflare's
+*Browser Cache TTL* rewrites the `Cache-Control: no-cache` our server sends
+for `.js`, `.css` and image files into `max-age=14400`, so a browser could
+keep an old `app.js` for 4 hours after a deploy (found in week 4: new page,
+old script, no bikes):
+
+- Caching → Configuration → **Browser Cache TTL: Respect Existing Headers**
+- To check: `curl.exe -sI https://nycpulse.dev/static/map/app.js` shows
+  `cache-control: no-cache`, and `curl.exe -sI https://nycpulse.dev/sw.js`
+  too. (Browsers still keep the files, but ask our server with the ETag
+  whether they changed: a quick 304 answer.)
+
+`/sw.js` (the service worker) and `/offline` send `Cache-Control: no-cache`:
+that's what lets a new deploy reach installed apps on their next open. Leave
+them out of any Cache Rule.
 
 **Also recommended**
 
