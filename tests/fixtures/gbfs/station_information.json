@@ -1,0 +1,81 @@
+{
+ "last_updated": 1797690000,
+ "ttl": 60,
+ "version": "2.3",
+ "data": {
+  "stations": [
+   {
+    "station_id": "st-1",
+    "name": "Test Av & W 40 St",
+    "lat": 40.754,
+    "lon": -73.987,
+    "capacity": 30,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-2",
+    "name": "Sample Pl & E 12 St",
+    "lat": 40.733,
+    "lon": -73.989,
+    "capacity": 20,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-3",
+    "name": "Example St & 3 Av",
+    "lat": 40.7335,
+    "lon": -73.988,
+    "capacity": 25,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-4",
+    "name": "Mock St & Bedford Av",
+    "lat": 40.717,
+    "lon": -73.957,
+    "capacity": 19,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-5",
+    "name": "Closed Pl & N 7 St",
+    "lat": 40.718,
+    "lon": -73.9575,
+    "capacity": 15,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-6",
+    "name": "Demo St & Grove St",
+    "lat": 40.7196,
+    "lon": -74.0431,
+    "capacity": 20,
+    "region_id": "70",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-7",
+    "name": "Placeholder Av & 1 St",
+    "lat": 40.75,
+    "lon": -73.94,
+    "capacity": 10,
+    "region_id": "71",
+    "station_type": "classic"
+   },
+   {
+    "station_id": "st-9",
+    "name": "No Docks Yet",
+    "lat": 40.7,
+    "lon": -73.9,
+    "capacity": 0,
+    "region_id": "71",
+    "station_type": "classic"
+   }
+  ]
+ }
+}

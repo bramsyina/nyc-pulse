@@ -19,8 +19,10 @@ NEW_YORK = ZoneInfo("America/New_York")
 
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "nyc_pulse.db"
 
-# Sent with every request, so the MTA can see who is calling.
-USER_AGENT = "nyc-pulse/0.2 (student portfolio project)"
+# Sent with every request, so the MTA, Citi Bike and NOAA/NWS can see who is
+# calling and find us. NWS asks for contact details here: the site and its
+# public code, no personal email.
+USER_AGENT = "nyc-pulse/0.4 (+https://nycpulse.dev; https://github.com/bramsyina/nyc-pulse)"
 
 
 def database_url() -> str:

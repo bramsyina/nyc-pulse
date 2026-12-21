@@ -45,7 +45,7 @@ def test_running_migrations_twice_is_harmless(empty_database_url):
 def test_a_week_2a_database_is_upgraded_in_place(empty_database_url):
     # Week 2a made its tables without migrations. Tables added since then
     # (by migration 0002 and later) didn't exist yet.
-    added_later = {"last_trains", "map_layers"}
+    added_later = {"last_trains", "map_layers", "bike_stations", "bike_status", "bike_snapshots", "bike_hourly", "source_data"}
     engine = make_engine(empty_database_url)
     Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name not in added_later])
     engine.dispose()

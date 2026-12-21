@@ -254,6 +254,93 @@ class ServiceAlertPeriod(Base):
     ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # None = until further notice
 
 
+# --- Citi Bike (week 4) --------------------------------------------------------
+# These tables are our map's backend only. Citi Bike's data policy forbids
+# re-hosting the data as a stand-alone dataset, so the history tables are
+# never exposed by the website: only "now" and a derived "usual" number.
+
+
+class BikeStation(Base):
+    """A Citi Bike station: where it is and how many docks it has. From the
+    station_information feed; changes rarely."""
+
+    __tablename__ = "bike_stations"
+
+    station_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    capacity: Mapped[int] = mapped_column(Integer)
+    region: Mapped[str] = mapped_column(String(40))  # "New York", "Jersey City" or "Hoboken"
+    area: Mapped[str] = mapped_column(String(20), index=True)  # our hexagon, e.g. "3,-7"
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class BikeStatus(Base):
+    """What a station has right now: one row per station, overwritten every minute."""
+
+    __tablename__ = "bike_status"
+
+    station_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    bikes: Mapped[int] = mapped_column(Integer)  # all bikes, e-bikes included
+    ebikes: Mapped[int] = mapped_column(Integer)
+    docks: Mapped[int] = mapped_column(Integer)  # free docks
+    in_service: Mapped[bool] = mapped_column(Boolean)  # installed, renting and returning
+    reported_at: Mapped[datetime] = mapped_column(UTCDateTime)  # when the station last reported
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class BikeSnapshot(Base):
+    """A station's numbers each time they changed. Kept 7 days (BIKE_SNAPSHOT_KEEP_DAYS)."""
+
+    __tablename__ = "bike_snapshots"
+    __table_args__ = (Index("ix_bike_snapshots_station_at", "station_id", "at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    station_id: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    bikes: Mapped[int] = mapped_column(Integer)
+    ebikes: Mapped[int] = mapped_column(Integer)
+    docks: Mapped[int] = mapped_column(Integer)
+    in_service: Mapped[bool] = mapped_column(Boolean)
+
+
+class BikeHourly(Base):
+    """One hour of one station, added up from every fetch in that hour (one
+    "sample" a minute). The base for "emptier than usual". Kept 6 weeks."""
+
+    __tablename__ = "bike_hourly"
+    __table_args__ = (
+        UniqueConstraint("station_id", "hour_start"),
+        Index("ix_bike_hourly_station_how", "station_id", "hour_of_week"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    station_id: Mapped[str] = mapped_column(String(64))
+    hour_start: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    hour_of_week: Mapped[int] = mapped_column(Integer)  # New York time, Monday 0:00 = 0
+    samples: Mapped[int] = mapped_column(Integer)  # fetches while in service
+    bikes_sum: Mapped[int] = mapped_column(Integer)
+    min_bikes: Mapped[int] = mapped_column(Integer)
+    empty_samples: Mapped[int] = mapped_column(Integer)
+    full_samples: Mapped[int] = mapped_column(Integer)
+
+
+class SourceData(Base):
+    """The latest state of one outside source (bike feeds, radar, forecast):
+    when we last got it, what time the data itself is from, the validators
+    for "only send it if it changed", and for weather the data as JSON."""
+
+    __tablename__ = "source_data"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    data_time: Mapped[datetime | None] = mapped_column(UTCDateTime)  # the moment the data describes
+    fetched_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # last successful download
+    etag: Mapped[str | None] = mapped_column(String(200))
+    last_modified: Mapped[str | None] = mapped_column(String(100))
+    body: Mapped[str | None] = mapped_column(Text)
+
+
 def latest_ok_runs(session) -> dict[str, FetchRun]:
     """The newest successful fetch run of every feed, keyed by feed id."""
     newest = (

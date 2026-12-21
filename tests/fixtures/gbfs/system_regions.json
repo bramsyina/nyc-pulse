@@ -1,0 +1,21 @@
+{
+ "last_updated": 1797690000,
+ "ttl": 60,
+ "version": "2.3",
+ "data": {
+  "regions": [
+   {
+    "region_id": "71",
+    "name": "NYC District"
+   },
+   {
+    "region_id": "70",
+    "name": "JC District"
+   },
+   {
+    "region_id": "311",
+    "name": "Hoboken District"
+   }
+  ]
+ }
+}

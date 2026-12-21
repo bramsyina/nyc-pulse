@@ -5,6 +5,8 @@ Slower jobs run on their own timers inside the same loop:
     alerts     every 2 min    MTA service alerts
     gaps       every 5 min    settled arrivals -> headways -> hourly summary
     schedule   every 6 hours  re-download the timetable, but only if it's a week old
+    bikes      every cycle    Citi Bike station status (never sooner than its ttl)
+    bike stations every hour  Citi Bike station places, only if they changed
     cleanup    every hour     delete raw data older than a few days
 
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
@@ -26,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
+from nyc_pulse.fetcher.bikes import delete_old_bike_data, fetch_bike_status, refresh_stations
 from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary, update_last_trains
 from nyc_pulse.fetcher.parse import parse_feed
 from nyc_pulse.fetcher.schedule import refresh_schedule
@@ -110,7 +113,7 @@ def update_gaps(session: Session, now: datetime) -> str:
 
 
 def clean_up(session: Session, now: datetime) -> str | None:
-    deleted = delete_old_data(session, now)
+    deleted = delete_old_data(session, now) + delete_old_bike_data(session, now)
     return f"cleaned {deleted} old rows" if deleted else None
 
 
@@ -120,6 +123,8 @@ def default_jobs() -> list[Job]:
         Job("alerts", timedelta(minutes=2), fetch_service_alerts),
         Job("gaps", timedelta(minutes=5), update_gaps),
         Job("schedule", timedelta(hours=6), refresh_schedule),
+        Job("bike stations", timedelta(hours=1), refresh_stations),
+        Job("bikes", timedelta(0), fetch_bike_status),  # paced by the feed's own ttl
         Job("cleanup", timedelta(hours=1), clean_up),
     ]
 

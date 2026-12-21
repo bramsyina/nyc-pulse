@@ -79,3 +79,16 @@ SCHEDULE_REFRESH_DAYS = 7
 
 # /health answers 503 when the newest stored feed is older than this.
 HEALTH_MAX_FETCH_AGE = timedelta(minutes=5)
+
+# --- Citi Bike and weather (week 4) -------------------------------------------
+
+BIKE_SNAPSHOT_KEEP_DAYS = 7  # a row each time a station's numbers change
+BIKE_HOURLY_KEEP_DAYS = 42  # hourly summaries per station: six weeks of "usual"
+BIKE_FEW = 2  # a station with this many bikes or fewer shows as "few bikes"
+# "Emptier than usual": at most half the usual bikes for this hour of the week,
+# and at least this many fewer. Needs this many earlier weeks of data.
+BIKE_USUAL_MIN_DIFFERENCE = 3
+BIKE_USUAL_MIN_WEEKS = 3
+
+# Bike or radar data older than this is shown as "not live" on the map.
+STALE_AFTER = timedelta(minutes=15)
