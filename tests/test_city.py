@@ -300,6 +300,22 @@ def test_a_full_build_must_pass_its_checks(fake_sources, tmp_path, monkeypatch):
     assert build.versions(out) == [] and not list(out.glob("*.partial"))
 
 
+def test_new_jersey_survives_a_day_without_overpass(fake_sources, tmp_path, monkeypatch):
+    import requests
+
+    first = build.nj_shapes(tmp_path)
+    assert first[0][0] == 60 and first[0][1][0] == [-74.04, 40.72]
+
+    def down():
+        raise requests.HTTPError("HTTP 504")
+        yield
+
+    monkeypatch.setattr(sources, "nj_buildings", down)
+    assert build.nj_shapes(tmp_path) == first  # the last good download
+    with pytest.raises(build.BuildError, match="no earlier copy"):
+        build.nj_shapes(tmp_path / "new-server")
+
+
 def test_low_disk_stops_before_downloading(tmp_path, monkeypatch):
     monkeypatch.setattr(sources, "rows", lambda *a, **k: pytest.fail("downloaded anyway"))
     with pytest.raises(build.BuildError, match="free"):

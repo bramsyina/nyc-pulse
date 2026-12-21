@@ -37,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import requests
 import shapely
 from shapely.strtree import STRtree
 
@@ -86,6 +87,10 @@ def peak_memory_mb() -> float:
         get.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
         get(process(), ctypes.byref(counters), counters.cb)
         return counters.PeakWorkingSetSize / 2**20
+
+
+def log_memory(stage: str) -> None:
+    log.info("memory: %.0f MB at most so far (after %s)", peak_memory_mb(), stage)
 
 
 def _int(value) -> int | None:
@@ -215,29 +220,48 @@ def import_buildings(area, lots: dict, buckets: Buckets) -> dict:
     return dict(counts)
 
 
-def import_nj_buildings(buckets: Buckets) -> int:
-    """The New Jersey waterfront from OpenStreetMap, in the plain style."""
+NJ_LAST = "nj-last.json.gz"  # New Jersey's last good download, for when Overpass is down
+
+
+def nj_shapes(out: Path) -> list:
+    """The New Jersey waterfront from OpenStreetMap: [height in m, [[lon, lat], ...]] per building."""
+    saved = out / NJ_LAST
+    try:
+        shapes = []
+        for page in sources.nj_buildings():
+            for element in page:
+                points = [[p["lon"], p["lat"]] for p in element["geometry"]]
+                if len(points) >= 4:
+                    shapes.append([round(sources.osm_height(element.get("tags", {})), 1), points])
+        temporary = out / f"{NJ_LAST}.new"
+        temporary.write_bytes(gzip.compress(json.dumps(shapes, separators=(",", ":")).encode()))
+        os.replace(temporary, saved)
+        return shapes
+    except requests.RequestException as error:
+        if not saved.exists():
+            raise BuildError(f"OpenStreetMap's Overpass server is down and there's no earlier copy: {error}") from error
+        log.warning("Overpass is down (%s): using New Jersey's last good download", error)
+        return json.loads(gzip.decompress(saved.read_bytes()))
+
+
+def import_nj_buildings(out: Path, buckets: Buckets) -> int:
+    """The New Jersey waterfront, in the plain style."""
     count = 0
     plain = classify.STYLE["plain"]
-    for page in sources.nj_buildings():
-        grouped = defaultdict(list)
-        for element in page:
-            points = [(p["lon"], p["lat"]) for p in element["geometry"]]
-            if len(points) < 4:
-                continue
-            geometry = shapely.Polygon(points)
-            if not geometry.is_valid:
-                geometry = shapely.make_valid(geometry)
-            geometry = tiles.lonlat_to_mercator(geometry)
-            if geometry.is_empty:
-                continue
-            count += 1
-            # Each building is its own "block": no lot numbers to group by here.
-            record = (shapely.to_wkb(geometry), round(sources.osm_height(element.get("tags", {})), 1), plain,
-                      -(10**9 + count))
-            for key in tiles.tiles_in(geometry.bounds, BUCKET_ZOOM):
-                grouped[key].append(record)
-        buckets.add(grouped)
+    grouped = defaultdict(list)
+    for height, points in nj_shapes(out):
+        geometry = shapely.Polygon(points)
+        if not geometry.is_valid:
+            geometry = shapely.make_valid(geometry)
+        geometry = tiles.lonlat_to_mercator(geometry)
+        if geometry.is_empty:
+            continue
+        count += 1
+        # Each building is its own "block": no lot numbers to group by here.
+        record = (shapely.to_wkb(geometry), height, plain, -(10**9 + count))
+        for key in tiles.tiles_in(geometry.bounds, BUCKET_ZOOM):
+            grouped[key].append(record)
+    buckets.add(grouped)
     log.info("New Jersey waterfront: %d buildings from OpenStreetMap", count)
     return count
 
@@ -408,18 +432,24 @@ def build(out: Path, area=None, canopy_file: Path = CANOPY_FILE, min_free_gb: fl
     shutil.rmtree(work, ignore_errors=True)
     target = out / f"{version}.partial"
     try:
-        lots = load_pluto(area)
         buckets = Buckets(work / "buckets")
+        # New Jersey first: Overpass is a busy free service, so if it's down we
+        # know before downloading the whole city. Test builds stay in the city.
+        nj_count = import_nj_buildings(out, buckets) if area is None else 0
+        log_memory("New Jersey")
+        lots = load_pluto(area)
+        log_memory("PLUTO")
         counts = import_buildings(area, lots, buckets)
         del lots
-        if area is None:  # test builds stay inside the city
-            counts["plain"] = import_nj_buildings(buckets)
-            counts["total"] += counts["plain"]
+        if nj_count:
+            counts["plain"] = nj_count
+            counts["total"] += nj_count
         log.info("buildings by style: %s", {k: v for k, v in counts.items() if k in classify.STYLE})
+        log_memory("buildings")
         tree_rows = load_trees(area, canopy_file)
+        log_memory("trees")
         writer = TileWriter(target)
         overview = []
-        n = 1 << BUCKET_ZOOM
         for number, key in enumerate(sorted(buckets.keys), 1):
             box = tiles.tile_box(BUCKET_ZOOM, *key)
             inside = ((tree_rows[:, 0] >= box[0]) & (tree_rows[:, 0] < box[2]) &
@@ -427,7 +457,7 @@ def build(out: Path, area=None, canopy_file: Path = CANOPY_FILE, min_free_gb: fl
             overview += write_bucket(key, buckets.load(key), tree_rows[inside] if len(tree_rows) else tree_rows, writer)
             log.info("bucket %d/%d (%d,%d) done, %d tiles so far", number, len(buckets.keys), key[0], key[1],
                      sum(writer.count.values()))
-        del n
+        log_memory("zooms 12-15")
         write_overview(overview, tree_rows, writer)
         check(target, writer, full=area is None)
         info = {"version": version, "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
