@@ -1,6 +1,7 @@
 """Placing live trains on the map, and the /api/map endpoints."""
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -185,3 +186,24 @@ def test_map_page_credits_its_sources(make_app):
     html = make_app().test_client().get("/").get_data(as_text=True)
     for credit in ["OpenStreetMap", "OpenFreeMap", "MapLibre", "not affiliated"]:
         assert credit in html
+
+
+def _phone_rule(css: str, selector: str) -> str:
+    """The declarations for `selector` inside the phone media query of map.css."""
+    phone = css.split("@media (max-width: 640px)", 1)[1]
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", phone)
+    assert match, f"{selector} missing from the phone rules"
+    return match.group(1)
+
+
+def test_on_phones_the_credits_button_sits_above_the_world_switch():
+    # Real-phone test, week 3: the (i) hid behind the big switch button. Now the
+    # switch has the bottom row to itself and the credits start above it.
+    css = (STYLES.parent / "map.css").read_text(encoding="utf-8")
+    switch = _phone_rule(css, ".btn-world")
+    credits = _phone_rule(css, ".maplibregl-ctrl-bottom-right")
+    rem = lambda rule, name: float(re.search(name + r":\s*(?:calc\()?([\d.]+)rem", rule).group(1))
+    switch_top = rem(switch, "bottom") + rem(switch, "min-height")
+    assert rem(credits, "bottom") >= switch_top  # same safe-area offset on both
+    assert "var(--safe-bottom)" in switch and "var(--safe-bottom)" in credits
+    assert re.search(r"right:\s*calc\(0\.5rem", switch)  # full width: no gap left to squeeze into

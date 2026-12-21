@@ -26,6 +26,8 @@
   --aero-font: "Nunito", "Segoe UI", system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 * { box-sizing: border-box; }
@@ -472,21 +474,31 @@ body[data-gfx="low"] .chip { box-shadow: 0 3px 8px rgba(20, 90, 140, 0.25); }
   .brand-clock { font-size: 0.64rem; letter-spacing: 0.06em; }
   .hud-actions { gap: 0.3rem; flex-wrap: nowrap; }
   .btn { font-size: 0.7rem; letter-spacing: 0.06em; padding: 0.4rem 0.5rem; min-height: 2.4rem; }
-  /* The world switch is the main action: a big button where the thumb is. */
+  /* The world switch is the main action: a big button where the thumb is.
+     It has the bottom row to itself; the credits (i) sits in the row above
+     (see below), so the two can never overlap, whatever the phone. */
   .btn-world {
     position: fixed;
-    left: 0.5rem;
-    right: 3rem;
+    left: calc(0.5rem + var(--safe-left));
+    right: calc(0.5rem + var(--safe-right));
     bottom: calc(0.5rem + var(--safe-bottom));
     justify-content: center;
     min-height: 2.9rem;
     font-size: 0.8rem;
   }
-  .hud-bottom { right: 0.5rem; padding: 0 0.5rem; bottom: calc(3.8rem + var(--safe-bottom)); }
+  .hud-bottom { right: calc(3rem + var(--safe-right)); padding: 0 0.5rem; bottom: calc(3.8rem + var(--safe-bottom)); min-height: 2.2rem; justify-content: center; }
   .status { font-size: 0.66rem; }
   .panel { left: 0.5rem; right: 0.5rem; width: auto; top: auto; bottom: calc(6.6rem + var(--safe-bottom)); max-height: 56vh; }
   .taste { top: calc(3.9rem + var(--safe-top)); left: 0.5rem; width: 12.5rem; font-size: 0.72rem; padding: 0.5rem 0.6rem; }
-  .maplibregl-ctrl-bottom-right { bottom: calc(0.4rem + var(--safe-bottom)); }
+  /* The credits (i): in the status row, with a thumb-sized target. Opened, the
+     credits grow left and up from there, above the switch. */
+  .maplibregl-ctrl-bottom-right { bottom: calc(3.8rem + var(--safe-bottom)); right: var(--safe-right); }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact { margin: 0 0.5rem 0 0; min-height: 2.2rem; padding-right: 2.2rem; }
+  .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { width: 2.2rem; height: 2.2rem; }
+  .maplibregl-compact-show .maplibregl-ctrl-attrib-inner { display: block; padding: 0.45rem 0.4rem 0.45rem 0.6rem; line-height: 1.35; }
+  /* The map's controls live in a layer below our HUD, so make room: while the
+     credits are open, the status line steps aside. */
+  body:has(.maplibregl-compact-show) .hud-bottom { visibility: hidden; }
   .chip { padding: 0.22rem 0.45rem 0.28rem; }
   .chip-name, .chip-times { font-size: 0.64rem; }
 }
@@ -511,3 +523,12 @@ body[data-gfx="low"] .chip { box-shadow: 0 3px 8px rgba(20, 90, 140, 0.25); }
 .maplibregl-ctrl-attrib-button { --icon: url("icons/info.svg"); }
 body[data-world="street"] .maplibregl-ctrl button .maplibregl-ctrl-icon,
 body[data-world="street"] .maplibregl-ctrl-attrib-button { background-color: #0b6d80 !important; }
+/* Opened credits: a readable card of their own, over whatever is behind. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show { border-radius: 12px; }
+body[data-world="street"] .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: rgba(250, 254, 255, 0.95) !important;
+  color: #0f4a57;
+  box-shadow: 0 6px 18px rgba(20, 90, 140, 0.2);
+}
+body[data-world="street"] .maplibregl-ctrl-attrib a { color: #0b6d80; }
+body[data-world="underground"] .maplibregl-ctrl-attrib.maplibregl-compact-show { background: rgba(5, 6, 8, 0.95) !important; border: 1px solid #3a2d18; }
