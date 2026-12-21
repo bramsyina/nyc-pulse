@@ -655,6 +655,7 @@ async function refreshHubs() {
       /* keep what we showed last */
     }
   }
+  tuckHubs(); // the new times may have made a chip wider
   hubTimer = setTimeout(refreshHubs, 60_000);
 }
 
@@ -689,10 +690,14 @@ function tuckHubs() {
     hudRects = [...document.querySelectorAll(HUD)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
     hudMeasured = now;
   }
+  // Zoomed out the chips would also cover each other: the first in HUBS wins.
+  const taken = [...hudRects];
   for (const { marker } of hubChips.values()) {
     const chip = marker.getElement();
     const box = chip.getBoundingClientRect();
-    chip.classList.toggle("under-hud", hudRects.some((r) => touches(box, r)));
+    const hidden = taken.some((r) => touches(box, r));
+    chip.classList.toggle("under-hud", hidden);
+    if (!hidden) taken.push(box);
   }
 }
 
@@ -872,7 +877,7 @@ map.once("load", async () => {
     weather.draw(); // the clouds follow the forecast for where the map is looking
     weather.updateChip();
     hudMeasured = 0; // the chip's text may have changed its size
-    tuckHubs();
+    setTimeout(tuckHubs, 60); // once the chips have moved along
   });
   map.on("move", tuckHubs);
   addEventListener("resize", () => { hudMeasured = 0; tuckHubs(); });

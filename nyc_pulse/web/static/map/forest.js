@@ -7,12 +7,12 @@
 // tall, cone, small flowering) and three greens, lit from the top left.
 // Buildings in front hide the trees behind them (we share the map's depth).
 //
-// GFX Low: no park filler trees and at most 12,000 trees, so phones stay smooth.
+// GFX Low: only the near trees and at most 30,000; the soft canopy shows the rest.
 
 import { compile, mercatorX, mercatorY, ORIGIN } from "./trains.js";
 
 export const TREES_FROM_ZOOM = 14.8; // they grow out of the soft canopy between here and +0.5
-const MAX_TREES = { high: 60_000, low: 12_000 };
+const MAX_TREES = { high: 60_000, low: 30_000 };
 const CROWN_M = [5, 7, 10, 13]; // crown width (meters) per size class
 const FLOATS = 6; // pos 2, size, kind, green, seed
 
@@ -195,7 +195,7 @@ export class ForestLayer {
       const feature = job.features[job.at++];
       const p = feature.properties;
       const far = p.k === undefined;
-      if (far !== job.far || (job.low && p.f)) continue;
+      if (far !== job.far) continue;
       const [lon, lat] = feature.geometry.coordinates;
       const key = Math.round((lon + 75) * 1e6) * 2 ** 26 + Math.round((lat - 40) * 1e6);
       if (job.seen.has(key)) continue; // a tree can come back from more than one tile copy

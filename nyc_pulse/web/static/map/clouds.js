@@ -325,7 +325,7 @@ export class CloudsLayer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied alpha
 
-    const shared = (prog) => {
+    const shared = (prog, seconds) => {
       gl.useProgram(prog);
       const u = (name) => gl.getUniformLocation(prog, name);
       gl.uniformMatrix4fv(u("u_matrix"), false, matrix);
@@ -334,16 +334,17 @@ export class CloudsLayer {
       gl.uniform1f(u("u_center_w"), centerW);
       gl.uniform1f(u("u_altitude"), altitude);
       gl.uniform1f(u("u_fade"), fade);
-      gl.uniform1f(u("u_time"), low ? 0 : time);
+      gl.uniform1f(u("u_time"), seconds);
       return u;
     };
-    const u = shared(this.cloudProgram);
+    const u = shared(this.cloudProgram, low ? 0 : time); // GFX Low: no breathing
     gl.uniform1i(u("u_look"), Math.max(0, CLOUD_LOOKS.indexOf(this.options.look)));
     gl.bindVertexArray(this.vaos.cloud);
     this.drawInstances(gl, 0, this.count);
-    // Then the rain and snow, falling from under the clouds. GFX Low: none.
-    if (this.falling && !low) {
-      shared(this.fallProgram);
+    // Then the rain and snow, falling from under the clouds. Also on GFX Low: phones
+    // start there, and how hard it rains should be easy to see on every device.
+    if (this.falling) {
+      shared(this.fallProgram, time);
       gl.bindVertexArray(this.vaos.fall);
       this.drawInstances(gl, this.firstFalling, this.falling);
     }

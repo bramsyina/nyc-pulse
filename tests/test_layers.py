@@ -95,6 +95,13 @@ def test_the_city_never_shows_underground(js):
     assert not any(city(js, {"world": "underground", "buildings": True, "trees": True})["visible"].values())
 
 
+def test_park_woods_are_never_bald(js):
+    # Low graphics can run out of trees in park woods, so their soft canopy must stay.
+    low = city(js, {"world": "street", "graphics": "low"})["paint"]["st-city-canopy-near circle-opacity"]
+    high = city(js, {"world": "street", "graphics": "high"})["paint"]["st-city-canopy-near circle-opacity"]
+    assert '["has","f"]' in low and '["has","f"]' not in high
+
+
 def test_every_building_look_has_its_own_colors(js):
     # "soft" once had no palette by that name and quietly showed "era".
     choices = json.loads(re.search(r"city: (\[[^\]]+\])", (MAP / "app.js").read_text(encoding="utf-8")).group(1))
@@ -150,7 +157,7 @@ def test_far_trees_without_a_kind_still_get_a_shape(forest):
     assert high["count"] == 3 and high["kinds"][:2] == [3, 2]  # near ones first
     assert high["kinds"][2] in (0, 1)
     low = forest(f"return readAll({trees}, 'low')")
-    assert low["kinds"] == [3]  # Low: no far trees, no filler trees
+    assert low["kinds"] == [3, 2]  # Low: no far trees
 
 
 def test_no_trees_at_all(forest):
