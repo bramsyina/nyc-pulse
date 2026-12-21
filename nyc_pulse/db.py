@@ -205,6 +205,19 @@ class ScheduledGap(Base):
     computed_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class MapLayer(Base):
+    """One piece of map data built from the MTA timetable, stored as JSON text:
+    "stations", "segments" (track between stations) or "routing" (see
+    fetcher/map_data.py). Replaced together once a week; about 300 KB in all."""
+
+    __tablename__ = "map_layers"
+
+    name: Mapped[str] = mapped_column(String(20), primary_key=True)
+    body: Mapped[str] = mapped_column(Text)
+    feed_version: Mapped[str] = mapped_column(String(100))
+    computed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class ServiceAlert(Base):
     """An MTA service alert: planned work, suspensions, delays and so on."""
 

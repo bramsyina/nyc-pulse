@@ -9,8 +9,11 @@ the time between neighbours, exactly like we do for the live data. Each gap
 is counted in the hour (New York time) of the later train. The median over all
 platforms of a line is that hour's normal gap.
 
+The same download also gives the map its stations, track and routing (see
+map_data.py), so both are refreshed together.
+
 Run it by hand with:  python -m nyc_pulse.fetcher.schedule
-The fetcher also runs it when the table is empty or a week old.
+The fetcher also runs it when either is missing or a week old.
 """
 
 import csv
@@ -28,7 +31,8 @@ from sqlalchemy.orm import Session
 
 from nyc_pulse import thresholds
 from nyc_pulse.config import NEW_YORK
-from nyc_pulse.db import ScheduledGap
+from nyc_pulse.db import MapLayer, ScheduledGap
+from nyc_pulse.fetcher.map_data import MAP_LAYER_NAMES, build_map_data, save_map_layers
 from nyc_pulse.lines import line_for_route
 
 STATIC_GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip"
@@ -129,18 +133,25 @@ def save_scheduled_gaps(session: Session, feed_version: str, rows: list[dict], n
 
 
 def refresh_schedule(session: Session, now: datetime, force: bool = False) -> str | None:
-    """Download and recompute the normal gaps if they're missing or a week old.
+    """Download the timetable and recompute the normal gaps and the map data,
+    if either is missing or a week old.
 
     Returns a short status for the fetcher's log line, or None if nothing was needed.
     """
-    last = session.scalar(select(func.max(ScheduledGap.computed_at)))
-    if not force and last is not None and now - last < timedelta(days=thresholds.SCHEDULE_REFRESH_DAYS):
+    # Both tables are written together, so the map layers' time tells when we
+    # last refreshed (an older install has gaps but no map data yet).
+    count, last = session.execute(select(func.count(), func.min(MapLayer.computed_at))).one()
+    fresh = last is not None and now - last < timedelta(days=thresholds.SCHEDULE_REFRESH_DAYS)
+    if not force and fresh and count == len(MAP_LAYER_NAMES):
         return None
     with tempfile.TemporaryDirectory() as folder:
         zip_path = download_static_gtfs(Path(folder) / "gtfs_subway.zip")
         feed_version, rows = scheduled_gaps_from_zip(zip_path, now.astimezone(NEW_YORK).date())
+        map_data = build_map_data(zip_path)
     save_scheduled_gaps(session, feed_version, rows, now)
-    return f"schedule updated ({len(rows)} rows)"
+    save_map_layers(session, map_data, now)
+    stations = len(map_data["stations"]["features"])
+    return f"schedule updated ({len(rows)} rows, map {stations} stations)"
 
 
 def main() -> None:
