@@ -105,6 +105,18 @@ or just be blocked:
 - Scrape Shield (Security → Settings): **Email Address Obfuscation: Off**
 - Web Analytics: don't use "automatic setup" (it injects a script)
 
+**Let Cloudflare cache the map data (Week 3).** Cloudflare doesn't cache JSON
+by default. The map's endpoints send their own `Cache-Control` (track and
+stations for an hour, trains for 10 seconds), so one Cache Rule lets
+Cloudflare answer most map requests without reaching the server:
+
+- Caching → Cache Rules → Create rule, name "map data"
+- When: URI Path starts with `/api/map/`
+- Then: **Eligible for cache**; Edge TTL: **Use cache-control header if
+  present** (bypass cache if not); Browser TTL: **Respect origin**
+- To check: `curl.exe -sI https://nycpulse.dev/api/map/lines` twice; the
+  second answer shows `cf-cache-status: HIT`.
+
 **Also recommended**
 
 - DNS → Settings → **DNSSEC: Enable** (protects the DNS answers from being forged).

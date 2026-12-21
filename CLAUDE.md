@@ -35,9 +35,10 @@ MTA feeds / Citi Bike / weather / events
         |
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
-     Flask API -> /api/lines, /api/lines/<line>/history, /health, later /api/bikes, /api/weather, /api/events
+     Flask API -> /api/lines, /api/lines/<line>/history, /api/stations/<id>/arrivals, /api/map/{lines,stations,trains},
+                  /health, later /api/bikes, /api/weather, /api/events
         |
-     website   -> LED departure board + a map of the city
+     website   -> "/" the 3D map (two worlds, mini trains), "/board" the LED departure board, "/lines/<id>"
 ```
 
 The fetcher and the website are separate processes. The website only reads from the database, so it never waits on an outside service.
@@ -48,7 +49,8 @@ The fetcher and the website are separate processes. The website only reads from 
 | --- | --- | --- | --- |
 | Subway | MTA GTFS-realtime via the `nyct-gtfs` library (v2+, no key) | none | every 60 s |
 | Subway service alerts | MTA GTFS-RT alerts, JSON version: `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json` | none | every 2 min |
-| Subway timetable ("normal" gaps) | MTA static GTFS: `https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip` (only the computed table is kept) | none | weekly |
+| Subway timetable ("normal" gaps, map shapes) | MTA static GTFS: `https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip` (only the computed tables are kept: normal gaps and `map_layers`) | none | weekly |
+| Base map | OpenFreeMap vector tiles `https://tiles.openfreemap.org/planet` (OpenStreetMap data; credit OpenFreeMap, OpenMapTiles, OpenStreetMap) | none | loaded by the visitor's browser |
 | Citi Bike | GBFS: `https://gbfs.citibikenyc.com/gbfs/en/station_status.json` and `station_information.json` | none | every 60 s |
 | Weather | Open-Meteo or the US National Weather Service (to be decided and checked in week 3) | none | every 15 min |
 | Events | Ticketmaster Discovery API v2 (`TICKETMASTER_API_KEY` in `.env`; free tier, 5,000 calls a day) | yes | a few times a day |
@@ -58,13 +60,20 @@ The fetcher and the website are separate processes. The website only reads from 
 
 - **Week 1:** live trains on screen (fetcher, database, a first LED-board page)
 - **Week 2:** gap history, "worse than usual", service alerts, API, "today vs. normal" charts, PostgreSQL, Docker and CI (2a), then online (2b)
-- **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains
+- **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains (built: MapLibre GL JS 6.23.0 self-hosted in `static/vendor/`, our own styles in `static/map/styles/`, taste tests via `?dev` / `?look=`)
 - **Week 4:** Citi Bike and weather by area
 - **Week 5:** events with ticket links, connections between layers, polish, README and demo
 
 ## Style of the board
 
 Orange or amber dot-matrix text on near-black, like a station departure board, for example `A · Far Rockaway · 3 min`. Use our own badge colors per line group. Keep it readable on a phone.
+
+## The map (Week 3 notes)
+
+- Map styles, fonts and icons are our own. Never use the MTA map's layout, colors or bullets; real geography only.
+- The Content-Security-Policy for the map allows exactly one outside host (`tiles.openfreemap.org`, in `connect-src`) and `worker-src 'self'`; MapLibre's worker file gets the same policy. No `blob:`, no `data:`, no CDN. If MapLibre is updated, follow `static/vendor/maplibre-gl-*/SOURCE.md`.
+- Map label fonts are prebuilt glyph files (`static/map/glyphs/`) made by `scripts/build_glyphs.py` (dev-only: Pillow, numpy, fontTools).
+- OpenFreeMap's zoom-13 tiles have no building heights, so street level stays at zoom 14 or closer.
 
 ## Quality bar
 

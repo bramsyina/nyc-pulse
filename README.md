@@ -2,8 +2,19 @@
 
 **Live: [nycpulse.dev](https://nycpulse.dev)**
 
-A live dashboard of how New York moves right now, styled as a retro amber LED
-departure board. So far it covers the subway:
+A live dashboard of how New York moves right now. The homepage is a tilted 3D
+map of the city in two worlds, with every subway train moving on it:
+
+- **Underground**: the network as a giant amber LED board, glowing dot-trail
+  lines in our own colors, stations as rings, dim building outlines.
+- **Street level**: a bright, glassy "Frutiger Aero" New York with white and
+  teal towers, green parks, turquoise water and live times at big stations.
+- One button switches worlds with a "descend / rise" transition.
+
+![Underground](docs/screens/underground-desktop.jpg)
+![Street level](docs/screens/street-desktop.jpg)
+
+The departure board lives at [`/board`](https://nycpulse.dev/board):
 
 - the next trains at any station, in New York time
 - every line: trains running, how far apart they are versus normal, and a
@@ -54,6 +65,59 @@ only reads from the database, so a slow MTA feed never makes the page slow.
 
 All thresholds live in [`nyc_pulse/thresholds.py`](nyc_pulse/thresholds.py).
 
+## The map
+
+**Mini trains.** The MTA feed says when each train should reach its next
+stops, not where it is. For every live train the server works out the station
+it last passed, the next one, and when it left and arrives
+([`web/trains.py`](nyc_pulse/web/trains.py)). The browser then slides a small
+train along the real track between those two stations, 60 times a second, and
+corrects it every 20 seconds by gliding (never jumping) to the new estimate.
+The positions are estimates, and the map says so.
+
+**Track shapes.** Once a week the fetcher downloads the MTA timetable anyway.
+From it, [`fetcher/map_data.py`](nyc_pulse/fetcher/map_data.py) cuts every
+line's shape into pieces from station to station (stored once, even when six
+lines share a track), simplifies them to a few meters, and stores them with the
+stations and the usual running times in the `map_layers` table: about 300 KB
+in all.
+
+**Base map.** Streets, water, parks and buildings come as vector tiles from
+[OpenFreeMap](https://openfreemap.org) (OpenStreetMap data). The two worlds
+are our own style files in `static/map/styles/`; the map library is
+[MapLibre GL JS](https://maplibre.org), self-hosted in `static/vendor/`.
+Labels use our own fonts, turned into map glyphs by `scripts/build_glyphs.py`.
+
+**Warnings.** Lines that are worse than usual or have had no trains for too
+long glow red and pulse slowly; a chip at the bottom names them.
+
+**Clicks.** A station opens its LED arrivals board; a line lights up and
+links to its line page.
+
+**Graphics.** *GFX* switches between High and Low (lower tilt, no glow or
+trails, lower resolution, 30 fps). Phones start on Low. Animation stops while
+the tab is hidden, and with "reduce motion" switched on the worlds simply
+crossfade.
+
+**Taste tests.** Add `?dev` (or `?look=...`) to the address to get a small
+panel with the three style choices:
+
+| Choice | Options | Example |
+| --- | --- | --- |
+| Underground buildings | `dotted` (default), `ghost`, `bare` | `/?look=ghost` |
+| Street palette | `vivid` (default), `pastel` | `/?look=pastel` |
+| Mini trains | `capsule` (default), `spark` | `/?look=spark` |
+
+Combine them with commas: `/?look=ghost,pastel,spark`. On a dev machine,
+`/?dev&flag=G,L` also pretends the G and L have problems, to see the warning
+look.
+
+<p>
+<img src="docs/screens/underground-station.jpg" alt="Underground with a station board" width="49%">
+<img src="docs/screens/street-phone.jpg" alt="Street level on a phone" width="24%">
+<img src="docs/screens/underground-phone.jpg" alt="Underground on a phone" width="24%">
+</p>
+
 ## Run it on Windows
 
 You need Python 3.11 or newer. In PowerShell, from the project folder:
@@ -80,7 +144,10 @@ python -m nyc_pulse.fetcher
 python -m nyc_pulse.web
 ```
 
-Open <http://127.0.0.1:5000>. The fetcher prints one line per minute, plus
+Open <http://127.0.0.1:5000> for the map and <http://127.0.0.1:5000/board>
+for the departure board. The map's subway layer appears once the fetcher has
+read the timetable (on its first run, a few seconds after it starts). The
+fetcher prints one line per minute, plus
 notes from its slower jobs:
 
 ```
@@ -111,6 +178,13 @@ python -m nyc_pulse.migrate             # create or update the tables (the fetch
 Production settings are listed in [`.env.production.example`](.env.production.example).
 
 ## JSON API
+
+The map has three more endpoints, made for the map page itself:
+`/api/map/lines` (track pieces with colors, as GeoJSON, cached for an hour),
+`/api/map/stations` (GeoJSON, an hour) and `/api/map/trains` (every live
+train's last and next station with times, 10 seconds). Before the timetable
+has been read they answer 503. Cloudflare only caches JSON with a Cache Rule;
+see docs/DEPLOY.md.
 
 All times are UTC in ISO 8601 (`2026-12-19T15:20:41Z`). All gaps are in seconds.
 
@@ -291,12 +365,15 @@ nyc_pulse/
     parse.py         subway feed bytes -> trips, arrivals, delay alerts
     store.py         upsert a parsed feed into the database
     history.py       settled arrivals -> headways, last trains, hourly summary; cleanup
-    schedule.py      MTA timetable -> normal gap per line, direction, hour
+    schedule.py      MTA timetable -> normal gap per line, direction, hour (and the map data)
+    map_data.py      MTA timetable -> track pieces, stations and running times for the map
     service_alerts.py MTA service alerts
   web/
     __init__.py      the Flask app
-    pages.py         the board and the line pages
+    pages.py         the map (/), the board (/board) and the line pages
     api.py           the JSON API
+    map_api.py       /api/map/*: track, stations and train positions for the map
+    trains.py        where each live train is: last station, next station, times
     queries.py       trains, stations, arrivals
     gaps.py          gaps now versus normal, gap history
     waits.py         wait since the last train ("no trains for 22 min")
@@ -307,9 +384,13 @@ nyc_pulse/
     alerts.py        active service alerts, our badges in alert text
     chart.py         the today-vs-normal chart
     templates/, static/
+    static/map/      the map page: app.js, trains.js (our WebGL mini trains), map.css,
+                     styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
+    static/vendor/   MapLibre GL JS, pinned, with its license
 tests/               pytest tests and saved feeds
 deploy/              Caddyfile; certs/ holds the certificate on the server (never committed)
-scripts/             server setup, deploy, backup, restore
+scripts/             server setup, deploy, backup, restore; build_glyphs.py (map label fonts)
+docs/screens/        screenshots for this README
 docs/DEPLOY.md       the runbook for going online
 ```
 
@@ -327,6 +408,12 @@ normal gaps is always New York time (Monday 0:00 = 0).
   ([developer resources](https://www.mta.info/developers)). This project is not
   affiliated with or endorsed by the MTA. Line badges and colors are our own.
 - Feeds are read with [nyct-gtfs](https://github.com/Andrew-Dickinson/nyct-gtfs) (MIT).
-- Font: [Doto](https://github.com/oliverlalan/Doto), SIL Open Font License 1.1
-  (see `nyc_pulse/web/static/fonts/OFL.txt`).
+- Fonts: [Doto](https://github.com/oliverlalan/Doto) and
+  [Nunito](https://github.com/googlefonts/nunito), both SIL Open Font License 1.1
+  (see `nyc_pulse/web/static/fonts/OFL.txt` and `OFL-Nunito.txt`).
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors; tiles by [OpenFreeMap](https://openfreemap.org) and
+  [OpenMapTiles](https://openmaptiles.org). The map styles are our own.
+- Map library: [MapLibre GL JS](https://maplibre.org) 6.23.0, BSD-3-Clause
+  (see `nyc_pulse/web/static/vendor/maplibre-gl-6.23.0/LICENSE.txt`).
 - Code: MIT License (see `LICENSE`).

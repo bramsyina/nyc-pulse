@@ -153,6 +153,19 @@ jobs:
           grep -qi '^x-frame-options: DENY' <<< "$headers"
           if grep -qi '^server:' <<< "$headers"; then echo "Server header leaks"; exit 1; fi
 
+          # The map is the homepage: its CSP allows the tile host and our own worker, nothing more.
+          grep -qi "^content-security-policy: .*connect-src 'self' https://tiles.openfreemap.org;" <<< "$headers"
+          grep -qi "^content-security-policy: .*worker-src 'self';" <<< "$headers"
+          worker="$(site -D - -o /dev/null https://nycpulse.dev/static/vendor/maplibre-gl-6.23.0/maplibre-gl-worker.mjs)"
+          grep -qi '^content-type: text/javascript' <<< "$worker"
+          grep -qi "^content-security-policy: .*connect-src 'self' https://tiles.openfreemap.org;" <<< "$worker"
+          # The departure board moved to /board.
+          site --fail https://nycpulse.dev/board > /dev/null
+          # Map data: ready (200) or still being built from the timetable (503), never an error.
+          for path in lines stations trains; do
+            site -o /dev/null -w '%{http_code}\n' "https://nycpulse.dev/api/map/$path" | grep -E '^(200|503)$'
+          done
+
           site -o /dev/null -w '%{http_code} %{redirect_url}\n' http://nycpulse.dev/lines/A | grep -E '^30[18] https://nycpulse.dev/lines/A$'
           site -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.nycpulse.dev/lines/A | grep -E '^30[18] https://nycpulse.dev/lines/A$'
 
