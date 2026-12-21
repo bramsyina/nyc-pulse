@@ -15,12 +15,12 @@
 import { ForestLayer, TREES_FROM_ZOOM } from "./forest.js";
 
 export const CITY_CREDIT =
-  "Buildings and trees: NYC Open Data (OTI, City Planning, NYC Parks) · NJ buildings © OpenStreetMap contributors";
+  "Buildings and trees: NYC Open Data (OTI, City Planning, NYC Parks) · New Jersey buildings: © OpenStreetMap contributors";
 
 // The same order as STYLES in nyc_pulse/city/classify.py.
 export const STYLES = ["home", "brownstone", "brick", "castiron", "deco", "glass", "modern", "industrial", "civic", "small", "plain"];
 
-// Three palettes (?look=era|pastel|white). Colors are ours: fresh and bright,
+// Three palettes (?look=era|soft|white). Colors are ours: fresh and bright,
 // not photographs. Glass towers get lighter and more teal as they rise.
 const PALETTES = {
   era: {
@@ -28,7 +28,7 @@ const PALETTES = {
     glass: ["#a9ecf5", "#2fbfdc"], modern: "#f8fcfc", industrial: "#a8c9b8", civic: "#ffd166",
     small: "#e6ece9", plain: "#e8eef2",
   },
-  pastel: {
+  soft: {
     home: "#ffe9d6", brownstone: "#e6b39b", brick: "#f6c0ad", castiron: "#faf1dc", deco: "#f7e8c4",
     glass: ["#d2f4f8", "#86dceb"], modern: "#fbfdfd", industrial: "#cfe2d8", civic: "#ffe3a1",
     small: "#eef2f0", plain: "#f0f4f6",

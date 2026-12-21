@@ -1,0 +1,109 @@
+"""The layers menu (static/map/layers.js) and what each switch hides, run in V8
+like test_sky.py. The map itself is a small stand-in that remembers which
+layers are visible."""
+
+import json
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+if os.environ.get("CI"):
+    import py_mini_racer  # in CI these tests must run, never skip
+else:
+    py_mini_racer = pytest.importorskip("py_mini_racer", reason="pip install -r requirements-dev.txt")
+
+MAP = Path(__file__).resolve().parents[1] / "nyc_pulse" / "web" / "static" / "map"
+
+STAND_INS = """
+class ForestLayer { configure(options) { this.options = options; } }
+const TREES_FROM_ZOOM = 14.8;
+class FakeMap {
+  constructor() { this.visible = {}; }
+  addSource() {} addLayer(layer) { this.visible[layer.id] = layer.layout?.visibility === "visible"; } addImage() {}
+  setLayoutProperty(id, name, value) { this.visible[id] = value === "visible"; }
+  setPaintProperty(id, name, value) { (this.paint ??= {})[id + " " + name] = JSON.stringify(value); }
+}
+"""
+
+
+def script(name):
+    source = (MAP / name).read_text(encoding="utf-8")
+    source = re.sub(r"^import [^;]+;$", "", source, flags=re.MULTILINE)  # the test gives stand-ins instead
+    return re.sub(r"^export ", "", source, flags=re.MULTILINE)
+
+
+@pytest.fixture(scope="module")
+def js():
+    with py_mini_racer.MiniRacer() as ctx:
+        ctx.eval(STAND_INS + script("layers.js") + script("city.js"))
+
+        def run(code):
+            return json.loads(ctx.eval(f"JSON.stringify((() => {{ {code} }})())"))
+
+        yield run
+
+
+ALL_ON = {"trains": True, "bikes": True, "weather": True, "buildings": True, "trees": True}
+
+
+def test_everything_is_on_for_a_new_visitor(js):
+    assert js("return readLayers(null)") == ALL_ON
+    assert js("return readLayers('')") == ALL_ON
+
+
+def test_switched_off_layers_are_remembered(js):
+    assert js("return writeLayers({...readLayers(null), bikes: false, trees: false})") == "bikes,trees"
+    assert js("return readLayers('bikes,trees')") == {**ALL_ON, "bikes": False, "trees": False}
+
+
+def test_odd_or_old_stored_text_is_harmless(js):
+    assert js("return readLayers('bananas,,TREES,<script>')") == ALL_ON
+
+
+def test_the_menu_has_a_switch_for_every_layer_and_nothing_else(js, make_app):
+    page = make_app().test_client().get("/").get_data(as_text=True)
+    assert re.findall(r'data-layer="(\w+)"', page) == js("return LAYERS")
+
+
+def city(js, settings):
+    # load() is async; its layers are what counts here, so mark it ready by hand.
+    return js(f"""
+      const map = new FakeMap();
+      const c = new City(map, {{}});
+      c.forest = new ForestLayer(); c.ready = true;
+      c.configure({json.dumps(settings)});
+      return {{ visible: map.visible, paint: map.paint, forest: c.forest.options }};
+    """)
+
+
+def test_buildings_and_trees_switch_separately(js):
+    both = city(js, {"world": "street", "buildings": True, "trees": True})
+    assert all(both["visible"].values()) and both["forest"]["visible"]
+
+    no_buildings = city(js, {"world": "street", "buildings": False, "trees": True})
+    assert not no_buildings["visible"]["st-city-mass"] and not no_buildings["visible"]["st-city-buildings"]
+    assert no_buildings["visible"]["st-city-canopy"] and no_buildings["forest"]["visible"]
+
+    no_trees = city(js, {"world": "street", "buildings": True, "trees": False})
+    assert no_trees["visible"]["st-city-buildings"]
+    assert not no_trees["visible"]["st-city-canopy"] and not no_trees["forest"]["visible"]
+
+
+def test_the_city_never_shows_underground(js):
+    assert not any(city(js, {"world": "underground", "buildings": True, "trees": True})["visible"].values())
+
+
+def test_every_building_look_has_its_own_colors(js):
+    # "soft" once had no palette by that name and quietly showed "era".
+    choices = json.loads(re.search(r"city: (\[[^\]]+\])", (MAP / "app.js").read_text(encoding="utf-8")).group(1))
+    colors = [city(js, {"world": "street", "look": look})["paint"]["st-city-buildings fill-extrusion-color"] for look in choices]
+    assert len(set(colors)) == len(choices) == 3
+
+
+def test_every_switch_reaches_its_layer():
+    app = (MAP / "app.js").read_text(encoding="utf-8")
+    for wiring in ("visible: shown.trains", "visible: shown.bikes", "visible: shown.weather",
+                   "buildings: shown.buildings", "trees: shown.trees"):
+        assert wiring in app

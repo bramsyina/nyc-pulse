@@ -52,11 +52,15 @@ export class Weather {
     this.clouds.configure({ visible: w === "street" && on, look, graphics: gfx });
     this.draw();
     this.updateChip();
+    if (on && !this.wasOn && this.timer) this.refresh(); // switched back on: get fresh weather
+    this.wasOn = on;
   }
 
   async refresh() {
     clearTimeout(this.timer);
     if (document.hidden) return;
+    this.timer = setTimeout(() => this.refresh(), 120_000);
+    if (!this.settings.visible) return; // switched off in the layers menu: don't ask for it
     try {
       this.data = await this.getJSON("/api/weather/now");
       this.draw();
@@ -64,7 +68,6 @@ export class Weather {
       /* keep the last weather; try again later */
     }
     this.updateChip();
-    this.timer = setTimeout(() => this.refresh(), 120_000);
   }
 
   pause() {
@@ -111,7 +114,7 @@ export class Weather {
   updateChip() {
     const chip = this.chip;
     const here = this.here();
-    if (!here || (!here.now && !here.falling)) {
+    if (!this.settings.visible || !here || (!here.now && !here.falling)) {
       chip.hidden = true;
       return;
     }

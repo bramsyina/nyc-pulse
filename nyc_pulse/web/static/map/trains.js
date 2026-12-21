@@ -339,7 +339,7 @@ export class TrainsLayer {
   }
 
   render(gl, options) {
-    if (!this.trains.size) return;
+    if (!this.trains.size || this.options.visible === false) return;
     this.step();
     const count = this.buildPoints(this.map.getZoom());
     if (!count) return;

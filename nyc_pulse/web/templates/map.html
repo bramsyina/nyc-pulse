@@ -39,7 +39,7 @@
       <span class="btn-world-label">RISE TO STREET LEVEL</span>
     </button>
     <a class="btn" href="{{ url_for('pages.board', station=default_station) }}">BOARD</a>
-    <button id="settings-button" class="btn" type="button" aria-expanded="false" aria-controls="settings-panel">GFX</button>
+    <button id="settings-button" class="btn" type="button" aria-expanded="false" aria-controls="settings-panel">LAYERS</button>
     <button id="about-button" class="btn" type="button" aria-expanded="false" aria-controls="about-panel">ABOUT</button>
   </nav>
 </header>
@@ -47,7 +47,16 @@
 {# The weather where the map is looking; underground a small "above ground" sign. Filled by weather.js. #}
 <button id="sky-chip" class="sky-chip" type="button" hidden aria-expanded="false" aria-controls="info-panel"></button>
 
-<section id="settings-panel" class="panel panel-small" hidden aria-label="Graphics">
+<section id="settings-panel" class="panel panel-small" hidden aria-label="Layers and graphics">
+  <h2 class="panel-title">LAYERS</h2>
+  <div class="layers" role="group" aria-label="What the map shows">
+    <label class="layer"><span>Trains</span><input type="checkbox" role="switch" data-layer="trains" checked></label>
+    <label class="layer"><span>Bikes</span><input type="checkbox" role="switch" data-layer="bikes" checked></label>
+    <label class="layer"><span>Weather</span><input type="checkbox" role="switch" data-layer="weather" checked></label>
+    <label class="layer"><span>Buildings</span><input type="checkbox" role="switch" data-layer="buildings" checked></label>
+    <label class="layer"><span>Trees</span><input type="checkbox" role="switch" data-layer="trees" checked></label>
+  </div>
+  <p class="panel-note layers-note">Bikes, trees and clouds are up at street level.</p>
   <h2 class="panel-title">GRAPHICS</h2>
   <div class="segmented" role="radiogroup" aria-label="Graphics quality">
     <button type="button" role="radio" data-gfx="low" aria-checked="false">LOW</button>
@@ -73,14 +82,20 @@
      <span class="legend-dot state-empty"></span> empty, <span class="legend-dot state-full"></span> full (no free docks),
      <span class="legend-dot state-closed"></span> out of service. Zoom out and hexagons show which areas have bikes
      and which are running dry; stations that are out of service don't count.</p>
-  <p><strong>Rain and snow</strong> come from weather radar: the deeper the color, the heavier it falls. A note says how
-     old the radar picture is, and if the bike or radar data is more than 15 minutes old, the map says so.</p>
+  <p><strong>Clouds</strong> follow the real weather. White clouds come from the forecast and drift with the wind;
+     rain and snow clouds sit where the weather radar sees them: the darker the cloud and the denser its streaks, the
+     harder it falls. If the bike or radar data is more than 15 minutes old, the map says so.</p>
+  <p><strong>The city</strong> is built from open data: every building in New York with its real outline and height,
+     colored by age and type, and every street tree where it stands. Trees deep in the parks aren't counted one by
+     one, so there we fill in the woods seen from the air.</p>
   <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
      Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.
      Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.
+     Buildings: NYC Open Data (NYC OTI building footprints, City Planning PLUTO). Trees: NYC Parks and NYC Open Data
+     (tree points, 2017 tree canopy). New Jersey buildings: &copy; OpenStreetMap contributors.
      Map data &copy; OpenStreetMap contributors, tiles by OpenFreeMap and OpenMapTiles.
      Map library: MapLibre GL JS (BSD-3-Clause). Fonts: Doto and Nunito (SIL Open Font License).
-     Line colors, badges, bike and weather looks and icons are our own.
+     Line colors, badges, building, tree, bike and weather looks and icons are our own.
      <a href="{{ url_for('pages.about') }}">All credits</a> · <a href="https://github.com/bramsyina/nyc-pulse">Source code</a>.</p>
 </section>
 

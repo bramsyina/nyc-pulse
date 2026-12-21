@@ -252,6 +252,47 @@ body[data-gfx="low"] .sky-fx i { display: none; }
 .panel-link:hover { text-decoration: underline; }
 
 
+/* The layers menu: a row per layer with a small switch. */
+.layers { margin: 0.2rem 0 0.4rem; }
+.layer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.5rem; /* a comfortable thumb target */
+  cursor: pointer;
+  font-family: var(--aero-font);
+  font-weight: 700;
+}
+.layer + .layer { border-top: 1px solid rgba(255, 166, 0, 0.14); }
+.layer input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.7rem;
+  height: 1.5rem;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--amber-dim);
+  background: #14100a;
+  transition: background 0.2s;
+}
+.layer input::before {
+  content: "";
+  position: absolute;
+  top: 0.14rem;
+  left: 0.16rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--amber-dim);
+  transition: transform 0.2s, background 0.2s;
+}
+.layer input:checked { background: #3a2607; }
+.layer input:checked::before { transform: translateX(1.16rem); background: var(--amber); box-shadow: 0 0 8px var(--amber-glow); }
+.layer input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+body[data-world="street"] .layers-note { display: none; }
+
 /* The station board: the LED look from /board, at panel size. */
 .led-screen {
   padding: 0.35rem 0.6rem;
@@ -402,6 +443,8 @@ body[data-world="street"] .maplibregl-ctrl-group {
   text-shadow: none;
 }
 body[data-world="street"][data-gfx="low"] :is(.brand, .btn, .panel, .status) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Without the blur the busy city shows through, so a panel you read gets a solid back. */
+body[data-world="street"][data-gfx="low"] .panel { background: linear-gradient(180deg, #ffffff, #e9f8fc) !important; }
 body[data-world="street"] .brand { border-radius: 22px; padding: 0.45rem 1.1rem 0.5rem; }
 body[data-world="street"] .brand-name { font-weight: 900; letter-spacing: 0.04em; color: #0b6d80; text-shadow: 0 1px 0 #fff; }
 body[data-world="street"] .brand-clock { color: #3f8b98; font-weight: 700; letter-spacing: 0.04em; }
@@ -422,6 +465,11 @@ body[data-world="street"] .panel p { color: #24525c; }
 body[data-world="street"] .panel strong,
 body[data-world="street"] .panel a,
 body[data-world="street"] .panel-title { color: #0b6d80; text-shadow: none; letter-spacing: 0.03em; }
+body[data-world="street"] .layer + .layer { border-top-color: rgba(15, 74, 87, 0.12); }
+body[data-world="street"] .layer input { border-color: rgba(15, 74, 87, 0.25); background: rgba(15, 74, 87, 0.16); }
+body[data-world="street"] .layer input::before { background: #fff; box-shadow: 0 1px 3px rgba(15, 74, 87, 0.4); }
+body[data-world="street"] .layer input:checked { background: linear-gradient(180deg, #7fe08a, #35b95a); border-color: #35b95a; }
+body[data-world="street"] .layer input:focus-visible { outline-color: #0b8aa3; }
 body[data-world="street"] .panel-kicker { color: #5a9aa5 !important; }
 body[data-world="street"] .status { border-radius: 999px; padding: 0.35rem 0.85rem; letter-spacing: 0.04em; }
 body[data-world="street"] .note-link { color: #3f8b98; }

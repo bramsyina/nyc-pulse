@@ -242,10 +242,10 @@ export class Bikes {
   }
 
   // Which layers show: only at street level, only the chosen look.
-  configure({ world, style, graphics }) {
+  configure({ world, style, graphics, visible = true }) {
     if (style) this.settings.style = style;
     if (graphics) this.settings.graphics = graphics;
-    const street = world === "street";
+    const street = world === "street" && visible; // switched off: nothing drawn, nothing fetched
     const wanted = new Set(street ? ["st-bike-areas", "st-bike-areas-line", ...STYLE_LAYERS[this.settings.style]] : []);
     if (this.settings.graphics === "low") wanted.delete("st-bikes-halo");
     for (const id of ALL_LAYERS) this.map.setLayoutProperty(id, "visibility", wanted.has(id) ? "visible" : "none");

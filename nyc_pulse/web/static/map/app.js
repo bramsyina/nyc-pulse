@@ -20,6 +20,7 @@ import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from ".
 import { City } from "./city.js";
 import { agoText, oldText } from "./fields.js";
 import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
+import { LAYERS_KEY, readLayers, writeLayers } from "./layers.js";
 import { Track, TrainsLayer } from "./trains.js";
 import { Water } from "./water.js";
 import { Weather } from "./weather.js";
@@ -65,6 +66,14 @@ function stored(key, allowed, fallback) {
   }
 }
 
+function storedText(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function store(key, value) {
   try {
     localStorage.setItem(key, value);
@@ -75,6 +84,7 @@ function store(key, value) {
 
 let graphics = stored("nycpulse.graphics", ["low", "high"], defaultGraphics());
 let world = stored("nycpulse.world", ["underground", "street"], "underground");
+const shown = readLayers(storedText(LAYERS_KEY)); // the layers menu: {trains: true, bikes: true, ...}
 
 // --- the look of each world ------------------------------------------------------
 
@@ -255,9 +265,9 @@ function applyWorld() {
   const underground = world === "underground";
   const high = graphics === "high";
   // Building variants and graphics levels.
-  setVisible("ug-buildings-dotted", underground && (look.buildings === "dotted" || (look.buildings === "ghost" && !high)));
-  setVisible("ug-buildings-ghost", underground && look.buildings === "ghost" && high);
-  setVisible("st-buildings", !underground && !city?.ready); // OpenFreeMap's, until ours are there
+  setVisible("ug-buildings-dotted", underground && shown.buildings && (look.buildings === "dotted" || (look.buildings === "ghost" && !high)));
+  setVisible("ug-buildings-ghost", underground && shown.buildings && look.buildings === "ghost" && high);
+  setVisible("st-buildings", !underground && shown.buildings && !city?.ready); // OpenFreeMap's, until ours are there
   setVisible("ug-line-glow", underground && high);
 
   for (const [layer, paint] of Object.entries(PALETTES[look.palette])) {
@@ -265,11 +275,11 @@ function applyWorld() {
   }
   map.setSky(underground ? SKY.underground : SKY[look.palette]);
   map.setLight(LIGHT[world]);
-  city?.configure({ world, look: look.city, graphics });
+  city?.configure({ world, look: look.city, graphics, buildings: shown.buildings, trees: shown.trees });
   water?.configure({ world, look: look.water, graphics, still: reducedMotion.matches });
-  trains?.configure({ world, style: look.trains, trails: high });
-  bikes?.configure({ world, style: look.bikes, graphics });
-  weather?.configure({ world, style: look.weather, graphics });
+  trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains });
+  bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes });
+  weather?.configure({ world, style: look.weather, graphics, visible: shown.weather });
   showHubs();
   renderDataNote();
 
@@ -520,11 +530,11 @@ function renderDataNote() {
   let stale = false;
   if (world === "street") {
     const b = dataNotes.bikes;
-    if (b?.stale) {
+    if (shown.bikes && b?.stale) {
       parts.push(`BIKE DATA ${oldText(b.age).toUpperCase()} · NOT LIVE`);
       stale = true;
     }
-    const r = dataNotes.radar;
+    const r = shown.weather ? dataNotes.radar : null;
     if (r?.stale) {
       parts.push(`RADAR ${r.old.toUpperCase()} · NOT LIVE`);
       stale = true;
@@ -744,7 +754,7 @@ function frame(time) {
   if (graphics === "high" || time - lastPaint > 30) {
     lastPaint = time;
     water?.tick(time);
-    if (trains || weather?.animating || water?.animating) map.triggerRepaint();
+    if ((trains && shown.trains) || weather?.animating || water?.animating) map.triggerRepaint();
     if (flagged.length && !reducedMotion.matches) {
       // Problem lines breathe slowly instead of blinking.
       const pulse = 0.5 + 0.5 * Math.sin((time / 2200) * Math.PI * 2);
@@ -786,6 +796,16 @@ for (const button of document.querySelectorAll("#settings-panel [data-gfx]")) {
     graphics = button.dataset.gfx;
     store("nycpulse.graphics", graphics);
     applyGraphics();
+  });
+}
+for (const box of document.querySelectorAll("#settings-panel [data-layer]")) {
+  box.checked = shown[box.dataset.layer];
+  box.addEventListener("change", () => {
+    shown[box.dataset.layer] = box.checked;
+    store(LAYERS_KEY, writeLayers(shown));
+    applyWorld();
+    hudMeasured = 0; // the weather chip may have come or gone
+    tuckHubs();
   });
 }
 document.addEventListener("keydown", (event) => {
