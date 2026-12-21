@@ -9,7 +9,10 @@
 // layers crossfade between zoom 14 and 14.5.
 //
 // Buildings carry h (height in meters) and s (style, see STYLES below and
-// nyc_pulse/city/classify.py). Trees carry s (size 0-3).
+// nyc_pulse/city/classify.py). Trees carry s (size 0-3); at zoom 15 also k (kind),
+// g (green) and f (a park filler tree), for the 3D trees (forest.js).
+
+import { ForestLayer, TREES_FROM_ZOOM } from "./forest.js";
 
 export const CITY_CREDIT =
   "Buildings and trees: NYC Open Data (OTI, City Planning, NYC Parks) · NJ buildings © OpenStreetMap contributors";
@@ -39,7 +42,6 @@ const PALETTES = {
 export const BUILDING_LOOKS = Object.keys(PALETTES);
 
 const TREE_GREENS = ["#4cc25a", "#2fa94e", "#7fd65f"];
-export const TREES_FROM_ZOOM = 15.0; // where the 3D trees (trees.js) take over from the canopy
 const MASS_UNTIL = 14.5;
 
 function colorExpression(look) {
@@ -61,7 +63,8 @@ const pixels = (meters, zoom) => meters * PIXELS_PER_METER_Z0 * 2 ** zoom;
 const TREE_SIZE = ["match", ["get", "s"], 0, 0.75, 1, 0.9, 2, 1.1, 1.3];
 
 export class City {
-  constructor(map, { getJSON, buildingsBefore, canopyBefore }) {
+  constructor(map, { getJSON, buildingsBefore, canopyBefore, treesBefore }) {
+    this.treesBefore = treesBefore;
     this.map = map;
     this.getJSON = getJSON;
     this.buildingsBefore = buildingsBefore;
@@ -115,8 +118,11 @@ export class City {
       },
     }, this.canopyBefore); // under the subway lines, so they stay easy to follow
     canopy("st-city-canopy", "city", 12, 14.5, ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.7, 14, 0.7, 14.5, 0]);
+    // Up close the soft canopy hands over to the 3D trees as they grow (forest.js).
     canopy("st-city-canopy-near", "city-detail", 14, 16, ["interpolate", ["linear"], ["zoom"], 14, 0, 14.5, 0.75,
-      TREES_FROM_ZOOM, 0.75, TREES_FROM_ZOOM + 0.6, 0]);
+      TREES_FROM_ZOOM, 0.75, TREES_FROM_ZOOM + 0.5, 0]);
+    this.forest = new ForestLayer();
+    map.addLayer(this.forest, this.treesBefore); // after the buildings, so they can hide trees behind them
     this.ready = true;
     this.apply();
     return true;
@@ -136,6 +142,7 @@ export class City {
     set("st-city-buildings", street && buildings);
     set("st-city-canopy", street && trees);
     set("st-city-canopy-near", street && trees);
+    this.forest.configure({ visible: street && trees, graphics });
     const color = colorExpression(PALETTES[look] ? look : "era");
     this.map.setPaintProperty("st-city-mass", "fill-extrusion-color", color);
     this.map.setPaintProperty("st-city-buildings", "fill-extrusion-color", color);

@@ -17,9 +17,11 @@ import {
   NavigationControl,
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
+import { City } from "./city.js";
 import { agoText, oldText } from "./fields.js";
 import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { Track, TrainsLayer } from "./trains.js";
+import { Water } from "./water.js";
 import { Weather } from "./weather.js";
 
 // --- settings -----------------------------------------------------------------
@@ -32,11 +34,13 @@ const coarsePointer = matchMedia("(pointer: coarse)").matches;
 const LOOK_CHOICES = {
   buildings: ["dotted", "ghost", "bare"],
   palette: ["pastel", "vivid"],
+  city: ["era", "soft", "white"], // our own buildings: by era and type / soft pastel / mostly white
+  water: ["aqua", "glass", "lagoon"], // glossy aqua / deep blue glass / bright lagoon
   trains: ["capsule", "spark"],
   bikes: ["bubbles", "pins", "glow"],
-  weather: ["glossy", "clouds", "radar"],
+  weather: ["puffy", "sticker", "painterly"], // the clouds (clouds.js)
 };
-const look = { buildings: "dotted", palette: "vivid", trains: "capsule", bikes: "bubbles", weather: "glossy" };
+const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", weather: "puffy" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -136,9 +140,10 @@ const PALETTES = {
 
 const WORLD_PREFIX = { underground: "ug-", street: "st-" };
 
-// The map tiles carry building heights from zoom 14 (zoom 13 tiles have flat
-// footprints only), so street level stays at 14 or closer.
-const STREET_MIN_ZOOM = 14.05;
+// OpenFreeMap's tiles carry building heights from zoom 14 (zoom 13 tiles have
+// flat footprints only), so without our own city tiles street level stays at
+// 14 or closer. With them (city.js) the whole city stands in 3D at any zoom.
+let streetMinZoom = 14.05;
 
 function homeView(forWorld) {
   const portrait = innerHeight > innerWidth;
@@ -227,7 +232,9 @@ if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true 
 
 let trains = null; // the TrainsLayer, once the track has loaded
 let bikes = null; // Citi Bike stations (street level)
-let weather = null; // rain fields and the weather chip
+let weather = null; // clouds and the weather chip
+let city = null; // our own buildings and trees (street level)
+let water = null; // the glossy water's shallows and shimmer
 const dataNotes = { bikes: null, radar: null }; // how old the bike and radar data are
 let statuses = {}; // line id -> its entry from /api/lines
 let flagged = []; // line ids with a problem right now
@@ -250,7 +257,7 @@ function applyWorld() {
   // Building variants and graphics levels.
   setVisible("ug-buildings-dotted", underground && (look.buildings === "dotted" || (look.buildings === "ghost" && !high)));
   setVisible("ug-buildings-ghost", underground && look.buildings === "ghost" && high);
-  setVisible("st-buildings", !underground);
+  setVisible("st-buildings", !underground && !city?.ready); // OpenFreeMap's, until ours are there
   setVisible("ug-line-glow", underground && high);
 
   for (const [layer, paint] of Object.entries(PALETTES[look.palette])) {
@@ -258,6 +265,8 @@ function applyWorld() {
   }
   map.setSky(underground ? SKY.underground : SKY[look.palette]);
   map.setLight(LIGHT[world]);
+  city?.configure({ world, look: look.city, graphics });
+  water?.configure({ world, look: look.water, graphics, still: reducedMotion.matches });
   trains?.configure({ world, style: look.trains, trails: high });
   bikes?.configure({ world, style: look.bikes, graphics });
   weather?.configure({ world, style: look.weather, graphics });
@@ -328,11 +337,11 @@ async function switchWorld() {
     await animate(veil, [{ opacity: 0 }, { opacity: 1 }], 260);
     world = next;
     applyWorld();
-    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), STREET_MIN_ZOOM) });
+    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), streetMinZoom) });
     await animate(veil, [{ opacity: 1 }, { opacity: 0 }], 420);
   } else {
     const start = { zoom: map.getZoom(), pitch: map.getPitch() };
-    const settleZoom = down ? start.zoom : Math.max(start.zoom, STREET_MIN_ZOOM);
+    const settleZoom = down ? start.zoom : Math.max(start.zoom, streetMinZoom);
     // 1. The camera dips (down) or lifts (up) while the curtain closes.
     map.easeTo({
       zoom: start.zoom + (down ? 0.6 : -0.45),
@@ -734,7 +743,8 @@ function frame(time) {
   // Low graphics: about 30 frames a second is plenty.
   if (graphics === "high" || time - lastPaint > 30) {
     lastPaint = time;
-    if (trains) map.triggerRepaint();
+    water?.tick(time);
+    if (trains || weather?.animating || water?.animating) map.triggerRepaint();
     if (flagged.length && !reducedMotion.matches) {
       // Problem lines breathe slowly instead of blinking.
       const pulse = 0.5 + 0.5 * Math.sin((time / 2200) * Math.PI * 2);
@@ -830,24 +840,32 @@ map.once("load", async () => {
   });
   weather = new Weather(map, {
     getJSON,
-    groundBefore: "st-line", // rain tints the ground, under the subway lines and buildings
-    deckBefore: "st-stations", // the glassy layer floats above the buildings
+    before: "st-stations", // clouds float over the buildings, under the stations you tap
     chip: skyChip,
+    demo: showTastePanel ? params.get("sky") : null, // dev only: ?dev&sky=rain|snow|cloudy|clear
     onUpdate: (info) => {
       dataNotes.radar = info.missing ? null : info;
       renderDataNote();
     },
   });
   map.on("moveend", () => {
+    weather.draw(); // the clouds follow the forecast for where the map is looking
     weather.updateChip();
     hudMeasured = 0; // the chip's text may have changed its size
     tuckHubs();
   });
   map.on("move", tuckHubs);
   addEventListener("resize", () => { hudMeasured = 0; tuckHubs(); });
+  water = new Water(map, { before: "st-shore" });
   applyGraphics();
   refreshStatus();
   weather.refresh();
+  city = new City(map, { getJSON, buildingsBefore: "st-buildings", canopyBefore: "st-line", treesBefore: "st-stations" });
+  city.load().then((loaded) => {
+    if (!loaded) return;
+    streetMinZoom = map.getMinZoom();
+    applyWorld();
+  });
   try {
     const [lines, stations] = await Promise.all([getJSON("/api/map/lines"), getJSON("/api/map/stations")]);
     map.getSource("subway").setData(lines);

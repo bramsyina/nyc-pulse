@@ -202,6 +202,7 @@ def test_the_hourly_forecast_keeps_the_hours_from_now_on():
     first = hours[0]
     assert first["start"] == round(datetime(2026, 12, 21, 17, tzinfo=timezone.utc).timestamp())
     assert (first["temp_f"], first["condition"], first["wind_mph"]) == (50, "clear", 10)
+    assert 0 <= first["wind_from"] < 360  # degrees, from NWS's compass words
     assert first["rain_chance"] == 0 and first["day"] is True
     later = parse_hourly_forecast(nws("hourly-manhattan"), FORECAST_NOW + timedelta(hours=3))
     assert later[0]["start"] == first["start"] + 3 * 3600

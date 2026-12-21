@@ -150,6 +150,15 @@ def _mph(wind_speed: str | None) -> int | None:
     return max(numbers) if numbers else None
 
 
+COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+
+
+def _degrees(direction: str | None) -> int | None:
+    """"NW" -> 315: where the wind comes from, in degrees (the map's clouds drift the other way)."""
+    direction = (direction or "").strip().upper()
+    return COMPASS.index(direction) * 45 // 2 if direction in COMPASS else None
+
+
 def parse_hourly_forecast(data: dict, now: datetime) -> list[dict]:
     """The hours from now on, in our own small format (times in UTC seconds)."""
     hours = []
@@ -174,6 +183,7 @@ def parse_hourly_forecast(data: dict, now: datetime) -> list[dict]:
             "text": text,
             "day": bool(period.get("isDaytime")),
             "wind_mph": _mph(period.get("windSpeed")),
+            "wind_from": _degrees(period.get("windDirection")),
         })
         if len(hours) == FORECAST_HOURS_KEPT:
             break

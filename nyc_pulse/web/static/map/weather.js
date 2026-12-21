@@ -1,54 +1,24 @@
-// Weather on the map: rain and snow fields at street level, and a weather chip
-// in both worlds (underground it's a small "above ground" sign).
+// Weather on the map: little clouds at street level (clouds.js, sky.js), and a
+// weather chip in both worlds (underground it's a small "above ground" sign).
 //
 // /api/weather/now every 2 minutes: the radar's wet cells (NOAA MRMS, about
 // 1 km) and each area's next hours (National Weather Service).
 //
-// Three looks (?look=glossy|clouds|radar):
-//   glossy  smooth fields tinting the streets, plus a floating glassy layer
-//           whose height and depth grow with the intensity (default)
-//   clouds  soft cloud blobs over the rain
-//   radar   the radar's own squares, as a plain tint
-// GFX Low keeps it simple: only the flat fields.
+// Fair-weather clouds come from the forecast for the area in the middle of
+// the map; rain and snow clouds sit over the radar's wet cells, darker and
+// with more streaks the harder it falls. Looks: ?look=puffy|sticker|painterly.
 
-import { agoText, intensityWord, nearestArea, oldText, rainCells, rainFields, rainHere } from "./fields.js";
+import { CloudsLayer } from "./clouds.js";
+import { demoWeather } from "./sky.js";
+import { agoText, intensityWord, nearestArea, oldText, rainHere } from "./fields.js";
 import { conditionWord, weatherIcon } from "./icons.js";
 
 export const WEATHER_CREDIT = "Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.";
-const EMPTY = { type: "FeatureCollection", features: [] };
-
-// Light to violent. Rain: aqua to deep blue to violet. Snow: periwinkle to lilac.
-const RAIN_COLORS = ["#7fdcff", "#2aa8ff", "#2f5fe8", "#9a3dff"];
-const SNOW_COLORS = ["#c9d2ff", "#a9b4ff", "#8c8cff", "#b06bff"];
-const LEVEL_COLOR = [
-  "case", ["==", ["get", "kind"], "snow"],
-  ["match", ["get", "level"], 1, SNOW_COLORS[0], 2, SNOW_COLORS[1], 3, SNOW_COLORS[2], SNOW_COLORS[3]],
-  ["match", ["get", "level"], 1, RAIN_COLORS[0], 2, RAIN_COLORS[1], 3, RAIN_COLORS[2], RAIN_COLORS[3]],
-];
-export const LEGEND = [
-  ["light", RAIN_COLORS[0]], ["moderate", RAIN_COLORS[1]], ["heavy", RAIN_COLORS[2]], ["violent", RAIN_COLORS[3]],
-];
-
-const STYLE_LAYERS = {
-  glossy: ["st-rain-ground", "st-rain-deck"],
-  clouds: ["st-rain-clouds"],
-  radar: ["st-rain-squares"],
-};
-const LOW_LAYERS = { glossy: ["st-rain-ground"], clouds: ["st-rain-ground"], radar: ["st-rain-squares"] };
-const ALL_LAYERS = ["st-rain-ground", "st-rain-deck", "st-rain-clouds", "st-rain-squares"];
+// The panel's key: how a rain cloud looks from light to violent (darker, more rain).
+export const LEGEND = [["light"], ["moderate"], ["heavy"], ["violent"]];
 
 const nyHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric" });
 export const hourLabel = (seconds) => nyHour.format(new Date(seconds * 1000)).replace(" ", "\u202f");
-
-function opacities(stale) {
-  const f = stale ? 0.4 : 1;
-  return {
-    "st-rain-ground": ["fill-opacity", 0.24 * f],
-    "st-rain-deck": ["fill-extrusion-opacity", 0.3 * f],
-    "st-rain-clouds": ["heatmap-opacity", 0.75 * f],
-    "st-rain-squares": ["fill-opacity", 0.36 * f],
-  };
-}
 
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -62,61 +32,24 @@ function el(tag, attributes = {}, ...children) {
 }
 
 export class Weather {
-  constructor(map, { getJSON, groundBefore, deckBefore, chip, onUpdate }) {
+  constructor(map, { getJSON, before, chip, onUpdate, demo = null }) {
+    this.demo = demo; // dev only: pretend weather (?dev&sky=rain)
     this.map = map;
     this.getJSON = getJSON;
     this.chip = chip;
     this.onUpdate = onUpdate;
     this.data = null;
     this.timer = null;
-    this.stale = false;
-    this.settings = { world: "underground", style: "glossy", graphics: "high" };
-
-    for (const id of ["rain-fields", "rain-squares", "rain-points"]) {
-      map.addSource(id, { type: "geojson", data: EMPTY, attribution: WEATHER_CREDIT });
-    }
-    const hidden = { visibility: "none" };
-    map.addLayer({
-      id: "st-rain-ground", type: "fill", source: "rain-fields", layout: hidden,
-      // Pieces of one level meet edge to edge; without antialiasing their shared
-      // edges don't show as faint lines.
-      paint: { "fill-color": LEVEL_COLOR, "fill-opacity": 0.24, "fill-antialias": false },
-    }, groundBefore);
-    map.addLayer({
-      id: "st-rain-squares", type: "fill", source: "rain-squares", layout: hidden,
-      paint: { "fill-color": LEVEL_COLOR, "fill-opacity": 0.36, "fill-antialias": false },
-    }, groundBefore);
-    map.addLayer({
-      id: "st-rain-deck", type: "fill-extrusion", source: "rain-fields", layout: hidden,
-      paint: {
-        "fill-extrusion-color": LEVEL_COLOR,
-        "fill-extrusion-base": 260,
-        "fill-extrusion-height": ["+", 270, ["*", 55, ["get", "level"]]],
-        "fill-extrusion-opacity": 0.3,
-        "fill-extrusion-vertical-gradient": true,
-      },
-    }, deckBefore);
-    map.addLayer({
-      id: "st-rain-clouds", type: "heatmap", source: "rain-points", layout: hidden,
-      paint: {
-        "heatmap-weight": ["min", 1, ["+", 0.35, ["/", ["get", "rate"], 12]]],
-        // About one radar cell (1.1 km) across, at every zoom.
-        "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 11, 16, 14, 128, 17.5, 1450],
-        "heatmap-intensity": 0.8,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"],
-          0, "rgba(255, 255, 255, 0)", 0.2, "rgba(255, 255, 255, 0.55)", 0.5, "rgba(214, 226, 240, 0.85)",
-          0.8, "rgba(150, 168, 200, 0.95)", 1, "rgba(98, 110, 160, 1)"],
-        "heatmap-opacity": 0.75,
-      },
-    }, deckBefore);
+    this.settings = { world: "underground", style: "puffy", graphics: "high", visible: true };
+    this.clouds = new CloudsLayer();
+    map.addLayer(this.clouds, before); // under the station dots and labels you tap
   }
 
-  configure({ world, style, graphics }) {
-    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, style, graphics }).filter(([, v]) => v)));
-    const { style: look } = this.settings;
-    const wanted = new Set(this.settings.world === "street"
-      ? (this.settings.graphics === "low" ? LOW_LAYERS : STYLE_LAYERS)[look] : []);
-    for (const id of ALL_LAYERS) this.map.setLayoutProperty(id, "visibility", wanted.has(id) ? "visible" : "none");
+  configure({ world, style, graphics, visible }) {
+    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, style, graphics, visible })
+      .filter(([, v]) => v !== undefined && v !== null)));
+    const { world: w, style: look, graphics: gfx, visible: on } = this.settings;
+    this.clouds.configure({ visible: w === "street" && on, look, graphics: gfx });
     this.draw();
     this.updateChip();
   }
@@ -142,24 +75,18 @@ export class Weather {
     return this.data?.radar ?? null;
   }
 
-  // Put the radar on the map in the shapes the current look needs.
-  draw() {
-    const radar = this.radar;
-    const cells = radar?.cells ?? [];
-    const street = this.settings.world === "street";
-    const needs = new Set(street ? (this.settings.graphics === "low" ? LOW_LAYERS : STYLE_LAYERS)[this.settings.style] : []);
-    const fields = needs.has("st-rain-ground") || needs.has("st-rain-deck");
-    const { squares, points } = needs.has("st-rain-squares") || needs.has("st-rain-clouds")
-      ? rainCells(cells, radar?.step ?? 0.01) : { squares: EMPTY, points: EMPTY };
-    this.map.getSource("rain-fields").setData(fields ? rainFields(cells, radar?.step ?? 0.01) : EMPTY);
-    this.map.getSource("rain-squares").setData(needs.has("st-rain-squares") ? squares : EMPTY);
-    this.map.getSource("rain-points").setData(needs.has("st-rain-clouds") ? points : EMPTY);
+  /** Does the map need to keep repainting (drifting clouds, falling rain)? */
+  get animating() {
+    return this.clouds.busy;
+  }
 
-    const stale = !radar || radar.stale;
-    if (stale !== this.stale) {
-      this.stale = stale;
-      for (const [id, [property, value]] of Object.entries(opacities(stale))) this.map.setPaintProperty(id, property, value);
-    }
+  // Hand the clouds the weather for where the map is looking.
+  draw() {
+    let radar = this.radar;
+    let hour = this.here()?.now ?? null;
+    if (this.demo) ({ radar, hour } = demoWeather(this.demo));
+    this.clouds.setWeather(hour, radar);
+    const cells = radar?.cells ?? [];
     this.onUpdate?.({
       wet: cells.length > 0,
       age: radar?.age_seconds ?? null,

@@ -20,18 +20,18 @@ const EARTH = 40075016.686; // meters around the equator = 1 mercator unit
 
 // --- coordinates --------------------------------------------------------------
 
-function mercatorX(lon) {
+export function mercatorX(lon) {
   return (180 + lon) / 360;
 }
 
-function mercatorY(lat) {
+export function mercatorY(lat) {
   const sin = Math.sin((lat * Math.PI) / 180);
   return 0.5 - (0.25 * Math.log((1 + sin) / (1 - sin))) / Math.PI;
 }
 
 // Positions go to the GPU relative to a point in the middle of the city: the
 // GPU only has 32-bit floats, too coarse for whole-world coordinates up close.
-const ORIGIN = [mercatorX(-73.95), mercatorY(40.73)];
+export const ORIGIN = [mercatorX(-73.95), mercatorY(40.73)];
 const METERS_PER_UNIT = EARTH * Math.cos((40.73 * Math.PI) / 180);
 
 function hexToRgb(hex) {
@@ -166,7 +166,7 @@ void main() {
 
 const FLOATS_PER_POINT = 10; // pos 2, dir 2, color 4, size 1, shape 1
 
-function compile(gl, type, source) {
+export function compile(gl, type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
