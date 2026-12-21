@@ -13,6 +13,10 @@ import { compile, mercatorX, mercatorY, ORIGIN } from "./trains.js";
 
 export const TREES_FROM_ZOOM = 14.8; // they grow out of the soft canopy between here and +0.5
 const MAX_TREES = { high: 60_000, low: 30_000 };
+// The list is read in rounds, near to far, so that the limit above only ever costs the
+// farthest trees. Round 0: every tree from the zoom-15 tiles around the camera. Then the
+// trees from the smaller zooms, up to these distances (meters) from the middle of the view.
+const FAR_ROUNDS_M = [3_000, 6_000, 12_000];
 const CROWN_M = [5, 7, 10, 13]; // crown width (meters) per size class
 const FLOATS = 6; // pos 2, size, kind, green, seed
 
@@ -143,7 +147,7 @@ export class ForestLayer {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => map.triggerRepaint(), 250);
     };
-    this.onSourceData = (event) => { if (event.sourceId === "city-detail" && event.tile) later(); };
+    this.onSourceData = (event) => { if (event.sourceId === "city" && event.tile) later(); };
     map.on("sourcedata", this.onSourceData);
     map.on("moveend", later);
     this.onMoveEnd = later;
@@ -159,7 +163,7 @@ export class ForestLayer {
 
   /**
    * Read the trees from the loaded tiles. Near the camera those are zoom-15 tiles with
-   * every tree and its kind; far away in a tilted view they're zoom-14 tiles with fewer
+   * every tree and its kind; far away in a tilted view they're smaller zooms with fewer
    * trees and no kind, so there each gets a shape and green from its place. (Low
    * graphics leaves the far ones to the soft canopy, city.js.)
    *
@@ -171,9 +175,9 @@ export class ForestLayer {
     this.dirty = false;
     this.lastRead = performance.now();
     const low = this.options.graphics === "low";
-    const features = this.map.querySourceFeatures("city-detail", { sourceLayer: "trees" });
+    const features = this.map.querySourceFeatures("city", { sourceLayer: "trees" });
     const max = MAX_TREES[low ? "low" : "high"];
-    this.reading = { features, at: 0, low, far: false, max, seen: new Set(), count: 0,
+    this.reading = { features, at: 0, low, round: 0, center: this.map.getCenter(), max, seen: new Set(), count: 0,
       data: new Float32Array(Math.min(features.length, max) * FLOATS) };
   }
 
@@ -184,10 +188,8 @@ export class ForestLayer {
     let done = 0;
     while (job.count < job.max) {
       if (job.at === job.features.length) {
-        // Near trees first, then the list again for the far ones: if there are more
-        // than we draw, those are the ones to miss.
-        if (job.far || job.low) break;
-        job.far = true;
+        if (job.low || job.round === FAR_ROUNDS_M.length) break;
+        job.round += 1;
         job.at = 0;
       }
       if (!job.features.length) break; // no trees here at all
@@ -195,8 +197,12 @@ export class ForestLayer {
       const feature = job.features[job.at++];
       const p = feature.properties;
       const far = p.k === undefined;
-      if (far !== job.far) continue;
+      if (far !== job.round > 0) continue;
       const [lon, lat] = feature.geometry.coordinates;
+      if (far) {
+        const meters = Math.hypot((lon - job.center.lng) * 84_300, (lat - job.center.lat) * 111_000);
+        if (meters > FAR_ROUNDS_M[job.round - 1] || meters <= (FAR_ROUNDS_M[job.round - 2] ?? -1)) continue;
+      }
       const key = Math.round((lon + 75) * 1e6) * 2 ** 26 + Math.round((lat - 40) * 1e6);
       if (job.seen.has(key)) continue; // a tree can come back from more than one tile copy
       job.seen.add(key);

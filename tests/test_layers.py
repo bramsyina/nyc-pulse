@@ -83,7 +83,7 @@ def test_buildings_and_trees_switch_separately(js):
     assert all(both["visible"].values()) and both["forest"]["visible"]
 
     no_buildings = city(js, {"world": "street", "buildings": False, "trees": True})
-    assert not no_buildings["visible"]["st-city-mass"] and not no_buildings["visible"]["st-city-buildings"]
+    assert not no_buildings["visible"]["st-city-buildings"]
     assert no_buildings["visible"]["st-city-canopy"] and no_buildings["forest"]["visible"]
 
     no_trees = city(js, {"world": "street", "buildings": True, "trees": False})
@@ -97,8 +97,8 @@ def test_the_city_never_shows_underground(js):
 
 def test_park_woods_are_never_bald(js):
     # Low graphics can run out of trees in park woods, so their soft canopy must stay.
-    low = city(js, {"world": "street", "graphics": "low"})["paint"]["st-city-canopy-near circle-opacity"]
-    high = city(js, {"world": "street", "graphics": "high"})["paint"]["st-city-canopy-near circle-opacity"]
+    low = city(js, {"world": "street", "graphics": "low"})["paint"]["st-city-canopy circle-opacity"]
+    high = city(js, {"world": "street", "graphics": "high"})["paint"]["st-city-canopy circle-opacity"]
     assert '["has","f"]' in low and '["has","f"]' not in high
 
 
@@ -126,7 +126,7 @@ def forest():
           const tree = (i, p) => ({ properties: p, geometry: { coordinates: [-74 + i * 1e-4, 40.7] } });
           function readAll(trees, graphics) {
             const layer = new ForestLayer();
-            layer.map = { querySourceFeatures: () => trees };
+            layer.map = { querySourceFeatures: () => trees, getCenter: () => ({ lng: -74, lat: 40.7 }) };
             layer.options.graphics = graphics;
             layer.startReading();
             let frames = 0;
@@ -160,17 +160,32 @@ def test_far_trees_without_a_kind_still_get_a_shape(forest):
     assert low["kinds"] == [3, 2]  # Low: no far trees
 
 
+def test_only_the_farthest_trees_are_missed_when_there_are_too_many(forest):
+    # The far tiles can come first in the list. They once used up the limit, and the near
+    # half of Central Park went bald.
+    result = forest("""
+      const row = (n, lon) => Array.from({length: n}, (_, i) => ({ properties: { s: 1 },
+        geometry: { coordinates: [lon + i * 1e-6, 40.7] } }));
+      const layer = new ForestLayer();
+      const trees = [...row(50000, -73.9), ...row(20000, -73.98)]; // 8 km away, then 2 km away
+      layer.map = { querySourceFeatures: () => trees, getCenter: () => ({ lng: -74, lat: 40.7 }) };
+      layer.startReading();
+      while (layer.reading) layer.readSome();
+      let near = 0;
+      for (let n = 0; n < layer.count; n++) near += layer.data[n * FLOATS] < -73.95;
+      return { count: layer.count, near };""")
+    assert result == {"count": 60000, "near": 20000}
+
+
 def test_no_trees_at_all(forest):
     assert forest("return readAll([], 'high')")["count"] == 0
 
 
-def test_the_city_is_never_see_through_while_zooming():
-    """The simple blocks may only fade out once the real buildings are solid."""
-    import re
-    from pathlib import Path
-
-    import nyc_pulse.web
-
-    source = (Path(nyc_pulse.web.__file__).parent / "static/map/city.js").read_text(encoding="utf-8")
-    full, until = (float(re.search(rf"const {name} = ([\d.]+);", source)[1]) for name in ("DETAIL_FULL", "MASS_UNTIL"))
-    assert 14 < full < until
+def test_the_city_reaches_the_horizon():
+    """A tilted view takes its far tiles from smaller zooms. A building layer or source
+    that starts at zoom 14 would skip those, and the city would stop halfway."""
+    source = (MAP / "city.js").read_text(encoding="utf-8")
+    assert re.findall(r'addSource\("([\w-]+)", \{ \.\.\.common, minzoom: ([\w.]+), maxzoom: ([\w.]+)', source) == [
+        ("city", "info.minzoom", "info.maxzoom")]
+    buildings = source[source.index('id: "st-city-buildings"'):source.index("}, this.buildingsBefore)")]
+    assert "minzoom" not in buildings

@@ -422,6 +422,9 @@ body[data-world="street"] .layers-note { display: none; }
 .maplibregl-ctrl-group { background: rgba(5, 6, 8, 0.85) !important; border: 1px solid #3a2d18; box-shadow: none !important; }
 .maplibregl-ctrl-group button + button { border-top-color: #2a2010 !important; }
 .maplibregl-ctrl-attrib { font-family: var(--aero-font); font-size: 11px; }
+/* Long credits wrap, so they never slide under the "trains live" pill on the left. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: min(46rem, calc(100vw - 22rem)); }
+@media (max-width: 640px) { .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: none; } }
 body[data-world="underground"] .maplibregl-ctrl-attrib { background: rgba(5, 6, 8, 0.8) !important; color: #9c8a6a; }
 body[data-world="underground"] .maplibregl-ctrl-attrib a { color: #c9a868; }
 
