@@ -129,6 +129,22 @@ minute):
 - To check: `curl.exe -sI https://nycpulse.dev/api/bikes/status` twice; the
   second answer shows `cf-cache-status: HIT`. The same for `/api/weather/now`.
 
+**Week 4.5: let Cloudflare keep the city tiles.** The buildings and trees are
+files under `/tiles/<version>/`. A version never changes once it's built (a new
+build gets a new version), so Cloudflare and browsers may keep them for a year:
+
+- Caching → Cache Rules → Create rule, name "city tiles"
+- When: URI Path starts with `/tiles/`
+- Then: **Eligible for cache**; Edge TTL: **Use cache-control header if
+  present** (bypass cache if not); Browser TTL: **Respect origin**
+- To check: open the map at street level, then ask for one tile twice. The
+  second answer shows `cf-cache-status: HIT`:
+
+  ```powershell
+  $v = (Invoke-RestMethod https://nycpulse.dev/api/map/city).version
+  curl.exe -sI "https://nycpulse.dev/tiles/$v/15/9649/12315.pbf"
+  ```
+
 **Let our own `Cache-Control` reach browsers.** By default Cloudflare's
 *Browser Cache TTL* rewrites the `Cache-Control: no-cache` our server sends
 for `.js`, `.css` and image files into `max-age=14400`, so a browser could
@@ -278,7 +294,60 @@ peak of about 130 MB while it decodes a radar file and under 2 MB more for the
 Citi Bike feeds, so there's plenty of room. Check after a deploy with
 `docker stats --no-stream`.
 
-## 6. Backups
+## 6. The city tiles (buildings and trees)
+
+The map's own buildings and trees are files in `/srv/nyc-pulse/city-tiles/`,
+served by Caddy. A job in our own Docker image builds them:
+
+```bash
+cd /srv/nyc-pulse && scripts/build-tiles.sh
+```
+
+Run it once by hand after the first deploy that has it; until then the map
+shows OpenFreeMap's plain buildings. After that `scripts/deploy.sh` has put it
+in the deploy user's `crontab`: on the 2nd of every month at 06:15 UTC (night
+in New York). The log is `logs/build-tiles.log`.
+
+It's made so it can't hurt the live site:
+
+- **Low priority.** `nice 19` and a small CPU share: it only gets what the
+  website, fetcher and database leave over, and never more than one core.
+- **Its own memory limit** of 1.4 GB (`mem_limit` in
+  `docker-compose.prod.yml`). If it ever needs more, only the job is stopped.
+- **Disk check first.** With less than 3 GB free it stops before downloading.
+- **A new folder every time.** It builds into `<version>.partial`, checks the
+  result (tile count, every zoom level, Midtown's towers are there) and only
+  then switches. If anything fails, the map keeps the tiles it had.
+- The version before the live one stays, older ones are deleted.
+
+Measured for the whole city on a Windows PC with the same 1.4 GB limit (the
+server's own numbers are in the job's log, on the last line):
+
+| What | Measured |
+| --- | --- |
+| Time | 22 minutes, about 9 of them downloading |
+| Peak memory | 934 MB |
+| Downloads | about 200 MB |
+| Result | 2,020 tiles, 57 MB (61 MB on disk): 1.2 million buildings, 1.46 million trees |
+| Largest tile | z10 348 KB, z11 335 KB, z12 282 KB, z13 148 KB, z14 134 KB, z15 63 KB |
+
+**Going back to the previous version** takes a second (the map picks it up
+within 5 minutes):
+
+```bash
+scripts/build-tiles.sh --list
+scripts/build-tiles.sh --use 20270102-061500
+```
+
+If a build fails with a permission error, `city-tiles/` belongs to root
+(Docker made it before `deploy.sh` could): `sudo chown -R deploy: city-tiles`.
+
+The park woods come from `nyc_pulse/city/data/park_canopy.bin` (202 KB, in the
+repository). The 667 MB laser scan behind it is never downloaded on the server;
+`scripts/build_park_canopy.py` made the file once on a PC, and it doesn't need
+to run again.
+
+## 7. Backups
 
 `scripts/deploy.sh` sets up a nightly backup at 03:30 UTC (it adds a line to
 the deploy user's `crontab`). Backups go to `/srv/nyc-pulse/backups/` and are
@@ -309,7 +378,7 @@ It asks you to type `restore`, stops the website and fetcher, restores in one
 transaction (all or nothing), runs migrations and starts everything again.
 CI tests this backup-and-restore round trip on every push.
 
-## 7. When something breaks
+## 8. When something breaks
 
 First look at what's running and at the logs:
 
@@ -328,6 +397,7 @@ curl -s http://127.0.0.1:8000/health
 | The board says "NO DATA" or `/health` says `stale` | The fetcher stopped, or the MTA feeds are down | `docker compose logs --tail 100 fetcher`. MTA outages fix themselves; the fetcher retries every minute |
 | `/health` says `"database": "unreachable"` | PostgreSQL is down | `docker compose logs postgres`, `docker compose up -d postgres` |
 | Server slow or out of disk | Logs, old images or backups filled the disk | `df -h`, `docker system df`, `docker image prune -f` |
+| Plain white buildings instead of our colored ones | No city tiles, or the last build failed before there were any | `scripts/build-tiles.sh --list`, `tail -40 logs/build-tiles.log` (step 6) |
 | A deploy broke the site | A bad commit | See "Rolling back" below |
 | You can't log in over SSH | Key problem, or fail2ban blocked your IP | OVH Control Panel → your VPS → **KVM** console (works without SSH), or wait an hour for the ban to expire |
 
@@ -344,7 +414,7 @@ SKIP_GIT_PULL=1 scripts/deploy.sh
 Careful: the next normal `scripts/deploy.sh` pulls `main` again, bad commit
 included. So fix `main` on GitHub (revert the commit) before you deploy
 normally again. If the bad version also changed the
-database, restore last night's backup (step 6). As a last resort, restore the
+database, restore last night's backup (step 7). As a last resort, restore the
 OVH snapshot (step 1); that resets the whole server.
 
 **Restarting everything** (also what happens after a reboot, automatically):
@@ -353,7 +423,7 @@ OVH snapshot (step 1); that resets the whole server.
 docker compose up -d
 ```
 
-## 8. Settings in `.env`
+## 9. Settings in `.env`
 
 See `.env.production.example` for every setting with an explanation. After
 changing `.env`, apply it with:
@@ -362,7 +432,7 @@ changing `.env`, apply it with:
 docker compose up -d
 ```
 
-## 9. Every now and then
+## 10. Every now and then
 
 - **Cloudflare IP ranges** rarely change, but if they do: run
   `scripts/update-cloudflare-ips.sh` on your PC (Git Bash), commit, deploy,

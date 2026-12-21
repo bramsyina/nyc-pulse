@@ -33,10 +33,13 @@ MTA feeds / Citi Bike / weather / events
         |  (scheduled)
      fetcher   -> pulls each source on its own schedule, stores raw-ish rows, calculates train gaps
         |
+     city build -> monthly job (nyc_pulse/city/, scripts/build-tiles.sh): NYC buildings and trees -> our own vector tiles,
+        |          files in city-tiles/<version>/ served by Caddy at /tiles/ (data/tiles/ and Flask locally)
+        |
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
      Flask API -> /api/lines, /api/lines/<line>/history, /api/stations/<id>/arrivals, /api/map/{lines,stations,trains},
-                  /api/bikes/{stations,status,stations/<id>}, /api/weather/now (map backend only), /health, later /api/events
+                  /api/bikes/{stations,status,stations/<id>}, /api/weather/now, /api/map/city (map backend only), /health, later /api/events
         |
      website   -> "/" the 3D map (two worlds, mini trains, bikes, weather), "/board" the LED departure board, "/lines/<id>",
                   "/about"; installable app (/manifest.webmanifest, /sw.js, /offline)
@@ -52,6 +55,9 @@ The fetcher and the website are separate processes. The website only reads from 
 | Subway service alerts | MTA GTFS-RT alerts, JSON version: `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json` | none | every 2 min |
 | Subway timetable ("normal" gaps, map shapes) | MTA static GTFS: `https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip` (only the computed tables are kept: normal gaps and `map_layers`) | none | weekly |
 | Base map | OpenFreeMap vector tiles `https://tiles.openfreemap.org/planet` (OpenStreetMap data; credit OpenFreeMap, OpenMapTiles, OpenStreetMap) | none | loaded by the visitor's browser |
+| Buildings | NYC Open Data (Socrata, no key): footprints `5zhs-2jue` (outline, height, year) and PLUTO `64uk-42ks` (lot class, floors, historic district) | none | monthly |
+| Trees | NYC Open Data: NYC Parks forestry tree points `hn5i-inap`; park woods from `city/data/park_canopy.bin` (made once from the 2017 LiDAR canopy, `by9k-vhck`) | none | monthly |
+| New Jersey waterfront buildings | OpenStreetMap via Overpass (`overpass-api.de`, 2 requests per build; the last good download is the fallback) | none | monthly |
 | Citi Bike | GBFS 2.3: `https://gbfs.citibikenyc.com/gbfs/2.3/gbfs.json` → `station_information` (hourly, ETag) and `station_status` (at the feed's ttl, 60 s) | none | every 60 s |
 | Rain and snow | NOAA MRMS `https://mrms.ncep.noaa.gov/2D/{PrecipRate,PrecipFlag}/MRMS_*.latest.grib2.gz` (If-Modified-Since; PrecipFlag only when wet) | none | every 4 min |
 | Weather chip | National Weather Service `api.weather.gov` `/points` (daily) → `forecastHourly` per borough (If-Modified-Since) | none (User-Agent required) | every 30 min |
@@ -64,6 +70,7 @@ The fetcher and the website are separate processes. The website only reads from 
 - **Week 2:** gap history, "worse than usual", service alerts, API, "today vs. normal" charts, PostgreSQL, Docker and CI (2a), then online (2b)
 - **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains (built: MapLibre GL JS 6.23.0 self-hosted in `static/vendor/`, our own styles in `static/map/styles/`, taste tests via `?dev` / `?look=`)
 - **Week 4:** Citi Bike and weather by area, installable app (built)
+- **Week 4.5:** the living city: our own buildings and trees, glossy water, weather clouds, layers menu (built)
 - **Week 5:** events with ticket links, connections between layers, polish, README and demo
 
 ## Style of the board
@@ -75,7 +82,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Map styles, fonts and icons are our own. Never use the MTA map's layout, colors or bullets; real geography only.
 - The Content-Security-Policy for the map allows exactly one outside host (`tiles.openfreemap.org`, in `connect-src`) and `worker-src 'self'`; MapLibre's worker file gets the same policy. No `blob:`, no `data:`, no CDN. If MapLibre is updated, follow `static/vendor/maplibre-gl-*/SOURCE.md`.
 - Map label fonts are prebuilt glyph files (`static/map/glyphs/`) made by `scripts/build_glyphs.py` (dev-only: Pillow, numpy, fontTools).
-- OpenFreeMap's zoom-13 tiles have no building heights, so street level stays at zoom 14 or closer.
+- Rising to street level lands at zoom 15.2 or closer (`STREET_LANDING_ZOOM`); with our own city tiles you can then zoom out to the whole city in 3D. (OpenFreeMap's own buildings, the fallback, only have heights from zoom 14.)
 
 ## Bikes, weather and the app (Week 4 notes)
 
@@ -84,6 +91,17 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Data older than 15 minutes (`STALE_AFTER` in `thresholds.py`) is labelled as not live, never shown as current.
 - Every outside request sends `config.USER_AGENT` (site + repo) and uses ETag / If-Modified-Since where the source supports it (`fetcher/polite.py`).
 - The service worker (`web/service_worker/sw.js`) must never handle `/api/` or `/health` (tested in V8). Its cache name is a fingerprint of the static files; pages are never cached (CSP nonces). The app icons come from `scripts/build_icons.py`.
+
+## The living city (Week 4.5 notes)
+
+- **The tile build must never hurt the live site:** monthly at night New York time, `nice 19`, one core, its own 1.4 GB memory limit (don't raise it; process in smaller pieces instead), disk check first, build into a new version and switch only after `check()`. Keep one previous version (`--use VERSION` rolls back).
+- Never process the 667 MB LiDAR file on the server. Filler trees are seeded by their grid cell, so they stand in the same place on every build and visit.
+- Style numbers (`STYLES`) must match between `city/classify.py` and `static/map/city.js`.
+- Tiles are immutable per version (cached for a year). To change what's in a tile, build a new version; never edit one.
+- In MapLibre, zoom may only drive the outermost `interpolate`/`step`, and `within` doesn't work on polygons.
+- Clouds replaced the rain fields, so they must keep the intensity readable: darker cloud and denser streaks = harder rain. They never catch a tap and fade up close.
+- The layers menu stores what's switched OFF (`nycpulse.layers-off`), so a new layer starts on for everyone. Add its switch in `map.html` and its id in `layers.js`.
+- Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see README).
 
 ## Quality bar
 

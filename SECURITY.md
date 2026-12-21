@@ -52,6 +52,12 @@ visitor ──> Cloudflare ──> firewall ──> Caddy ──> website ──
   the code or easily take over the machine.
 - Memory limits and log size limits keep one container from exhausting the
   server.
+- The monthly **city tiles job** is the only container that may write to
+  `city-tiles/`; the website and Caddy see that folder read-only, and Caddy
+  serves nothing from it but tiles (`/tiles/<version>/<z>/<x>/<y>.pbf`; any
+  other path is a 404). It has no open ports, its own memory limit and the
+  lowest CPU priority. Its downloads (NYC Open Data, OpenStreetMap) are only
+  parsed as JSON, and a new set goes live only after it passes its checks.
 
 ### 4. The website itself
 

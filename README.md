@@ -8,14 +8,24 @@ map of the city in two worlds, with every subway train moving on it:
 - **Underground**: the network as a giant amber LED board, glowing dot-trail
   lines in our own colors, stations as rings, dim building outlines.
 - **Street level**: a bright, glassy "Frutiger Aero" New York with white and
-  teal towers, green parks, turquoise water and live times at big stations,
-  plus every Citi Bike station and the rain or snow falling right now.
+  teal towers, brick blocks and brownstone rows. Every building in the city
+  stands there with its real outline and height, every street tree where it
+  really grows, the water shimmers, and little clouds drift with the real
+  wind: darker and wetter where the radar sees rain. Plus every Citi Bike
+  station and live times at big stations.
 - One button switches worlds with a "descend / rise" transition.
 - On a phone it installs as an app (Share → Add to Home Screen on iPhone).
 
 ![Underground](docs/screens/underground-desktop.jpg)
-![Street level with Citi Bike stations and a rain field](docs/screens/street-bikes-rain.jpg)
-<sub>The rain field in this screenshot is a simulated storm: it was dry when it was taken.</sub>
+![The whole city at street level](docs/screens/city.jpg)
+![Rain clouds over Manhattan](docs/screens/rain-clouds.jpg)
+<sub>The rain in this screenshot is simulated: it was dry when it was taken.</sub>
+
+<p>
+<img src="docs/screens/brownstones.jpg" alt="A brownstone street in Brooklyn" width="49%">
+<img src="docs/screens/midtown.jpg" alt="Midtown" width="49%">
+<img src="docs/screens/central-park.jpg" alt="Central Park" width="49%">
+</p>
 
 The departure board lives at [`/board`](https://nycpulse.dev/board):
 
@@ -40,6 +50,9 @@ MTA timetable (weekly)         ├─> fetcher ──> database ──> Flask we
 Citi Bike GBFS (feed's 60 s)   │       │                     (reloads every 30 s)
 NOAA MRMS radar (4 min)        │       └─ every 5 min: settled arrivals -> gaps -> hourly summary
 NWS hourly forecasts (30 min) ─┘
+
+NYC Open Data, NYC Parks,      ──> city build (monthly) ──> tile files ──> Caddy ──> the map
+OpenStreetMap (New Jersey)
 ```
 
 The **fetcher** and the **website** are two separate programs. The website
@@ -87,7 +100,7 @@ lines share a track), simplifies them to a few meters, and stores them with the
 stations and the usual running times in the `map_layers` table: about 300 KB
 in all.
 
-**Base map.** Streets, water, parks and buildings come as vector tiles from
+**Base map.** Streets, water and parks come as vector tiles from
 [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data). The two worlds
 are our own style files in `static/map/styles/`; the map library is
 [MapLibre GL JS](https://maplibre.org), self-hosted in `static/vendor/`.
@@ -99,28 +112,71 @@ long glow red and pulse slowly; a chip at the bottom names them.
 **Clicks.** A station opens its LED arrivals board; a line lights up and
 links to its line page.
 
-**Graphics.** *GFX* switches between High and Low (lower tilt, no glow or
-trails, lower resolution, 30 fps; rain lies only on the streets, without the
-floating deck or soft clouds, and bike bubbles lose their halo). Phones start
-on Low. Animation stops while
+**Our own city.** Buildings and trees come from our own vector tiles, made by
+[`nyc_pulse/city/build.py`](nyc_pulse/city/build.py): once a month it downloads
+the city's building outlines and heights, each lot's age and type (PLUTO) and
+every tree NYC Parks looks after, and cuts them into small files, one per map
+square and zoom level.
+
+- *Color by era and type* ([`classify.py`](nyc_pulse/city/classify.py)):
+  brownstones, pre-war brick, cast-iron SoHo, limestone towers, teal glass,
+  small homes, factories, civic buildings. It's a best guess from the year,
+  the floors, the lot's class and the historic district.
+- *Level of detail.* Zoomed out (10-13) buildings of a block that look alike
+  melt into simple shapes; from zoom 14 it's every real outline. A tilted
+  view mixes them: real buildings nearby, simple shapes towards the horizon.
+- *Trees.* A soft green canopy from afar, from zoom 15 small glossy trees drawn
+  by [`forest.js`](nyc_pulse/web/static/map/forest.js). Trees deep in the parks
+  aren't recorded one by one, so there we plant filler trees where the city's
+  2017 laser scan saw woods. Those spots are a 202 KB file in the repo
+  (`nyc_pulse/city/data/park_canopy.bin`, made once by
+  `scripts/build_park_canopy.py`), so they never move.
+- *New Jersey's* waterfront isn't in the city's data; those buildings come from
+  OpenStreetMap, in a plain style.
+
+Without our tiles (a fresh checkout) the map simply shows OpenFreeMap's
+buildings. To build them on your PC, see "Build the city" below.
+
+**Layers.** *LAYERS* switches trains, bikes, weather, buildings and trees on
+and off, remembered on your device. Everything starts on.
+
+**Graphics.** The same panel switches between High and Low (lower tilt, no glow
+or trails, lower resolution, 30 fps; the water doesn't shimmer, far-away trees show as soft canopy,
+and bike bubbles lose their halo). Phones start on
+Low. Animation stops while
 the tab is hidden, and with "reduce motion" switched on the worlds simply
 crossfade.
 
+**How heavy is it?** Measured with every layer on, in clear weather and in rain, on a
+PC with an RTX 2070 and a 144 Hz screen. The phone column is a phone-sized
+window on that same PC, so a real phone will be slower.
+
+| | Desktop, High | Phone size, Low |
+| --- | --- | --- |
+| Frame rate while moving | 108-144 fps | 141-144 fps |
+| JavaScript memory | 150-380 MB | 60-110 MB |
+| First visit, underground (app, data, map) | | 1.3 MB |
+| Rising to street level | | 2.4 MB, of which our city 0.5 MB |
+| Then a tour of Manhattan, 7 stops | | 5.4 MB |
+
+City tiles stay in the browser for a year, so a second visit doesn't download them again.
+
 **Taste tests.** Add `?dev` (or `?look=...`) to the address to get a small
-panel with the three style choices:
+panel with the style choices:
 
 | Choice | Options | Example |
 | --- | --- | --- |
 | Underground buildings | `dotted` (default), `ghost`, `bare` | `/?look=ghost` |
 | Street palette | `vivid` (default), `pastel` | `/?look=pastel` |
+| City buildings | `era` (default), `soft`, `white` | `/?look=soft` |
+| Water | `aqua` (default), `glass`, `lagoon` | `/?look=lagoon` |
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
-
 | Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
-| Rain and snow | `glossy` (default), `clouds`, `radar` | `/?look=clouds` |
+| Clouds | `puffy` (default), `sticker`, `painterly` | `/?look=painterly` |
 
-Combine them with commas: `/?look=ghost,pastel,spark,pins,clouds`. On a dev machine,
-`/?dev&flag=G,L` also pretends the G and L have problems, to see the warning
-look.
+Combine them with commas: `/?look=ghost,soft,lagoon,pins,painterly`. With `?dev`,
+`&flag=G,L` also pretends the G and L have problems, and `&sky=rain`, `snow`,
+`cloudy` or `clear` pretends that weather.
 
 **Citi Bike.** Every minute (the feed's own pace) the fetcher reads Citi Bike's
 public GBFS feed ([`fetcher/bikes.py`](nyc_pulse/fetcher/bikes.py)): bikes,
@@ -137,9 +193,13 @@ days and hourly summaries for 6 weeks, on the server only.
 **Weather.** Every 4 minutes the fetcher downloads NOAA's MRMS radar mosaic
 (rain rate and rain/snow type on a 1 km grid, a GRIB2 file the fetcher reads
 itself in [`fetcher/grib.py`](nyc_pulse/fetcher/grib.py)) and cuts out New York.
-The browser turns the wet cells into smooth fields at four strengths (light,
-moderate, heavy, violent) that lie on the streets and float as a glossy deck
-above the towers; snow is white. Dry weather draws nothing. A chip in the
+The browser puts little clouds over the wet cells
+([`sky.js`](nyc_pulse/web/static/map/sky.js) decides where,
+[`clouds.js`](nyc_pulse/web/static/map/clouds.js) draws them): the harder it
+falls, the darker the cloud and the denser its streaks; snow clouds drop
+flakes. White fair-weather clouds follow the forecast's words ("Mostly
+Sunny") and drift with its wind; a clear sky has none. They fade when you zoom
+in, and never catch a tap. A chip in the
 corner shows the conditions and the next hours from the National Weather
 Service for the borough you're looking at; underground it shrinks to a small
 "above ground" chip.
@@ -159,6 +219,8 @@ they open the app. On phones a small, dismissible hint mentions it once.
 <p>
 <img src="docs/screens/bikes-phone.jpg" alt="Citi Bike stations at street level on a phone" width="24%">
 <img src="docs/screens/bike-station-phone.jpg" alt="A Citi Bike station panel on a phone" width="24%">
+<img src="docs/screens/rain-phone.jpg" alt="Rain clouds on a phone" width="24%">
+<img src="docs/screens/layers-phone.jpg" alt="The layers menu on a phone" width="24%">
 </p>
 
 <p>
@@ -217,6 +279,19 @@ python -m nyc_pulse.fetcher --once      # every job once, then stop
 python -m nyc_pulse.fetcher.schedule    # re-download the timetable now
 python -m nyc_pulse.migrate             # create or update the tables (the fetcher does this too)
 ```
+
+### Build the city (optional)
+
+The buildings and trees need our own tiles. All of New York takes about 20 minutes and
+about 200 MB of downloads; a small area is much quicker:
+
+```powershell
+python -m nyc_pulse.city.build --area=-74.02,40.70,-73.96,40.78   # Midtown and downtown
+python -m nyc_pulse.city.build                                    # the whole city
+python -m nyc_pulse.city.build --list                             # versions on disk
+```
+
+They land in `data/tiles/` and the map uses them at once.
 
 ## Settings (`.env`)
 
@@ -433,6 +508,15 @@ nyc_pulse/
     grib.py          a small reader for MRMS's GRIB2 files
     polite.py        downloads that ask "changed since last time?" (ETag / Last-Modified)
   areas.py           the 300 m hexagons bikes are grouped in
+  city/
+    build.py         python -m nyc_pulse.city.build: the monthly tile build
+    sources.py       the downloads: NYC Open Data and Overpass (OpenStreetMap)
+    classify.py      a building's style (era and type) and height
+    trees.py         a tree's size, shape and green
+    canopy.py        the park woods file and its filler trees
+    tiles.py         map squares, levels of detail, simplifying
+    mvt.py           writes (and reads) Mapbox Vector Tiles
+    data/            park_canopy.bin
   web/
     __init__.py      the Flask app
     pages.py         the map (/), the board (/board) and the line pages
@@ -440,6 +524,7 @@ nyc_pulse/
     map_api.py       /api/map/*: track, stations and train positions for the map
     bikes_api.py     /api/bikes/*: stations and status for the map (not a public API)
     weather_api.py   /api/weather/now: radar cells and forecasts for the map
+    city_api.py      /api/map/city: which tile set is live (and the tiles, when there's no Caddy)
     pwa.py           the app manifest, the service worker, /offline, the favicon
     service_worker/  sw.js, the service worker itself
     trains.py        where each live train is: last station, next station, times
@@ -454,14 +539,16 @@ nyc_pulse/
     chart.py         the today-vs-normal chart
     templates/, static/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
-                     weather.js, fields.js (rain fields), install.js, map.css,
+                     weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
+                     (buildings and trees), water.js, layers.js, install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
     static/icons/    our app icons (made by scripts/build_icons.py)
     static/vendor/   MapLibre GL JS, pinned, with its license
 tests/               pytest tests and saved feeds
 deploy/              Caddyfile; certs/ holds the certificate on the server (never committed)
 scripts/             server setup, deploy, backup, restore; build_glyphs.py (map label fonts),
-                     build_icons.py (app icons)
+                     build_icons.py (app icons), build-tiles.sh (the city on the server),
+                     build_park_canopy.py (the park woods file)
 docs/screens/        screenshots for this README
 docs/DEPLOY.md       the runbook for going online
 ```
@@ -485,6 +572,14 @@ normal gaps is always New York time (Monday 0:00 = 0).
 - Radar: [NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/) · Forecast:
   [National Weather Service](https://www.weather.gov/documentation/services-web-api).
   Not affiliated. US government data, in the public domain.
+- Buildings: [NYC Open Data](https://opendata.cityofnewyork.us/):
+  [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) (OTI) and
+  [PLUTO](https://data.cityofnewyork.us/d/64uk-42ks) (City Planning).
+- Trees: NYC Parks' [forestry tree points](https://data.cityofnewyork.us/d/hn5i-inap)
+  and the city's [2017 tree canopy](https://data.cityofnewyork.us/d/by9k-vhck), via NYC
+  Open Data. The city and NYC Parks don't endorse this project.
+- New Jersey's waterfront buildings: © OpenStreetMap contributors (Open
+  Database License), via [Overpass](https://overpass-api.de/).
 - Feeds are read with [nyct-gtfs](https://github.com/Andrew-Dickinson/nyct-gtfs) (MIT).
 - Fonts: [Doto](https://github.com/oliverlalan/Doto) and
   [Nunito](https://github.com/googlefonts/nunito), both SIL Open Font License 1.1
