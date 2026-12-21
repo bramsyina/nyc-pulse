@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050608">
+  <title>Offline · NYC Pulse</title>
+  <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+</head>
+<body>
+{# Shown by the service worker when there's no connection. Nothing live here on purpose:
+   NYC Pulse never shows old train, bike or weather data as if it were current. #}
+<main class="board offline">
+  <header class="board-head">
+    <h1>NYC PULSE</h1>
+    <div class="clock"><span class="clock-zone">NO CONNECTION</span></div>
+  </header>
+  <section class="about-text">
+    <p class="offline-big">You're offline.</p>
+    <p>NYC Pulse shows the city live: trains, bikes and weather as they are right now. That needs a connection,
+       and we'd rather show nothing than old data that looks current.</p>
+    <p>Check your signal or Wi-Fi, then <a href="/">try again</a>.</p>
+  </section>
+</main>
+</body>
+</html>

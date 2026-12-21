@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Where NYC Pulse's live data comes from, and the credits for the map, fonts and code.">
   <title>About and credits · NYC Pulse</title>
+  <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
 </head>
 <body>

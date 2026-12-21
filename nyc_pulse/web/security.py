@@ -75,8 +75,10 @@ def content_security_policy(nonce: str | None, map_page: bool = False) -> str:
         "img-src 'self'",
         "font-src 'self'",
         connect,
+        "manifest-src 'self'",  # the app manifest, for installing NYC Pulse on a phone
     ]
     if map_page:
+        # MapLibre's worker, and our service worker (registered from the map page).
         rules.append("worker-src 'self'")
     rules += ["form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"]
     return "; ".join(rules)

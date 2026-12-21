@@ -289,3 +289,4 @@ h1 a { text-decoration: none; }
 .about-text ul { padding-left: 1.2rem; }
 .about-text li { margin: 0.35rem 0; }
 .about-text a { color: var(--amber, #ffb22e); }
+.offline-big { font-size: 1.6rem; font-weight: 700 !important; color: var(--amber, #ffb22e) !important; margin-top: 1.5rem !important; }

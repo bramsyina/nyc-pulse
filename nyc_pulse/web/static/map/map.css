@@ -593,6 +593,41 @@ body[data-world="underground"] .wx-hour-rain { color: var(--amber); }
 .wx-swatch-heavy { background: #2f5fe8; }
 .wx-swatch-violent { background: #9a3dff; }
 
+/* --- the "install the app" hint (phones, browser only) --- */
+
+.install-hint {
+  position: fixed;
+  z-index: 14;
+  left: calc(0.5rem + var(--safe-left));
+  right: calc(0.5rem + var(--safe-right));
+  bottom: calc(6.6rem + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.6rem;
+  border-radius: 14px;
+  font-family: var(--aero-font);
+  color: #e7c98f;
+  background: rgba(5, 6, 8, 0.94);
+  border: 1px solid #3a2d18;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.install-hint[hidden] { display: none; }
+.install-icon { width: 2.5rem; height: 2.5rem; border-radius: 10px; flex: none; }
+.install-text { margin: 0; flex: 1; font-size: 0.8rem; line-height: 1.35; }
+.install-yes, .install-no { font: inherit; font-weight: 800; cursor: pointer; border-radius: 999px; flex: none; }
+.install-yes { padding: 0.45rem 0.9rem; color: var(--ink); background: var(--amber); border: 1px solid var(--amber); }
+.install-no { width: 2.2rem; height: 2.2rem; font-size: 1.3rem; line-height: 1; color: inherit; background: none; border: 1px solid currentColor; opacity: 0.7; }
+body[data-world="street"] .install-hint {
+  color: #0f4a57;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(232, 249, 253, 0.94));
+  border-color: #fff;
+  box-shadow: 0 10px 30px rgba(20, 90, 140, 0.28);
+}
+body[data-world="street"] .install-yes { color: #fff; background: linear-gradient(180deg, #8fe6ff, #0f9ad0); border-color: #bff1ff; }
+/* A panel takes the hint's place while it's open. */
+body:has(.panel:not([hidden])) .install-hint { display: none; }
+
 /* --- phones in portrait --- */
 
 @media (max-width: 640px) {

@@ -18,6 +18,7 @@ import {
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
 import { agoText, oldText } from "./fields.js";
+import { isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { Track, TrainsLayer } from "./trains.js";
 import { Weather } from "./weather.js";
 
@@ -781,6 +782,8 @@ if (showTastePanel) {
 
 tickClock();
 setInterval(tickClock, 10_000);
+registerServiceWorker();
+if (isInstalled()) document.body.dataset.installed = "true";
 
 map.once("load", async () => {
   if (innerWidth < 640) {
@@ -822,4 +825,5 @@ map.once("load", async () => {
     $("#status-text").textContent = error.status === 503 ? "THE MAP IS BEING PREPARED… TRY AGAIN IN A FEW MINUTES" : "COULDN'T LOAD THE SUBWAY";
   }
   requestAnimationFrame(frame);
+  setupInstallHint($("#install-hint"));
 });

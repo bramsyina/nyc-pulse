@@ -17,6 +17,7 @@ from nyc_pulse.web.bikes_api import bikes_api
 from nyc_pulse.web.health import health
 from nyc_pulse.web.map_api import map_api
 from nyc_pulse.web.pages import pages
+from nyc_pulse.web.pwa import pwa
 from nyc_pulse.web.security import install_security
 from nyc_pulse.web.weather_api import weather_api
 
@@ -43,6 +44,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.register_blueprint(bikes_api)
     app.register_blueprint(weather_api)
     app.register_blueprint(health)
+    app.register_blueprint(pwa)
     install_security(app)
 
     @app.template_filter("ny_time")
