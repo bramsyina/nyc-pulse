@@ -36,9 +36,10 @@ MTA feeds / Citi Bike / weather / events
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
      Flask API -> /api/lines, /api/lines/<line>/history, /api/stations/<id>/arrivals, /api/map/{lines,stations,trains},
-                  /health, later /api/bikes, /api/weather, /api/events
+                  /api/bikes/{stations,status,stations/<id>}, /api/weather/now (map backend only), /health, later /api/events
         |
-     website   -> "/" the 3D map (two worlds, mini trains), "/board" the LED departure board, "/lines/<id>"
+     website   -> "/" the 3D map (two worlds, mini trains, bikes, weather), "/board" the LED departure board, "/lines/<id>",
+                  "/about"; installable app (/manifest.webmanifest, /sw.js, /offline)
 ```
 
 The fetcher and the website are separate processes. The website only reads from the database, so it never waits on an outside service.
@@ -51,8 +52,9 @@ The fetcher and the website are separate processes. The website only reads from 
 | Subway service alerts | MTA GTFS-RT alerts, JSON version: `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json` | none | every 2 min |
 | Subway timetable ("normal" gaps, map shapes) | MTA static GTFS: `https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip` (only the computed tables are kept: normal gaps and `map_layers`) | none | weekly |
 | Base map | OpenFreeMap vector tiles `https://tiles.openfreemap.org/planet` (OpenStreetMap data; credit OpenFreeMap, OpenMapTiles, OpenStreetMap) | none | loaded by the visitor's browser |
-| Citi Bike | GBFS: `https://gbfs.citibikenyc.com/gbfs/en/station_status.json` and `station_information.json` | none | every 60 s |
-| Weather | Open-Meteo or the US National Weather Service (to be decided and checked in week 3) | none | every 15 min |
+| Citi Bike | GBFS 2.3: `https://gbfs.citibikenyc.com/gbfs/2.3/gbfs.json` → `station_information` (hourly, ETag) and `station_status` (at the feed's ttl, 60 s) | none | every 60 s |
+| Rain and snow | NOAA MRMS `https://mrms.ncep.noaa.gov/2D/{PrecipRate,PrecipFlag}/MRMS_*.latest.grib2.gz` (If-Modified-Since; PrecipFlag only when wet) | none | every 4 min |
+| Weather chip | National Weather Service `api.weather.gov` `/points` (daily) → `forecastHourly` per borough (If-Modified-Since) | none (User-Agent required) | every 30 min |
 | Events | Ticketmaster Discovery API v2 (`TICKETMASTER_API_KEY` in `.env`; free tier, 5,000 calls a day) | yes | a few times a day |
 | Street events | NYC Open Data permitted events (to be checked) | none | daily |
 
@@ -61,7 +63,7 @@ The fetcher and the website are separate processes. The website only reads from 
 - **Week 1:** live trains on screen (fetcher, database, a first LED-board page)
 - **Week 2:** gap history, "worse than usual", service alerts, API, "today vs. normal" charts, PostgreSQL, Docker and CI (2a), then online (2b)
 - **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains (built: MapLibre GL JS 6.23.0 self-hosted in `static/vendor/`, our own styles in `static/map/styles/`, taste tests via `?dev` / `?look=`)
-- **Week 4:** Citi Bike and weather by area
+- **Week 4:** Citi Bike and weather by area, installable app (built)
 - **Week 5:** events with ticket links, connections between layers, polish, README and demo
 
 ## Style of the board
@@ -74,6 +76,14 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - The Content-Security-Policy for the map allows exactly one outside host (`tiles.openfreemap.org`, in `connect-src`) and `worker-src 'self'`; MapLibre's worker file gets the same policy. No `blob:`, no `data:`, no CDN. If MapLibre is updated, follow `static/vendor/maplibre-gl-*/SOURCE.md`.
 - Map label fonts are prebuilt glyph files (`static/map/glyphs/`) made by `scripts/build_glyphs.py` (dev-only: Pillow, numpy, fontTools).
 - OpenFreeMap's zoom-13 tiles have no building heights, so street level stays at zoom 14 or closer.
+
+## Bikes, weather and the app (Week 4 notes)
+
+- Citi Bike's Data Sharing Policy forbids re-hosting its data as a stand-alone dataset. `/api/bikes/*` is the map's backend only: no bulk or history export, not documented as a public API, and the history tables stay server-side. No Citi Bike or Lyft logos, brand colors or icons.
+- Stations that aren't installed, renting and returning are "closed": grey, no glow, and never counted in area summaries.
+- Data older than 15 minutes (`STALE_AFTER` in `thresholds.py`) is labelled as not live, never shown as current.
+- Every outside request sends `config.USER_AGENT` (site + repo) and uses ETag / If-Modified-Since where the source supports it (`fetcher/polite.py`).
+- The service worker (`web/service_worker/sw.js`) must never handle `/api/` or `/health` (tested in V8). Its cache name is a fingerprint of the static files; pages are never cached (CSP nonces). The app icons come from `scripts/build_icons.py`.
 
 ## Quality bar
 

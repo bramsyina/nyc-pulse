@@ -117,6 +117,22 @@ Cloudflare answer most map requests without reaching the server:
 - To check: `curl.exe -sI https://nycpulse.dev/api/map/lines` twice; the
   second answer shows `cf-cache-status: HIT`.
 
+**Week 4: widen that rule to the bike and weather data.** They send their own
+`Cache-Control` too (bike stations an hour, bike status 30 seconds, weather a
+minute):
+
+- Caching → Cache Rules → edit "map data"
+- When: URI Path starts with `/api/map/` **Or** URI Path starts with
+  `/api/bikes/` **Or** URI Path starts with `/api/weather/`
+  (use **Or**, not And: "+ Or" adds a line)
+- Then: unchanged
+- To check: `curl.exe -sI https://nycpulse.dev/api/bikes/status` twice; the
+  second answer shows `cf-cache-status: HIT`. The same for `/api/weather/now`.
+
+`/sw.js` (the service worker) and `/offline` send `Cache-Control: no-cache`, so
+Cloudflare never keeps an old copy of them: that's what lets a new deploy
+reach installed apps on their next open. Leave them out of any Cache Rule.
+
 **Also recommended**
 
 - DNS → Settings → **DNSSEC: Enable** (protects the DNS answers from being forged).
@@ -238,6 +254,17 @@ cd /srv/nyc-pulse && scripts/deploy.sh
 It pulls the code, builds the new image while the old one keeps running, runs
 the database migrations and restarts. The restart takes a few seconds; Caddy
 holds requests in the meantime, so visitors see a slow page, not an error.
+
+People who installed NYC Pulse on their phone get the new version the next
+time they open it: the service worker's name for its cache is a fingerprint of
+all the static files, so any change to them makes the browser fetch the new
+worker, which clears the old files.
+
+**Memory.** The fetcher's limit is `mem_limit: 768m` in
+`docker-compose.prod.yml`. Measured in week 4: about 80 MB after start, a
+peak of about 130 MB while it decodes a radar file and under 2 MB more for the
+Citi Bike feeds, so there's plenty of room. Check after a deploy with
+`docker stats --no-stream`.
 
 ## 6. Backups
 

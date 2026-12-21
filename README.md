@@ -8,11 +8,14 @@ map of the city in two worlds, with every subway train moving on it:
 - **Underground**: the network as a giant amber LED board, glowing dot-trail
   lines in our own colors, stations as rings, dim building outlines.
 - **Street level**: a bright, glassy "Frutiger Aero" New York with white and
-  teal towers, green parks, turquoise water and live times at big stations.
+  teal towers, green parks, turquoise water and live times at big stations,
+  plus every Citi Bike station and the rain or snow falling right now.
 - One button switches worlds with a "descend / rise" transition.
+- On a phone it installs as an app (Share → Add to Home Screen on iPhone).
 
 ![Underground](docs/screens/underground-desktop.jpg)
-![Street level](docs/screens/street-desktop.jpg)
+![Street level with Citi Bike stations and a rain field](docs/screens/street-bikes-rain.jpg)
+<sub>The rain field in this screenshot is a simulated storm: it was dry when it was taken.</sub>
 
 The departure board lives at [`/board`](https://nycpulse.dev/board):
 
@@ -24,7 +27,7 @@ The departure board lives at [`/board`](https://nycpulse.dev/board):
 - a page per line with a "today vs normal" chart
 - a JSON API and a `/health` check for uptime monitoring
 
-Citi Bike, weather and events follow in later weeks. It's built to run as a
+Events follow in a later week. It's built to run as a
 real public service: see [SECURITY.md](SECURITY.md) for how it's protected and
 [docs/DEPLOY.md](docs/DEPLOY.md) for how it goes online.
 
@@ -32,9 +35,11 @@ real public service: see [SECURITY.md](SECURITY.md) for how it's protected and
 
 ```
 MTA subway feeds (every 60 s) ─┐
-MTA service alerts (2 min)     ├─> fetcher ──> database ──> Flask website + JSON API
-MTA timetable (weekly)         ┘       │                     (reloads every 30 s)
-                                       └─ every 5 min: settled arrivals -> gaps -> hourly summary
+MTA service alerts (2 min)     │
+MTA timetable (weekly)         ├─> fetcher ──> database ──> Flask website + JSON API
+Citi Bike GBFS (feed's 60 s)   │       │                     (reloads every 30 s)
+NOAA MRMS radar (4 min)        │       └─ every 5 min: settled arrivals -> gaps -> hourly summary
+NWS hourly forecasts (30 min) ─┘
 ```
 
 The **fetcher** and the **website** are two separate programs. The website
@@ -95,7 +100,9 @@ long glow red and pulse slowly; a chip at the bottom names them.
 links to its line page.
 
 **Graphics.** *GFX* switches between High and Low (lower tilt, no glow or
-trails, lower resolution, 30 fps). Phones start on Low. Animation stops while
+trails, lower resolution, 30 fps; rain lies only on the streets, without the
+floating deck or soft clouds, and bike bubbles lose their halo). Phones start
+on Low. Animation stops while
 the tab is hidden, and with "reduce motion" switched on the worlds simply
 crossfade.
 
@@ -108,9 +115,51 @@ panel with the three style choices:
 | Street palette | `vivid` (default), `pastel` | `/?look=pastel` |
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
 
-Combine them with commas: `/?look=ghost,pastel,spark`. On a dev machine,
+| Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
+| Rain and snow | `glossy` (default), `clouds`, `radar` | `/?look=clouds` |
+
+Combine them with commas: `/?look=ghost,pastel,spark,pins,clouds`. On a dev machine,
 `/?dev&flag=G,L` also pretends the G and L have problems, to see the warning
 look.
+
+**Citi Bike.** Every minute (the feed's own pace) the fetcher reads Citi Bike's
+public GBFS feed ([`fetcher/bikes.py`](nyc_pulse/fetcher/bikes.py)): bikes,
+e-bikes and free docks at all ~2,500 stations in New York, Jersey City and
+Hoboken. At street level each station is a glossy bubble with its bike count:
+green when there are bikes, amber with only one or two, red when empty, violet
+when full. Stations that aren't renting or taking bikes back get a calm grey
+look and are left out of everything else. Zoomed out, the city turns into
+small hexagons (300 m) colored by how many bikes the stations in them have.
+Tapping a station shows its numbers and, after a few weeks of history, how
+that compares with the usual number at this hour. Raw changes are kept for 7
+days and hourly summaries for 6 weeks, on the server only.
+
+**Weather.** Every 4 minutes the fetcher downloads NOAA's MRMS radar mosaic
+(rain rate and rain/snow type on a 1 km grid, a GRIB2 file the fetcher reads
+itself in [`fetcher/grib.py`](nyc_pulse/fetcher/grib.py)) and cuts out New York.
+The browser turns the wet cells into smooth fields at four strengths (light,
+moderate, heavy, violent) that lie on the streets and float as a glossy deck
+above the towers; snow is white. Dry weather draws nothing. A chip in the
+corner shows the conditions and the next hours from the National Weather
+Service for the borough you're looking at; underground it shrinks to a small
+"above ground" chip.
+
+**Data age.** The map says how old its data is ("radar 3 min ago"). When the
+radar or the bike data is more than 15 minutes old it says so plainly and dims
+it, instead of passing it off as live.
+
+**Install as an app.** NYC Pulse has a web app manifest, its own icons
+(drawn by `scripts/build_icons.py`) and a small service worker
+([`web/service_worker/sw.js`](nyc_pulse/web/service_worker/sw.js)). The worker
+keeps the app's own files so it opens quickly and shows a friendly page
+without a connection. It never touches `/api/` or `/health`, so live data
+always comes from the network, and a new deploy reaches users the next time
+they open the app. On phones a small, dismissible hint mentions it once.
+
+<p>
+<img src="docs/screens/bikes-phone.jpg" alt="Citi Bike stations at street level on a phone" width="24%">
+<img src="docs/screens/bike-station-phone.jpg" alt="A Citi Bike station panel on a phone" width="24%">
+</p>
 
 <p>
 <img src="docs/screens/underground-station.jpg" alt="Underground with a station board" width="49%">
@@ -188,6 +237,12 @@ The map has three more endpoints, made for the map page itself:
 train's last and next station with times, 10 seconds). Before the timetable
 has been read they answer 503. Cloudflare only caches JSON with a Cache Rule;
 see docs/DEPLOY.md.
+
+The bike and weather layers have their own endpoints under `/api/bikes/` and
+`/api/weather/`, but those exist only to draw this map and aren't a public API.
+Citi Bike's data policy doesn't allow re-hosting its data as a dataset of its
+own, so there's no export and no history endpoint; the history stays on the
+server.
 
 All times are UTC in ISO 8601 (`2026-12-19T15:20:41Z`). All gaps are in seconds.
 
@@ -373,11 +428,20 @@ nyc_pulse/
     schedule.py      MTA timetable -> normal gap per line, direction, hour (and the map data)
     map_data.py      MTA timetable -> track pieces, stations and running times for the map
     service_alerts.py MTA service alerts
+    bikes.py         Citi Bike GBFS -> stations, status, snapshots, hourly summary
+    weather.py       NOAA MRMS radar -> wet cells; NWS hourly forecasts per borough
+    grib.py          a small reader for MRMS's GRIB2 files
+    polite.py        downloads that ask "changed since last time?" (ETag / Last-Modified)
+  areas.py           the 300 m hexagons bikes are grouped in
   web/
     __init__.py      the Flask app
     pages.py         the map (/), the board (/board) and the line pages
     api.py           the JSON API
     map_api.py       /api/map/*: track, stations and train positions for the map
+    bikes_api.py     /api/bikes/*: stations and status for the map (not a public API)
+    weather_api.py   /api/weather/now: radar cells and forecasts for the map
+    pwa.py           the app manifest, the service worker, /offline, the favicon
+    service_worker/  sw.js, the service worker itself
     trains.py        where each live train is: last station, next station, times
     queries.py       trains, stations, arrivals
     gaps.py          gaps now versus normal, gap history
@@ -389,12 +453,15 @@ nyc_pulse/
     alerts.py        active service alerts, our badges in alert text
     chart.py         the today-vs-normal chart
     templates/, static/
-    static/map/      the map page: app.js, trains.js (our WebGL mini trains), map.css,
+    static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
+                     weather.js, fields.js (rain fields), install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
+    static/icons/    our app icons (made by scripts/build_icons.py)
     static/vendor/   MapLibre GL JS, pinned, with its license
 tests/               pytest tests and saved feeds
 deploy/              Caddyfile; certs/ holds the certificate on the server (never committed)
-scripts/             server setup, deploy, backup, restore; build_glyphs.py (map label fonts)
+scripts/             server setup, deploy, backup, restore; build_glyphs.py (map label fonts),
+                     build_icons.py (app icons)
 docs/screens/        screenshots for this README
 docs/DEPLOY.md       the runbook for going online
 ```
@@ -412,6 +479,12 @@ normal gaps is always New York time (Monday 0:00 = 0).
 - Subway data, service alerts and timetable from the MTA
   ([developer resources](https://www.mta.info/developers)). This project is not
   affiliated with or endorsed by the MTA. Line badges and colors are our own.
+- Bike data: Citi Bike system data (Lyft), used under its
+  [Data Sharing Policy](https://citibikenyc.com/data-sharing-policy). Not affiliated.
+  No Citi Bike or Lyft logos, colors or icons are used.
+- Radar: [NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/) · Forecast:
+  [National Weather Service](https://www.weather.gov/documentation/services-web-api).
+  Not affiliated. US government data, in the public domain.
 - Feeds are read with [nyct-gtfs](https://github.com/Andrew-Dickinson/nyct-gtfs) (MIT).
 - Fonts: [Doto](https://github.com/oliverlalan/Doto) and
   [Nunito](https://github.com/googlefonts/nunito), both SIL Open Font License 1.1
@@ -421,4 +494,6 @@ normal gaps is always New York time (Monday 0:00 = 0).
   [OpenMapTiles](https://openmaptiles.org). The map styles are our own.
 - Map library: [MapLibre GL JS](https://maplibre.org) 6.23.0, BSD-3-Clause
   (see `nyc_pulse/web/static/vendor/maplibre-gl-6.23.0/LICENSE.txt`).
+- Images are decoded with [Pillow](https://python-pillow.org) (MIT-CMU License).
+- The app icons are our own, drawn in code by `scripts/build_icons.py`.
 - Code: MIT License (see `LICENSE`).
