@@ -142,7 +142,7 @@ void main() {
   vec2 g = ground.xy / max(ground.w, 1e-6);
   // Seen from high up the ground sits right behind the cloud; let the rain
   // always hang well below it on screen, so you can see it fall.
-  g.y = min(g.y, t.y - radius * 1.9 / u_viewport.y);
+  g.y = min(g.y, t.y - radius * 2.5 / u_viewport.y);
   vec2 p = mix(g, t, up);
   p.x += a_corner.x * radius * 0.95 / u_viewport.x;
   gl_Position = vec4(p, 0.0, 1.0);
@@ -178,15 +178,15 @@ void main() {
     color = vec3(1.0);
   } else {
     // Streaks: columns of short lines sliding down; heavier rain = more of them.
-    float columns = 26.0;
+    float columns = 22.0;
     float col = floor((v_uv.x + 1.0) * 0.5 * columns);
     float present = step(1.0 - v_fall, hash(col * 7.0 + v_seed * 40.0));
     float speed = 1.6 + hash(col * 3.0) * 0.8;
     float y = fract(v_uv.y * 3.0 + u_time * speed + hash(col) * 7.0);
     float line = smoothstep(0.0, 0.05, y) * smoothstep(0.42, 0.3, y);
     float thin = 1.0 - smoothstep(0.08, 0.3, abs(fract((v_uv.x + 1.0) * 0.5 * columns) - 0.5));
-    alpha = present * line * thin * 0.55;
-    color = vec3(0.55, 0.7, 1.0);
+    alpha = present * line * thin * 0.9;
+    color = vec3(0.16, 0.46, 0.98); // a clear blue: readable over the city and over the dark clouds
   }
   alpha *= shape * v_alpha;
   if (alpha < 0.01) discard;

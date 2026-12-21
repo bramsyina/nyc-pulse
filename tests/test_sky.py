@@ -77,6 +77,15 @@ def test_rain_clouds_sit_over_the_radar_and_get_darker_with_heavier_rain(js):
     assert abs(light["x"] - x) < 1500 and abs(light["y"] - y) < 1500
 
 
+def test_white_clouds_stay_out_of_the_storm(js):
+    cells = "[[-73.985, 40.74, 12.0, 'rain'], [-73.955, 40.74, 60.0, 'rain']]"
+    clouds = scene(js, {"text": "Mostly Cloudy"}, cells)["clouds"]
+    rain = [c for c in clouds if c["fall"] > 0]
+    white = [c for c in clouds if c["fall"] == 0]
+    assert len(rain) == 2
+    assert all((w["x"] - r["x"]) ** 2 + (w["y"] - r["y"]) ** 2 > 3000 ** 2 for w in white for r in rain)
+
+
 def test_snow_clouds_are_their_own_kind(js):
     cloud, = js("return rainClouds([[-73.98, 40.75, 2.0, 'snow'], [-73.97, 40.75, 1.0, 'snow']], 0.01)")
     assert cloud["snow"] is True

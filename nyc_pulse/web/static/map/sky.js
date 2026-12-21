@@ -134,7 +134,7 @@ export function rainClouds(cells, step) {
     const y = cy + (cellRandom(g.i, g.j, 9) - 0.5) * spread;
     clouds.push({
       x, y,
-      size: 380 + 170 * Math.sqrt(g.count), // radius: a full group of 9 cells is about 2.7 km wide
+      size: 250 + 115 * Math.sqrt(g.count), // radius; with gaps between them, so the city stays visible
       level,
       snow: g.snow > g.weight / 2,
       rate: Math.round(g.max * 10) / 10,
@@ -161,13 +161,16 @@ export function zoomFade(zoom) {
   return 1 - ((zoom - 14) / 2.5) * 0.82;
 }
 
+const CLEAR_OF_RAIN_M = 3200; // no white clouds in between the rain clouds: they'd hide the storm's shape
+
 /** Everything clouds.js needs to draw, for one moment and view. */
 export function skyScene({ hour, cells, step, view, seconds, zoom, stale }) {
   const cover = skyCover(hour);
   const drift = windDrift(hour);
   const rain = stale ? [] : rainClouds(cells, step); // old radar isn't shown as falling now
   // Under rain the fair clouds would only clutter: a lighter sky around the wet areas.
-  const fair = fairClouds(rain.length ? Math.min(cover, 0.35) : cover, view, seconds, drift);
+  const fair = fairClouds(rain.length ? Math.min(cover, 0.35) : cover, view, seconds, drift)
+    .filter((c) => !rain.some((r) => Math.hypot(c.x - r.x, c.y - r.y) < CLEAR_OF_RAIN_M));
   const fade = zoomFade(zoom);
   return {
     fade,
