@@ -25,7 +25,11 @@
   --led-font: "Doto", ui-monospace, monospace;
   --aero-font: "Nunito", "Segoe UI", system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* How far the installed iPhone app's viewport stops short of the screen's
+     bottom edge (set by fitInstalledScreen in install.js; 0 elsewhere). */
+  --screen-gap: 0px;
+  /* The part of the home-bar area that's still inside our viewport. */
+  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--screen-gap)));
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 }
@@ -50,7 +54,10 @@ body[data-world="street"] {
   font-family: var(--aero-font);
 }
 
-.map { position: fixed; inset: 0; }
+/* The map runs edge to edge: under the notch, and down past the viewport to
+   the real bottom of the screen in the installed iPhone app. */
+.map { position: fixed; inset: 0; bottom: calc(-1 * var(--screen-gap)); }
+.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { margin-bottom: var(--screen-gap); }
 
 /* A faint dot-matrix screen over the whole underground world, like looking
    at the map through an LED panel. Very subtle; skipped on Low graphics. */
@@ -67,7 +74,7 @@ body[data-world="underground"][data-gfx="high"] .map::after {
 
 /* --- street-level sky decoration: a soft sun and a few drifting bubbles --- */
 
-.sky-fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 0.8s; }
+.sky-fx { position: fixed; inset: 0; bottom: calc(-1 * var(--screen-gap)); pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 0.8s; }
 body[data-world="street"] .sky-fx { opacity: 1; }
 body[data-gfx="low"] .sky-fx i { display: none; }
 
@@ -454,6 +461,9 @@ body[data-world="street"] .led-screen { color: var(--amber); font-family: var(--
   margin-left: -1px;
   background: linear-gradient(#fff, rgba(255, 255, 255, 0));
 }
+/* Faded out while it would sit under a HUD control (tuckHubs in app.js). */
+.chip { transition: opacity 0.2s; }
+.chip.under-hud { opacity: 0; pointer-events: none; }
 .chip:hover { box-shadow: 0 8px 22px rgba(20, 140, 190, 0.4), inset 0 1px 0 #fff, 0 0 0 3px rgba(80, 200, 235, 0.35); }
 .chip-name { font-weight: 900; font-size: 0.72rem; letter-spacing: 0.02em; white-space: nowrap; }
 .chip-times { display: flex; gap: 0.4rem; font-weight: 800; font-size: 0.72rem; white-space: nowrap; }

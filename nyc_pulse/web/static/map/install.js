@@ -34,7 +34,7 @@ function isPhone() {
   return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
 }
 
-function isIOS() {
+export function isIOS() {
   // iPads report themselves as Macs; a Mac with touch is an iPad.
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
@@ -85,6 +85,28 @@ export function setupInstallHint(hint) {
   });
 
   if (visits >= 2) setTimeout(show, DELAY_MS);
+}
+
+// Installed on an iPhone, the page can end above the bottom of the screen:
+// with a see-through status bar, iOS gives the page a viewport that's shorter
+// than the screen and fills the strip below with the page background (a
+// black or light-blue bar behind the home bar). We measure that strip and
+// let the map run on underneath it; the controls stay inside the safe area
+// (see --screen-gap in map.css). Only on iOS: Android's screen size includes
+// its own system bars, which the page can't draw under anyway.
+export function fitInstalledScreen() {
+  if (!isInstalled() || !isIOS()) return;
+  const root = document.documentElement;
+  const update = () => {
+    const portrait = innerHeight >= innerWidth;
+    const screenHeight = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    const gap = Math.round(screenHeight - innerHeight);
+    // A big difference isn't this strip (e.g. the keyboard is open): leave it.
+    root.style.setProperty("--screen-gap", `${gap > 0 && gap < 120 ? gap : 0}px`);
+  };
+  update();
+  addEventListener("resize", update);
+  addEventListener("orientationchange", () => setTimeout(update, 300));
 }
 
 // The service worker: quick starts, an offline page, and updates on next open.

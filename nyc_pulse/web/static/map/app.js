@@ -18,7 +18,7 @@ import {
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
 import { agoText, oldText } from "./fields.js";
-import { isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
+import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { Track, TrainsLayer } from "./trains.js";
 import { Weather } from "./weather.js";
 
@@ -644,8 +644,37 @@ function showHubs() {
     if (world === "street") marker.addTo(map);
     else marker.remove();
   }
-  if (world === "street") refreshHubs();
-  else clearTimeout(hubTimer);
+  if (world === "street") {
+    refreshHubs();
+    tuckHubs();
+  } else clearTimeout(hubTimer);
+}
+
+// Live-times chips never sit under the HUD: one peeking out from behind the
+// weather chip looks broken. As the map moves, a chip that touches a control
+// fades out (and can't be tapped) until it's back in the open.
+const HUD = ".brand, .hud-actions > *, #sky-chip:not([hidden]), .hud-bottom > :not([hidden]), "
+  + ".panel:not([hidden]), #install-hint:not([hidden]), .maplibregl-ctrl";
+let hudRects = [];
+let hudMeasured = 0;
+
+function touches(a, b, margin = 6) {
+  return a.left < b.right + margin && a.right > b.left - margin && a.top < b.bottom + margin && a.bottom > b.top - margin;
+}
+
+function tuckHubs() {
+  if (world !== "street") return;
+  const now = performance.now();
+  // The HUD rarely changes, so measure it at most twice a second.
+  if (now - hudMeasured > 500) {
+    hudRects = [...document.querySelectorAll(HUD)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+    hudMeasured = now;
+  }
+  for (const { marker } of hubChips.values()) {
+    const chip = marker.getElement();
+    const box = chip.getBoundingClientRect();
+    chip.classList.toggle("under-hud", hudRects.some((r) => touches(box, r)));
+  }
 }
 
 // --- live data -----------------------------------------------------------------------
@@ -783,6 +812,7 @@ if (showTastePanel) {
 tickClock();
 setInterval(tickClock, 10_000);
 registerServiceWorker();
+fitInstalledScreen();
 if (isInstalled()) document.body.dataset.installed = "true";
 
 map.once("load", async () => {
@@ -808,7 +838,13 @@ map.once("load", async () => {
       renderDataNote();
     },
   });
-  map.on("moveend", () => weather.updateChip());
+  map.on("moveend", () => {
+    weather.updateChip();
+    hudMeasured = 0; // the chip's text may have changed its size
+    tuckHubs();
+  });
+  map.on("move", tuckHubs);
+  addEventListener("resize", () => { hudMeasured = 0; tuckHubs(); });
   applyGraphics();
   refreshStatus();
   weather.refresh();

@@ -63,6 +63,15 @@ def test_pages_link_the_manifest_and_the_apple_icon(client):
     assert "viewport-fit=cover" in page  # full screen on iPhone, around the notch
 
 
+def test_installed_iphone_app_runs_edge_to_edge():
+    css = (STATIC / "map" / "map.css").read_text(encoding="utf-8")
+    js = (STATIC / "map" / "install.js").read_text(encoding="utf-8")
+    # The map reaches the real bottom of the screen; controls stay in the safe area.
+    assert ".map { position: fixed; inset: 0; bottom: calc(-1 * var(--screen-gap)); }" in css
+    assert "--safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--screen-gap)));" in css
+    assert "export function fitInstalledScreen()" in js
+
+
 def test_install_hint_starts_hidden(client):
     page = client.get("/").get_data(as_text=True)
     assert re.search(r'<aside id="install-hint"[^>]*\bhidden\b', page)
