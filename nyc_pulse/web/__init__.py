@@ -4,6 +4,7 @@ It only reads from the database, so a slow or broken MTA feed never makes
 the page slow. Run it with:  python -m nyc_pulse.web
 """
 
+import mimetypes
 from datetime import datetime, timezone
 
 from flask import Flask
@@ -13,12 +14,18 @@ from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.web.alerts import with_badges
 from nyc_pulse.web.api import api
 from nyc_pulse.web.health import health
+from nyc_pulse.web.map_api import map_api
 from nyc_pulse.web.pages import pages
 from nyc_pulse.web.security import install_security
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# The map library is a JavaScript module (.mjs). Browsers only run it when it's
+# sent as JavaScript, and not every system's MIME list knows .mjs.
+mimetypes.add_type("text/javascript", ".mjs")
 
 
 def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
@@ -30,6 +37,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
 
     app.register_blueprint(pages)
     app.register_blueprint(api)
+    app.register_blueprint(map_api)
     app.register_blueprint(health)
     install_security(app)
 
