@@ -97,6 +97,20 @@ def test_tree_size_and_kind():
     assert trees.kind_of(None) == trees.ROUND
 
 
+def test_no_tree_crown_is_greyish():
+    # Pink mixed into green once made 6% of the trees grey.
+    from pathlib import Path
+
+    script = (Path(build.__file__).resolve().parents[1] / "web" / "static" / "map" / "forest.js").read_text(encoding="utf-8")
+    for name in ("GREENS", "BLOSSOMS"):
+        line = next(line for line in script.splitlines() if line.startswith(f"export const {name} ="))
+        colors = json.loads(line.split("=", 1)[1].strip().rstrip(";"))
+        assert len(colors) == 3
+        for color in colors:
+            assert 1 - min(color) / max(color) > 0.2, (name, color)  # saturation
+    assert "mix(leaf" not in script
+
+
 def test_tree_greens_are_fixed_per_place():
     assert trees.green_of(-73.97, 40.78) == trees.green_of(-73.97, 40.78)
     assert {trees.green_of(-73.97 + i * 1e-4, 40.78) for i in range(50)} == {0, 1, 2}

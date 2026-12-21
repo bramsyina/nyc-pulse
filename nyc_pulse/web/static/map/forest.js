@@ -16,6 +16,12 @@ const MAX_TREES = { high: 60_000, low: 12_000 };
 const CROWN_M = [5, 7, 10, 13]; // crown width (meters) per size class
 const FLOATS = 6; // pos 2, size, kind, green, seed
 
+// Crown colors, red/green/blue from 0 to 1. Blossom has its own pinks: mixing
+// pink into a green gives grey (they cancel out), which is what we had first.
+export const GREENS = [[0.30, 0.76, 0.35], [0.18, 0.63, 0.31], [0.50, 0.84, 0.37]];
+export const BLOSSOMS = [[1.00, 0.62, 0.79], [0.98, 0.52, 0.72], [1.00, 0.74, 0.86]];
+const glsl = (colors) => `vec3[3](${colors.map((c) => `vec3(${c.map((v) => v.toFixed(3)).join(", ")})`).join(", ")})`;
+
 const VERTEX = `#version 300 es
 uniform mat4 u_matrix;
 uniform float u_px_per_m;     // device pixels per meter at the middle of the screen
@@ -70,9 +76,11 @@ void main() {
   float trunk = step(abs(p.x), 0.09) * step(p.y, -0.3) * step(-0.98, p.y);
   if (crown < 0.5 && trunk < 0.5) discard;
 
-  vec3 greens[3] = vec3[3](vec3(0.30, 0.76, 0.35), vec3(0.18, 0.63, 0.31), vec3(0.50, 0.84, 0.37));
-  vec3 leaf = greens[int(v_green + 0.5)];
-  if (kind == 3 && fract(v_seed * 7.0) > 0.45) leaf = mix(leaf, vec3(1.0, 0.72, 0.84), 0.6); // some blossom
+  vec3 greens[3] = ${glsl(GREENS)};
+  vec3 blossoms[3] = ${glsl(BLOSSOMS)};
+  int shade = int(v_green + 0.5);
+  bool blossom = kind == 3 && fract(v_seed * 7.0) > 0.45; // about half of the flowering kinds
+  vec3 leaf = blossom ? blossoms[shade] : greens[shade];
   vec3 color;
   if (crown > 0.5) {
     // Lit from the top left, darker underneath, with a glossy highlight.
