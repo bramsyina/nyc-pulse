@@ -17,6 +17,10 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 grep -q '^COMPOSE_FILE=docker-compose.prod.yml' .env || fail ".env must contain COMPOSE_FILE=docker-compose.prod.yml"
 [[ -f deploy/certs/origin.pem && -f deploy/certs/origin.key ]] || fail "certificate missing in deploy/certs/ (docs/DEPLOY.md, step 2)"
 
+# Docker makes a missing mount folder itself, but as root, and then the tiles
+# job (which runs as us) couldn't write to it. So make it before anything starts.
+mkdir -p city-tiles logs
+
 echo "1/6 Getting the newest code"
 if [[ "${SKIP_GIT_PULL:-}" == "1" ]]; then
   echo "    skipped (SKIP_GIT_PULL=1; CI tests this script on the commit it checked out)"
@@ -51,7 +55,6 @@ if command -v crontab > /dev/null && ! grep -qF "scripts/backup.sh" <<< "$(cront
 fi
 # The city tiles: monthly, on the 2nd at 08:15 UTC (3:15 or 4:15 at night in
 # New York, after the backup). Added once, like the backup.
-mkdir -p city-tiles logs
 tiles_line="15 8 2 * * cd $PWD && scripts/build-tiles.sh >> $PWD/logs/build-tiles.log 2>&1"
 if command -v crontab > /dev/null && ! grep -qF "scripts/build-tiles.sh" <<< "$(crontab -l 2>/dev/null || true)"; then
   (crontab -l 2>/dev/null || true; echo "$tiles_line") | crontab -

@@ -170,6 +170,37 @@ jobs:
           site -o /dev/null -w '%{http_code} %{redirect_url}\n' http://nycpulse.dev/lines/A | grep -E '^30[18] https://nycpulse.dev/lines/A$'
           site -o /dev/null -w '%{http_code} %{redirect_url}\n' https://www.nycpulse.dev/lines/A | grep -E '^30[18] https://nycpulse.dev/lines/A$'
 
+      - name: City tiles (the job container, switching, and Caddy serving them)
+        run: |
+          # Two tiny hand-made tile sets instead of a real build: no big downloads in CI.
+          for v in 20260101-000000 20260201-000000; do
+            mkdir -p "city-tiles/$v/15/9650"
+            printf 'tile of %s' "$v" | gzip -n > "city-tiles/$v/15/9650/12320.pbf"
+            echo "{\"version\": \"$v\", \"minzoom\": 10, \"maxzoom\": 15, \"bounds\": [-74.3, 40.4, -73.7, 40.9]}" > "city-tiles/$v/info.json"
+          done
+          printf '' | gzip -n > city-tiles/empty.pbf
+          # The real script, container, user and folder permissions.
+          scripts/build-tiles.sh --use 20260201-000000
+          scripts/build-tiles.sh --list | grep -F '20260201-000000 (live)'
+          # Too little disk: it must stop with an error and leave the live tiles alone.
+          if scripts/build-tiles.sh --min-free-gb 100000; then echo "should have stopped"; exit 1; fi
+          grep -qF 20260201-000000 city-tiles/current.json
+
+          site() { curl --silent --show-error --insecure --resolve nycpulse.dev:443:127.0.0.1 "$@"; }
+          site --fail https://nycpulse.dev/api/map/city | grep -F '/tiles/20260201-000000/{z}/{x}/{y}.pbf'
+          tile=https://nycpulse.dev/tiles/20260201-000000/15/9650
+          [ "$(site --fail --compressed "$tile/12320.pbf")" = "tile of 20260201-000000" ]
+          headers="$(site -D - -o /dev/null "$tile/12320.pbf")"
+          echo "$headers"
+          grep -qi '^content-encoding: gzip' <<< "$headers"
+          grep -qi '^cache-control: public, max-age=31536000, immutable' <<< "$headers"
+          grep -qi '^content-type: application/x-protobuf' <<< "$headers"
+          # Open water: an empty tile, not an error. Anything else in the folder: 404.
+          [ -z "$(site --fail --compressed "$tile/1.pbf")" ]
+          for path in current.json 20260201-000000/info.json _work/x; do
+            [ "$(site -o /dev/null -w '%{http_code}' "https://nycpulse.dev/tiles/$path")" = 404 ]
+          done
+
       - name: Only Caddy listens publicly
         run: |
           ss -ltn
