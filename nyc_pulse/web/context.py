@@ -9,6 +9,8 @@ from datetime import datetime
 from flask import current_app
 from sqlalchemy.orm import Session
 
+from nyc_pulse.thresholds import STALE_AFTER
+
 
 def db_session() -> Session:
     return current_app.config["SESSION_FACTORY"]()
@@ -23,3 +25,13 @@ def iso(moment: datetime | None) -> str | None:
     if moment is None:
         return None
     return moment.isoformat().replace("+00:00", "Z")
+
+
+def data_age(moment: datetime, data_time: datetime | None) -> dict:
+    """How old a source's data is, and whether that's too old to show as live."""
+    age = max(0, round((moment - data_time).total_seconds())) if data_time else None
+    return {
+        "data_time": round(data_time.timestamp()) if data_time else None,
+        "age_seconds": age,
+        "stale": age is None or age > STALE_AFTER.total_seconds(),
+    }

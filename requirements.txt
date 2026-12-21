@@ -1,6 +1,8 @@
 # Live subway data (MTA GTFS-realtime, no API key needed)
 nyct-gtfs==2.1.0
 requests==2.34.2
+# Decodes NOAA's radar files (their numbers are packed as PNG pictures)
+Pillow==13.0.0
 
 # Database layer: SQLite locally, PostgreSQL online (same code, other DATABASE_URL)
 SQLAlchemy==2.1.10

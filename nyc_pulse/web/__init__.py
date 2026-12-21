@@ -18,6 +18,7 @@ from nyc_pulse.web.health import health
 from nyc_pulse.web.map_api import map_api
 from nyc_pulse.web.pages import pages
 from nyc_pulse.web.security import install_security
+from nyc_pulse.web.weather_api import weather_api
 
 
 def utc_now() -> datetime:
@@ -40,6 +41,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.register_blueprint(api)
     app.register_blueprint(map_api)
     app.register_blueprint(bikes_api)
+    app.register_blueprint(weather_api)
     app.register_blueprint(health)
     install_security(app)
 

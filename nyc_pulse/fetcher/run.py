@@ -7,6 +7,8 @@ Slower jobs run on their own timers inside the same loop:
     schedule   every 6 hours  re-download the timetable, but only if it's a week old
     bikes      every cycle    Citi Bike station status (never sooner than its ttl)
     bike stations every hour  Citi Bike station places, only if they changed
+    radar      every 4 min    NOAA MRMS rain and snow around the city
+    forecast   every 30 min   National Weather Service hourly forecast, 6 areas
     cleanup    every hour     delete raw data older than a few days
 
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
@@ -34,6 +36,7 @@ from nyc_pulse.fetcher.parse import parse_feed
 from nyc_pulse.fetcher.schedule import refresh_schedule
 from nyc_pulse.fetcher.service_alerts import fetch_service_alerts
 from nyc_pulse.fetcher.store import record_failed_run, save_feed
+from nyc_pulse.fetcher.weather import fetch_forecasts, fetch_radar
 from nyc_pulse.lines import FEEDS
 from nyc_pulse.migrate import upgrade_database
 
@@ -125,6 +128,8 @@ def default_jobs() -> list[Job]:
         Job("schedule", timedelta(hours=6), refresh_schedule),
         Job("bike stations", timedelta(hours=1), refresh_stations),
         Job("bikes", timedelta(0), fetch_bike_status),  # paced by the feed's own ttl
+        Job("radar", timedelta(minutes=4), fetch_radar),
+        Job("forecast", timedelta(minutes=30), fetch_forecasts),
         Job("cleanup", timedelta(hours=1), clean_up),
     ]
 

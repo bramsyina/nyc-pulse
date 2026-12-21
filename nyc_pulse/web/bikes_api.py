@@ -26,7 +26,7 @@ from nyc_pulse.areas import area_outline
 from nyc_pulse.db import BikeHourly, BikeStation, BikeStatus, SourceData
 from nyc_pulse.fetcher.bikes import station_state
 from nyc_pulse.timeutil import floor_hour, hour_of_week
-from nyc_pulse.web.context import db_session, iso, now
+from nyc_pulse.web.context import data_age, db_session, iso, now
 from nyc_pulse.web.security import error_response
 
 bikes_api = Blueprint("bikes_api", __name__, url_prefix="/api/bikes")
@@ -111,16 +111,6 @@ def build_areas(rows: list[tuple[BikeStation, BikeStatus]]) -> list[list]:
         [area, c["stations"], c["bikes"], c["ebikes"], c["empty"], area_level(c["stations"], c["bikes"], c["empty"])]
         for area, c in sorted(totals.items())
     ]
-
-
-def data_age(moment, data_time) -> dict:
-    """How old the data is, and whether that's too old to call it live."""
-    age = round((moment - data_time).total_seconds()) if data_time else None
-    return {
-        "data_time": round(data_time.timestamp()) if data_time else None,
-        "age_seconds": age,
-        "stale": age is None or age > thresholds.STALE_AFTER.total_seconds(),
-    }
 
 
 @bikes_api.get("/status")
