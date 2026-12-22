@@ -26,11 +26,11 @@ export const STATE_WORDS = {
 export const BIKE_CREDIT = "Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.";
 
 const STYLE_LAYERS = {
-  bubbles: ["st-bikes-halo", "st-bikes-bubble", "st-bikes-shine", "st-bikes-count"],
+  bubbles: ["st-bikes-bubble", "st-bikes-shine", "st-bikes-halo", "st-bikes-alert", "st-bikes-alert-shine", "st-bikes-count"],
   pins: ["st-bikes-pin"],
   glow: ["st-bikes-glow", "st-bikes-glow-core", "st-bikes-count"],
 };
-export const CLICKABLE_LAYERS = ["st-bikes-bubble", "st-bikes-pin", "st-bikes-glow-core"];
+export const CLICKABLE_LAYERS = ["st-bikes-alert", "st-bikes-bubble", "st-bikes-pin", "st-bikes-glow-core"];
 export const AREA_LAYER = "st-bike-areas";
 const ALL_LAYERS = ["st-bike-areas", "st-bike-areas-line", ...new Set(Object.values(STYLE_LAYERS).flat())];
 
@@ -57,13 +57,6 @@ function stationsOpacity(value, stale) {
   const factor = stale ? 0.4 : 1;
   const scaled = typeof value === "number" ? value * factor : ["*", factor, value];
   return ["interpolate", ["linear"], ["zoom"], STATIONS_FROM, 0, STATIONS_FULL, scaled];
-}
-
-// Normal stations are faint in the middle zoom; empty and full ones keep their strength.
-function calmOpacity(normal, closed, stale) {
-  const factor = stale ? 0.4 : 1;
-  const strength = (calm) => ["*", factor, ["case", CLOSED, closed * (calm ? 0.7 : 1), ALERT, normal, ["*", normal, calm ? 0.6 : 1]]];
-  return ["interpolate", ["linear"], ["zoom"], STATIONS_FROM, 0, STATIONS_FULL, strength(true), 15.2, strength(true), CLOSE_BY, strength(false)];
 }
 
 function byZoom(...stops) {
@@ -113,7 +106,38 @@ function pinImage(color, closed) {
 
 // --- layers ---------------------------------------------------------------------------------
 
+// A glossy bubble: the colored circle and its white shine. Closed stations are see-through grey, without a shine.
+function bubble(id, shineId, filter, { radius, stroke, shine, opacity }) {
+  return [
+    {
+      id, type: "circle", source: "bikes", filter,
+      paint: {
+        "circle-color": ["case", CLOSED, "rgba(166, 175, 184, 0.57)", COLOR],
+        "circle-radius": radius,
+        "circle-stroke-color": ["case", CLOSED, "rgba(221, 226, 230, 0.6)", "#ffffff"],
+        "circle-stroke-width": stroke,
+        "circle-opacity": opacity(0.96),
+        "circle-stroke-opacity": opacity(1),
+        "circle-pitch-alignment": "viewport",
+      },
+    },
+    {
+      id: shineId, type: "circle", source: "bikes", filter: ["all", filter, ["!", CLOSED]],
+      paint: {
+        "circle-color": "#ffffff",
+        "circle-radius": shine,
+        "circle-translate": byZoom(14, ["literal", [-1, -1.3]], 16, ["literal", [-2.6, -3]], 17.5, ["literal", [-4, -4.6]]),
+        "circle-translate-anchor": "viewport",
+        "circle-blur": 0.35,
+        "circle-opacity": opacity(0.72),
+        "circle-pitch-alignment": "viewport",
+      },
+    },
+  ];
+}
+
 function layerDefinitions(stale) {
+  const live = stale ? 0.4 : 1; // old data is drawn faint
   const text = {
     "text-field": ["to-string", ["get", "bikes"]],
     "text-font": ["Nunito ExtraBold"],
@@ -133,7 +157,15 @@ function layerDefinitions(stale) {
       id: "st-bike-areas-line", type: "line", source: "bike-areas", maxzoom: 14.2, filter: AREA_ALERT,
       paint: { "line-color": AREA_COLOR, "line-width": byZoom(11, 0.8, 14, 1.6), "line-opacity": byZoom(11, 0.5, STATIONS_FROM, 0.7, STATIONS_FULL, 0) },
     },
-    // Bubbles: a halo for empty and full stations, the bubble, and a white shine.
+    // Bubbles. Normal and empty/full stations have their own layers, so each size depends on the
+    // zoom alone. (One layer with "zoom and state" is sized per map tile, and in a tilted view
+    // the tiles close to you are a zoom ahead: big bubbles among small dots.)
+    ...bubble("st-bikes-bubble", "st-bikes-shine", ["!", ALERT], {
+      radius: byZoom(14, 2.4, 15.2, 4.2, CLOSE_BY, 9.5, 17.5, 13.5),
+      stroke: byZoom(14, 0.4, 15.2, 0.8, CLOSE_BY, 1.6, 17.5, 2),
+      shine: byZoom(15.2, 0, CLOSE_BY, 3.5, 17.5, 5),
+      opacity: (value) => ["interpolate", ["linear"], ["zoom"], STATIONS_FROM, 0, STATIONS_FULL, 0.6 * value * live, 15.2, 0.6 * value * live, CLOSE_BY, value * live],
+    }),
     {
       id: "st-bikes-halo", type: "circle", source: "bikes", filter: ALERT,
       paint: {
@@ -144,30 +176,12 @@ function layerDefinitions(stale) {
         "circle-pitch-alignment": "viewport",
       },
     },
-    {
-      id: "st-bikes-bubble", type: "circle", source: "bikes",
-      paint: {
-        "circle-color": COLOR,
-        "circle-radius": byZoom(14, ["case", ALERT, 5.5, 2.4], 15.2, ["case", ALERT, 8.5, 4.2], CLOSE_BY, ["case", ALERT, 11.5, 9.5], 17.5, ["case", ALERT, 16, 13.5]),
-        "circle-stroke-color": ["case", CLOSED, "#dde2e6", "#ffffff"],
-        "circle-stroke-width": byZoom(14, ["case", ALERT, 1.6, 0.4], CLOSE_BY, ["case", ALERT, 2.4, 1.6], 17.5, ["case", ALERT, 3, 2]),
-        "circle-opacity": calmOpacity(0.96, 0.55, stale),
-        "circle-stroke-opacity": calmOpacity(1, 0.6, stale),
-        "circle-pitch-alignment": "viewport",
-      },
-    },
-    {
-      id: "st-bikes-shine", type: "circle", source: "bikes", filter: ["!", CLOSED],
-      paint: {
-        "circle-color": "#ffffff",
-        "circle-radius": byZoom(14, ["case", ALERT, 1.8, 0], 15.2, ["case", ALERT, 2.6, 0], CLOSE_BY, 3.5, 17.5, 5),
-        "circle-translate": byZoom(14, ["literal", [-1, -1.3]], 16, ["literal", [-2.6, -3]], 17.5, ["literal", [-4, -4.6]]),
-        "circle-translate-anchor": "viewport",
-        "circle-blur": 0.35,
-        "circle-opacity": stationsOpacity(0.72, stale),
-        "circle-pitch-alignment": "viewport",
-      },
-    },
+    ...bubble("st-bikes-alert", "st-bikes-alert-shine", ALERT, {
+      radius: byZoom(14, 5.5, 15.2, 8.5, CLOSE_BY, 11.5, 17.5, 16),
+      stroke: byZoom(14, 1.6, 17.5, 3),
+      shine: byZoom(14, 1.8, CLOSE_BY, 3.5, 17.5, 5),
+      opacity: (value) => stationsOpacity(value, stale),
+    }),
     // Pins.
     {
       id: "st-bikes-pin", type: "symbol", source: "bikes",
@@ -204,7 +218,7 @@ function layerDefinitions(stale) {
           17.5, ["*", 9, ["sqrt", ["+", 1, ["get", "bikes"]]]],
         ),
         "circle-blur": 1,
-        "circle-opacity": calmOpacity(["case", ALERT, 0.75, 0.55], 0, stale),
+        "circle-opacity": stationsOpacity(["case", ALERT, 0.75, 0.55], stale),
         "circle-pitch-alignment": "map",
       },
     },

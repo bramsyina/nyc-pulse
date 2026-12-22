@@ -488,7 +488,7 @@ async function openStation(stationId, name) {
     try {
       const data = await getJSON(`/api/stations/${encodeURIComponent(stationId)}/arrivals`);
       // With a problem, fewer trains: then the bikes and notes below stay in view.
-      const items = data.arrivals.slice(0, troubledHere().length ? 5 : 8).map((arrival) =>
+      const items = data.arrivals.slice(0, troubledHere().length ? 4 : 8).map((arrival) =>
         element("li", { class: `led-row${arrival.delayed ? " delayed" : ""}` },
           badge(arrival.line, arrival.label),
           element("span", { class: "led-dest", text: (arrival.headsign || "").toUpperCase() }),
