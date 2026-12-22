@@ -63,6 +63,7 @@ export class Weather {
     if (!this.settings.visible) return; // switched off in the layers menu: don't ask for it
     try {
       this.data = await this.getJSON("/api/weather/now");
+      this.loadedAt = Date.now();
       this.draw();
     } catch {
       /* keep the last weather; try again later */
@@ -76,6 +77,16 @@ export class Weather {
 
   get radar() {
     return this.data?.radar ?? null;
+  }
+
+  /** The radar's wet cells right now, or none when the picture is too old to call live
+      (or the weather is switched off, and so no longer refreshed). */
+  get liveCells() {
+    if (!this.settings.visible) return [];
+    if (this.demo) return demoWeather(this.demo).radar.cells;
+    const radar = this.radar;
+    if (!radar || radar.stale || Date.now() - this.loadedAt > 10 * 60_000) return [];
+    return radar.cells;
   }
 
   /** Does the map need to keep repainting (drifting clouds, falling rain)? */
@@ -125,7 +136,7 @@ export class Weather {
       // The radar knows better than the forecast what's falling right now.
       condition = falling.kind === "snow" ? "snow" : falling.kind === "rain" ? "rain" : "storm";
       const what = { rain: "rain", snow: "snow", storm: "storms", hail: "hail" }[falling.kind] ?? "rain";
-      word = `${intensityWord(falling.rate)} ${what} now`.replace(/^./, (c) => c.toUpperCase());
+      word = `${intensityWord(falling.rate, falling.kind)} ${what} now`.replace(/^./, (c) => c.toUpperCase());
     }
     const underground = this.settings.world === "underground";
     const temp = now ? `${now.temp_f}°` : "";
@@ -152,7 +163,7 @@ export class Weather {
     const radar = this.radar;
     const nodes = [];
     if (here?.falling) {
-      nodes.push(el("p", { class: "wx-now" }, `${intensityWord(here.falling.rate).replace(/^./, (c) => c.toUpperCase())} ${here.falling.kind} right here now (${here.falling.rate} mm per hour).`));
+      nodes.push(el("p", { class: "wx-now" }, `${intensityWord(here.falling.rate, here.falling.kind).replace(/^./, (c) => c.toUpperCase())} ${here.falling.kind} right here now (${here.falling.rate} mm per hour).`));
     }
     if (radar) {
       nodes.push(el("p", { class: `wx-radar${radar.stale ? " stale" : ""}`, text: radar.stale

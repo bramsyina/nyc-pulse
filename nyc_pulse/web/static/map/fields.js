@@ -9,6 +9,9 @@
 
 export const RAIN_LEVELS = [0.1, 2.5, 7.6, 50]; // light, moderate, heavy, violent (mm/h)
 export const SNOWY = new Set(["snow"]);
+// Snow, measured as melted water, counts as heavy much sooner than rain does
+// (WMO Guide No. 8, volume I, chapter 14: 1 and 5 mm/h).
+const SNOW_WORD_LEVELS = [0.1, 1, 5];
 
 export function levelOf(rate) {
   let level = 0;
@@ -16,8 +19,9 @@ export function levelOf(rate) {
   return level; // 0 = dry, 1 = light ... 4 = violent
 }
 
-export function intensityWord(rate) {
-  return ["dry", "light", "moderate", "heavy", "violent"][levelOf(rate)];
+export function intensityWord(rate, kind = "rain") {
+  const level = SNOWY.has(kind) ? SNOW_WORD_LEVELS.filter((from) => rate >= from).length : levelOf(rate);
+  return ["dry", "light", "moderate", "heavy", "violent"][level];
 }
 
 // The wet cells on a grid, separately for rain and for snow.

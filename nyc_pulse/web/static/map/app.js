@@ -18,7 +18,8 @@ import {
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
 import { City } from "./city.js";
-import { EVENT_LAYERS, Events } from "./events.js";
+import { bigEventEnding, bikesNear, closestStop, endingText, heavyWeatherAt, troubledLines } from "./connections.js";
+import { bikeRow, EVENT_LAYERS, Events } from "./events.js";
 import { agoText, kmBetween, oldText } from "./fields.js";
 import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { LAYERS_KEY, readLayers, writeLayers } from "./layers.js";
@@ -417,18 +418,77 @@ function panelHead(kicker, title, ...extra) {
     close);
 }
 
+// --- connections: bikes, weather and events around a problem (rules: connections.js) ---
+
+function problemText(id) {
+  const summary = lineSummary(statuses[id]);
+  const real = summary.flag || statuses[id]?.trains_running === 0;
+  return real ? summary.text : "Demo warning"; // only reachable with ?dev&flag=
+}
+
+// The line's problem and heavy weather next to each other. Two facts, no claim about a cause.
+function factsNode(troubled, heavy) {
+  const facts = troubled.map((id) => element("div", { class: "fact" }, badge(id, statuses[id]?.label), element("span", { text: problemText(id) })));
+  if (!heavy) return element("div", { class: "facts" }, ...facts);
+  facts.push(element("div", { class: "fact fact-weather" }, element("span", { class: "fact-kicker", text: "Weather" }),
+    element("span", { text: `${heavy.text} now near ${heavy.stop.properties.name}` })));
+  return element("div", {}, element("div", { class: "facts" }, ...facts),
+    element("p", { class: "ev-small", text: "Two separate facts: we can't tell if they're connected." }));
+}
+
+async function fillBikes(holder, point) {
+  try {
+    const { stations, stale } = await bikes.current();
+    const found = bikesNear(point, stations);
+    const rows = found.map((one) => bikeRow(element, one));
+    if (!rows.length) rows.push(element("p", { class: "ev-small", text: "No Citi Bike station with bikes within walking distance." }));
+    if (stale) rows.unshift(element("p", { class: "ev-small stale", text: "The bike numbers aren't live right now." }));
+    else if (found.length) rows.push(element("p", { class: "ev-small", text: "Walking times are estimates." }));
+    holder.replaceChildren(...rows);
+  } catch {
+    holder.replaceChildren(element("p", { class: "ev-small", text: "Bike numbers aren't available right now." }));
+  }
+}
+
+// What the other layers can add to a station's or a line's panel. The bike list keeps its
+// old rows while new ones load, so the panel doesn't jump every half minute.
+function connectionsBlock() {
+  const ending = element("div");
+  const facts = element("div");
+  const title = element("h3", { class: "ev-day" });
+  const list = element("div", { class: "ev-bikes" });
+  const bikesPart = element("div", { hidden: "" }, title, list);
+  return {
+    node: element("div", {}, ending, facts, bikesPart),
+    // stops: where to look for heavy weather; near: the subway station the bikes are close to.
+    update({ troubled, stops, near, bikeTitle, alwaysSayProblem = false, event = null }) {
+      ending.replaceChildren(...(event ? [element("p", { class: "ev-note" }, element("strong", { text: endingText(event) }), ` · ${event.title}`)] : []));
+      const heavy = troubled.length ? heavyWeatherAt(stops, weather?.liveCells ?? []) : null;
+      facts.replaceChildren(...(troubled.length && (heavy || alwaysSayProblem) ? [factsNode(troubled, heavy)] : []));
+      bikesPart.hidden = !troubled.length || !near || !bikes;
+      if (bikesPart.hidden) return;
+      title.textContent = bikeTitle;
+      fillBikes(list, near.geometry.coordinates);
+    },
+  };
+}
+
 async function openStation(stationId, name) {
   closePanel();
+  const stop = stationPoints.find((station) => station.properties.id === stationId);
+  const connections = connectionsBlock();
+  const troubledHere = () => troubledLines(stop?.properties.lines ?? [], statuses, flagged);
   const rows = element("ol", { class: "led-rows" }, element("li", { class: "led-row muted", text: "LOADING…" }));
   const screen = element("div", { class: "led-screen" }, rows);
   const link = element("a", { class: "panel-link", href: `/board?station=${encodeURIComponent(stationId)}`, text: "FULL BOARD →" });
-  infoPanel.replaceChildren(panelHead("STATION", name.toUpperCase()), screen, link);
+  infoPanel.replaceChildren(panelHead("STATION", name.toUpperCase()), screen, connections.node, link);
   infoPanel.hidden = false;
 
   async function load() {
     try {
       const data = await getJSON(`/api/stations/${encodeURIComponent(stationId)}/arrivals`);
-      const items = data.arrivals.slice(0, 8).map((arrival) =>
+      // With a problem, fewer trains: then the bikes and notes below stay in view.
+      const items = data.arrivals.slice(0, troubledHere().length ? 5 : 8).map((arrival) =>
         element("li", { class: `led-row${arrival.delayed ? " delayed" : ""}` },
           badge(arrival.line, arrival.label),
           element("span", { class: "led-dest", text: (arrival.headsign || "").toUpperCase() }),
@@ -438,8 +498,20 @@ async function openStation(stationId, name) {
       rows.replaceChildren(element("li", { class: "led-row muted", text: error.status === 404 ? "NO DATA FOR THIS STATION" : "COULDN'T LOAD. TRYING AGAIN…" }));
     }
   }
+
+  function connect() {
+    if (!stop) return;
+    const at = stop.geometry.coordinates;
+    const listed = shown.events && events?.data && !events.data.stale ? events.data.events : [];
+    connections.update({
+      troubled: troubledHere(), stops: [stop], near: stop,
+      bikeTitle: "Bikes nearby", alwaysSayProblem: true, event: bigEventEnding(at, listed, Date.now() / 1000),
+    });
+  }
+  // The timer first: closing the panel while it's still loading has to stop it too.
+  panelTimer = setInterval(() => { load(); connect(); }, 30_000);
+  connect();
   await load();
-  panelTimer = setInterval(load, 30_000);
 }
 
 function lineSummary(status) {
@@ -458,8 +530,10 @@ function lineSummary(status) {
   return { text: parts.filter(Boolean).join(" · "), flag: false };
 }
 
-function openLines(lineIds) {
+// near: where you tapped, or the middle of the map. The bikes are at the line's closest station.
+function openLines(lineIds, near = map.getCenter()) {
   closePanel();
+  const connections = connectionsBlock();
   highlighted = lineIds;
   applyLineEmphasis();
   const list = element("ul", { class: "line-list" });
@@ -472,8 +546,17 @@ function openLines(lineIds) {
       element("a", { class: "panel-link", href: `/lines/${encodeURIComponent(id)}`, text: "LINE PAGE →" })));
   }
   const title = lineIds.length > 1 ? lineIds.join(" · ") : (statuses[lineIds[0]]?.name ?? lineIds[0]).toUpperCase();
-  infoPanel.replaceChildren(panelHead(lineIds.length > 1 ? "LINES ON THIS TRACK" : "LINE", title), list);
+  infoPanel.replaceChildren(panelHead(lineIds.length > 1 ? "LINES ON THIS TRACK" : "LINE", title), list, connections.node);
   infoPanel.hidden = false;
+
+  function connect() {
+    const troubled = troubledLines(lineIds, statuses, flagged);
+    const stop = closestStop([near.lng, near.lat], stationPoints, troubled);
+    const stops = stationPoints.filter((station) => station.properties.lines.some((id) => troubled.includes(id)));
+    connections.update({ troubled, stops, near: stop, bikeTitle: `Bikes near ${stop?.properties.name}` }); // the list above already says what's wrong
+  }
+  panelTimer = setInterval(connect, 30_000);
+  connect();
 }
 
 const nyTime = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
@@ -518,8 +601,8 @@ async function openBikeStation(index) {
       body.replaceChildren(element("p", { class: "muted", text: error.status === 404 ? "This station isn't in the data right now." : "Couldn't load. Trying again…" }));
     }
   }
-  await load();
   panelTimer = setInterval(load, 30_000);
+  await load();
 }
 
 // The panel for events.js: the list, a group, or one event (refreshed every half minute).
@@ -613,7 +696,7 @@ map.on("click", (event) => {
   }
   const lineLayers = (world === "underground" ? ["ug-line-leds", "ug-line-core"] : ["st-line"]).filter((id) => map.getLayer(id));
   const track = map.queryRenderedFeatures(box, { layers: lineLayers })[0];
-  if (track) return openLines(parseList(track.properties.lines));
+  if (track) return openLines(parseList(track.properties.lines), event.lngLat);
   closePanel();
 });
 

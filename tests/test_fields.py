@@ -36,6 +36,10 @@ def test_levels_follow_the_usual_rain_words(js):
     assert js("return [0.5, 3, 10, 60].map(intensityWord)") == ["light", "moderate", "heavy", "violent"]
 
 
+def test_snow_is_heavy_sooner_than_rain(js):
+    assert js("return [0.5, 1, 4.9, 5, 60].map((rate) => intensityWord(rate, 'snow'))") == ["light", "moderate", "moderate", "heavy", "heavy"]
+
+
 def test_a_square_is_cut_where_the_rate_crosses_the_threshold(js):
     # Only the south-west corner is wet (4 mm/h): the piece is a triangle that
     # reaches halfway along both edges for a threshold of 2.

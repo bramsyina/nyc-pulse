@@ -9,6 +9,7 @@ Titles and places are outside text: the page inserts them as text only. Links we
 checked when stored and are checked again here.
 """
 
+import re
 import threading
 from datetime import datetime, timedelta
 
@@ -45,6 +46,19 @@ def is_tonight(event: Event, today: str) -> bool:
     return start.hour >= 12 and (end.hour >= EVENING_FROM + 2 or end.date() > start.date())
 
 
+# "Big" only means: the kind of event that is made for a crowd, going by its name. The sources
+# give no visitor numbers, so neither do we. Indoor rooms and children's versions are left out.
+BIG_NAMES = re.compile(r"\b(festival|parade|procession|concert|carnival|fireworks|marathon|\d+k|street fair|caroling|"
+                       r"(tree|menorah) lighting|new year'?s eve|nye)\b", re.I)
+SMALL_NAMES = re.compile(r"\b(kids?|children|toddlers?|workshop|class|rehearsal)\b", re.I)
+SMALL_PLACES = re.compile(r"\b((recreation|nature|community|visitor) center|library|school|museum|house)\b", re.I)
+
+
+def is_big(event: Event) -> bool:
+    title = event.title.replace("’", "'")
+    return bool(BIG_NAMES.search(title)) and not event.quiet and not SMALL_NAMES.search(title) and not SMALL_PLACES.search(event.place)
+
+
 def _seconds(moment: datetime | None) -> int | None:
     return round(moment.timestamp()) if moment else None
 
@@ -54,7 +68,7 @@ def _event(event: Event, today: str) -> dict:
         "id": event.id, "series": event.series, "title": event.title, "category": event.category,
         "day": event.day, "start": _seconds(event.starts_at), "end": _seconds(event.ends_at),
         "place": event.place, "borough": event.borough, "tonight": is_tonight(event, today),
-        "free": event.free, "quiet": event.quiet, "permit_hours": event.permit_hours,
+        "free": event.free, "quiet": event.quiet, "permit_hours": event.permit_hours, "big": is_big(event),
         "url": safe_link(event.url), "sources": event.sources.split(","),
     }
     if event.lat is not None:

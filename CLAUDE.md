@@ -112,8 +112,18 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Event text and links are untrusted: `textContent` only, links only through `events/links.py` (https, official domains). A new source's domains are added there on purpose, one by one.
 - No descriptions, photos, contact names or phone numbers are stored.
 - "Free" only when the source says so. Permit hours may include setting up, and the panel says that.
+- "Big" (`is_big` in `web/events_api.py`) goes by the kind of event in its name. We have no visitor numbers, so never show or predict crowds.
 - The visitor's location is asked only after a tap on "Nearby", lives in a variable in `events.js`, and is never sent or stored. Only the map page may ask (`Permissions-Policy`).
 - Logs go through `redact.py`, so a key can't end up in them.
+
+## Connections (end of week 5)
+
+- The rules live in `static/map/connections.js` (pure, tested in `tests/test_connections.py`); `app.js` only draws them in the station and line panels.
+- Two facts next to each other, **never a cause**: a line's problem and heavy weather are shown side by side with a note saying we can't tell if they're connected.
+- Heavy means 7.6 mm/h of rain, or 5 mm/h of melted water for snow (WMO Guide No. 8, volume I, chapter 14), and only from a radar picture that's still live.
+- "Event ends around ..." needs a big event with a real end time. A permit's end also covers packing up, so it never counts.
+- In the middle zoom, normal bike stations are small dots on purpose, so events win. Keep empty and full ones prominent.
+- Try it: `?dev&flag=G,L&sky=rain`, then tap a G or L station.
 
 ## Quality bar
 

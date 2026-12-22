@@ -34,6 +34,14 @@ const BRIGHT = ["any", TONIGHT, GROUP_TONIGHT];
 // and long-running displays smallest (also tonight's: a Zumba class isn't the headline).
 const size = (scale) => ["*", scale, ["case", BRIGHT, 1.35, IS_GROUP, 0.95, ["boolean", ["get", "quiet"], false], 0.7, 0.88]];
 
+const walk = (km) => `about ${walkMinutes(km)} min walk`;
+
+/** One bike station in a panel: "5 bikes · 12 free docks · E 7 St & Avenue A · about 3 min walk". */
+export function bikeRow(el, { item, km }) {
+  return el("p", { class: "ev-bike" }, el("strong", { text: `${item.bikes} ${item.bikes === 1 ? "bike" : "bikes"}` }),
+    ` · ${item.docks} free ${item.docks === 1 ? "dock" : "docks"} · ${item.name} · ${walk(km).replaceAll(" ", "\u00a0")}`); // the walk stays on one line
+}
+
 export class Events {
   constructor(map, { getJSON, el, badge, panel, stations, bikes, weather, onCount }) {
     Object.assign(this, { map, getJSON, el, badge, panel, stations, bikes, weather, onCount });
@@ -368,10 +376,6 @@ export class Events {
     });
   }
 
-  walk(km) {
-    return `about ${walkMinutes(km)} min walk`;
-  }
-
   trainsNearby(event, body) {
     const { el, badge } = this;
     const stations = nearest([event.lon, event.lat], this.stations(), (s) => s.geometry.coordinates, 3, 2.5);
@@ -382,7 +386,7 @@ export class Events {
     }
     const blocks = stations.map(({ item, km }) => {
       const times = el("span", { class: "ev-trains", text: "…" });
-      body.append(el("div", { class: "ev-stop" }, el("span", { class: "ev-stop-name", text: item.properties.name }), el("span", { class: "ev-small", text: this.walk(km) }), times));
+      body.append(el("div", { class: "ev-stop" }, el("span", { class: "ev-stop-name", text: item.properties.name }), el("span", { class: "ev-small", text: walk(km) }), times));
       return { id: item.properties.id, times };
     });
     return () => blocks.forEach(async ({ id, times }) => {
@@ -405,7 +409,7 @@ export class Events {
       try {
         const { stations, stale } = await this.bikes().current();
         const open = nearest([event.lon, event.lat], stations, (s) => [s.lon, s.lat], 3, 1.2);
-        const lines = open.map(({ item, km }) => el("p", { class: "ev-bike" }, el("strong", { text: `${item.bikes} ${item.bikes === 1 ? "bike" : "bikes"}` }), ` · ${item.docks} free ${item.docks === 1 ? "dock" : "docks"} · ${item.name} · ${this.walk(km)}`));
+        const lines = open.map((found) => bikeRow(el, found));
         if (stale) lines.unshift(el("p", { class: "ev-small stale", text: "The bike numbers aren't live right now." }));
         list.replaceChildren(...(open.length ? lines : [el("p", { class: "ev-small", text: "No Citi Bike station in service close by." })]));
       } catch {

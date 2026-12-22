@@ -332,6 +332,15 @@ body[data-world="street"] .layers-note { display: none; }
 .line-state { font-size: 0.85rem; }
 .line-item.flagged .line-state { color: #ff8a5c !important; }
 
+/* Connections: a problem and the weather side by side. */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.45rem; margin-top: 0.8rem; }
+.fact { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.65rem; border-radius: 10px; background: rgba(255, 106, 61, 0.13); color: #ffb08f; font: 700 0.84rem var(--aero-font); overflow-wrap: anywhere; }
+.fact .badge { flex: none; width: 1.6rem; height: 1.6rem; font-size: 0.9rem; }
+.fact-weather { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; background: rgba(120, 180, 255, 0.13); color: #bcd9ff; }
+.fact-kicker { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+body[data-world="street"] .fact { background: rgba(226, 83, 40, 0.12); color: #9c3010; }
+body[data-world="street"] .fact-weather { background: rgba(43, 109, 200, 0.12); color: #1d4f8f; }
+
 .segmented { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
 .segmented button {
   flex: 1;
