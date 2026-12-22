@@ -18,7 +18,8 @@ import {
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
 import { City } from "./city.js";
-import { agoText, oldText } from "./fields.js";
+import { EVENT_LAYERS, Events } from "./events.js";
+import { agoText, kmBetween, oldText } from "./fields.js";
 import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { LAYERS_KEY, readLayers, writeLayers } from "./layers.js";
 import { landingCenter } from "./landing.js";
@@ -41,8 +42,9 @@ const LOOK_CHOICES = {
   trains: ["capsule", "spark"],
   bikes: ["bubbles", "pins", "glow"],
   weather: ["puffy", "sticker", "painterly"], // the clouds (clouds.js)
+  events: ["balloons", "tickets", "beams"], // event markers at street level (eventart.js)
 };
-const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", weather: "puffy" };
+const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", weather: "puffy", events: "balloons" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -243,6 +245,9 @@ if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true 
 let trains = null; // the TrainsLayer, once the track has loaded
 let bikes = null; // Citi Bike stations (street level)
 let weather = null; // clouds and the weather chip
+let openListWhenReady = false;
+let events = null; // what's on: markers, signs and the Tonight list
+let stationPoints = []; // every subway station, for "nearest station"
 let city = null; // our own buildings and trees (street level)
 let water = null; // the glossy water's shallows and shimmer
 const dataNotes = { bikes: null, radar: null }; // how old the bike and radar data are
@@ -280,6 +285,7 @@ function applyWorld() {
   trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains });
   bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes });
   weather?.configure({ world, style: look.weather, graphics, visible: shown.weather });
+  events?.configure({ world, style: look.events, visible: shown.events });
   showHubs();
   renderDataNote();
 
@@ -516,6 +522,21 @@ async function openBikeStation(index) {
   panelTimer = setInterval(load, 30_000);
 }
 
+// The panel for events.js: the list, a group, or one event (refreshed every half minute).
+const eventPanel = {
+  open(kind, kicker, title, body, refresh = null) {
+    closePanel();
+    infoPanel.replaceChildren(panelHead(kicker, title), body);
+    infoPanel.hidden = false;
+    infoPanel.scrollTop = 0;
+    infoPanel.dataset.kind = kind;
+    $("#events-button").setAttribute("aria-expanded", "true");
+    if (refresh) panelTimer = setInterval(refresh, 30_000);
+  },
+  close: closePanel,
+  still: () => reducedMotion.matches,
+};
+
 function openWeather() {
   if (!weather?.data) return;
   closePanel();
@@ -572,6 +593,9 @@ function parseList(value) {
 map.on("click", (event) => {
   const { x, y } = event.point;
   const box = [[x - 10, y - 10], [x + 10, y + 10]];
+  const eventLayers = EVENT_LAYERS.filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") === "visible");
+  const happening = map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], { layers: eventLayers })[0]; // drawn on top, so tapped first
+  if (happening) return events.open(happening);
   const prefix = WORLD_PREFIX[world];
   const stationLayers = [`${prefix}stations`, `${prefix}station-labels`].filter((id) => map.getLayer(id));
   const station = map.queryRenderedFeatures(box, { layers: stationLayers })[0];
@@ -679,8 +703,19 @@ function showHubs() {
 // fades out (and can't be tapped) until it's back in the open.
 const HUD = ".brand, .hud-actions > *, #sky-chip:not([hidden]), .hud-bottom > :not([hidden]), "
   + ".panel:not([hidden]), #install-hint:not([hidden]), .maplibregl-ctrl";
+let eventPlaces = [];
 let hudRects = [];
 let hudMeasured = 0;
+
+// A chip at a station with an event floats above the event's marker instead of on it.
+function liftHubs(places) {
+  eventPlaces = places;
+  for (const { marker } of hubChips.values()) {
+    const { lng, lat } = marker.getLngLat();
+    const event = world === "street" && shown.events && places.some((at) => kmBetween([lng, lat], at) < 0.2);
+    marker.setOffset([0, event ? -72 : -10]);
+  }
+}
 
 const CHIPS_FROM_ZOOM = 11.8; // further out they'd cover the borough names
 
@@ -785,12 +820,14 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(hubTimer);
     bikes?.pause();
     weather?.pause();
+    events?.pause();
   } else {
     refreshTrains();
     refreshStatus();
     refreshHubs();
     bikes?.resume();
     weather?.refresh();
+    events?.resume();
     requestAnimationFrame(frame);
   }
 });
@@ -798,6 +835,11 @@ document.addEventListener("visibilitychange", () => {
 // --- controls ------------------------------------------------------------------------
 
 $("#world-switch").addEventListener("click", switchWorld);
+$("#events-button").addEventListener("click", () => {
+  if (["events", "event"].includes(infoPanel.dataset.kind)) closePanel();
+  else if (events) events.openList();
+  else openListWhenReady = true; // tapped while the map is still loading
+});
 skyChip.addEventListener("click", () => (infoPanel.dataset.kind === "weather" ? closePanel() : openWeather()));
 $("#about-button").addEventListener("click", (e) => togglePanel($("#about-panel"), e.currentTarget));
 $("#estimates-note").addEventListener("click", () => togglePanel($("#about-panel"), $("#about-button")));
@@ -888,10 +930,26 @@ map.once("load", async () => {
   });
   map.on("move", tuckHubs);
   addEventListener("resize", () => { hudMeasured = 0; tuckHubs(); });
+  events = new Events(map, {
+    getJSON, el: element, badge, panel: eventPanel,
+    stations: () => stationPoints, bikes: () => bikes, weather: () => weather.data,
+    onCount: (tonight, places) => {
+      liftHubs(places);
+      $("#events-count").textContent = tonight || "";
+      $("#events-label").textContent = tonight ? "TONIGHT" : "EVENTS";
+    },
+  });
+  for (const id of EVENT_LAYERS) {
+    map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+    map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+  }
   water = new Water(map, { before: "st-shore" });
   applyGraphics();
   refreshStatus();
   weather.refresh();
+  events.load().then(() => {
+    if (openListWhenReady && infoPanel.hidden) events.openList();
+  });
   city = new City(map, { getJSON, buildingsBefore: "st-buildings", canopyBefore: "st-line", treesBefore: "st-stations" });
   city.load().then((loaded) => {
     if (loaded) applyWorld();
@@ -902,7 +960,9 @@ map.once("load", async () => {
     map.getSource("stations").setData(stations);
     trains = new TrainsLayer(new Track(lines, stations), lines.lines);
     makeHubChips(stations);
+    liftHubs(eventPlaces);
     map.addLayer(trains, "ug-station-labels");
+    stationPoints = stations.features;
     applyWorld();
     await refreshTrains();
   } catch (error) {

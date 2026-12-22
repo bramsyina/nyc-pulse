@@ -236,6 +236,7 @@ export class Bikes {
     this.timer = null;
     this.active = false;
     this.stale = false;
+    this.askedAt = 0;
     this.settings = { style: "bubbles", graphics: "high" };
 
     map.addSource("bikes", { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: BIKE_CREDIT });
@@ -300,6 +301,22 @@ export class Bikes {
       this.onAge?.({ error: true, notReady: error.status === 503 });
     }
     if (this.active && !document.hidden) this.timer = setTimeout(() => this.refresh(), wait * 1000);
+  }
+
+  /** Every station in service with its numbers, for "bikes nearby" in an event's panel.
+      Also works underground, where this layer sleeps: then it asks once, at most every minute. */
+  async current() {
+    if (!this.status || (!this.active && Date.now() - this.askedAt > 60_000)) {
+      this.askedAt = Date.now();
+      this.status = await this.getJSON("/api/bikes/status");
+      if (this.status.version !== this.version) await this.loadStations();
+    }
+    const stations = [];
+    this.status.stations.forEach((row, i) => {
+      const station = this.stations[i];
+      if (row && station && row[3] !== "closed") stations.push({ name: station[1], lon: station[2], lat: station[3], bikes: row[0], docks: row[2] });
+    });
+    return { stations, stale: this.status.stale };
   }
 
   resume() {

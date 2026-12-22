@@ -45,7 +45,7 @@ def js():
         yield run
 
 
-ALL_ON = {"trains": True, "bikes": True, "weather": True, "buildings": True, "trees": True}
+ALL_ON = {"trains": True, "bikes": True, "weather": True, "events": True, "buildings": True, "trees": True}
 
 
 def test_everything_is_on_for_a_new_visitor(js):

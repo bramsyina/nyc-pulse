@@ -696,7 +696,82 @@ body:has(.panel:not([hidden])) .install-hint { display: none; }
 
 /* --- phones in portrait --- */
 
+/* A phone held sideways, or a small tablet: five buttons still fit on one row. */
+@media (min-width: 641px) and (max-width: 960px) {
+  .hud-top { flex-wrap: nowrap; }
+  .brand { white-space: nowrap; }
+  .brand-zone { display: none; }
+  .hud-actions { flex-wrap: nowrap; gap: 0.3rem; }
+  body[data-world] .brand-name { font-size: 1rem; letter-spacing: 0.04em; }
+  body[data-world] .hud-actions .btn { padding-inline: 0.5rem; font-size: 0.68rem; letter-spacing: 0; white-space: nowrap; }
+}
+
+/* --- what's on: the button, the list and one event --- */
+
+.btn-events { gap: 0.4rem; }
+.btn-count:not(:empty) { min-width: 1.35rem; padding: 0 0.35rem; border-radius: 999px; background: var(--amber); color: var(--ink); text-align: center; font-weight: 800; line-height: 1.35rem; text-shadow: none; }
+body[data-world="street"] .btn-count:not(:empty) { background: #f4475f; color: #fff; }
+
+:is(.ev-list, .ev-event, .ev-rows) { font-family: var(--aero-font); }
+.ev-ranges { flex-wrap: wrap; }
+.ev-ranges button, .ev-sort button { flex: 1 1 auto; padding: 0.4rem 0.55rem; font-size: 0.8rem; letter-spacing: 0.01em; white-space: nowrap; min-height: 2.3rem; }
+.ev-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.ev-filters select { min-width: 0; min-height: 2.4rem; padding: 0.3rem 0.5rem; border-radius: 8px; font: 600 0.85rem var(--aero-font); color: var(--amber); background: #14100a; border: 1px solid #3a2d18; }
+.ev-sort { grid-column: 1 / -1; margin: 0; }
+.ev-day { margin: 0.9rem 0 0.25rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber-dim); }
+.ev-day.tonight { color: var(--amber); }
+.ev-rows { list-style: none; margin: 0; padding: 0; }
+.ev-row { display: grid; grid-template-columns: 2.1rem 1fr auto; gap: 0.6rem; align-items: center; width: 100%; padding: 0.5rem 0.2rem; border: 0; border-bottom: 1px solid rgba(255, 166, 0, 0.14); background: none; color: #e7c98f; font: inherit; text-align: left; cursor: pointer; }
+.ev-row:hover .ev-title { text-decoration: underline; }
+.ev-row:focus-visible, .ev-link:focus-visible, .ev-more:focus-visible, .ev-filters select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.ev-icon { width: 2.1rem; height: 2.1rem; }
+.ev-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ev-title { font-weight: 800; color: var(--amber); }
+.ev-when { font-weight: 600; font-size: 0.84rem; }
+.ev-where { font-size: 0.78rem; opacity: 0.8; }
+.ev-free, .ev-tag { display: inline-block; padding: 0.08rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; background: #1f5f35; color: #d9ffe3; }
+.ev-tag { background: #33240c; color: #ffd27a; margin-right: 0.35rem; }
+.ev-link { padding: 0.35rem 0; border: 0; background: none; color: var(--amber); font: 800 0.8rem var(--aero-font); letter-spacing: 0.04em; cursor: pointer; }
+.ev-note, .ev-weather { padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(255, 166, 0, 0.09); }
+.ev-privacy { font-size: 0.8rem; }
+.ev-privacy:empty { display: none; }
+.ev-event .ev-time { font-size: 1.12rem; font-weight: 800; margin-top: 0; }
+.ev-event .ev-time.tonight { color: var(--amber); }
+.panel .ev-place { font-weight: 700; overflow-wrap: anywhere; }
+.ev-event p.ev-small, .ev-bikes p { margin: 0.2rem 0; }
+.ev-small { font-size: 0.8rem; opacity: 0.85; }
+.ev-stop { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.6rem; align-items: baseline; padding: 0.4rem 0; border-bottom: 1px solid rgba(255, 166, 0, 0.14); color: #e7c98f; }
+.ev-stop-name { font-weight: 800; }
+.ev-trains { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; font-weight: 700; font-size: 0.86rem; }
+.ev-train { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.ev-train .badge { width: 1.45rem; height: 1.45rem; font-size: 0.82rem; }
+.ev-toward { max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.ev-bike { font-size: 0.86rem; }
+.panel a.ev-more { display: inline-block; margin-top: 0.9rem; padding: 0.6rem 1.3rem; border-radius: 999px; background: var(--amber); color: var(--ink); font: 800 0.95rem var(--aero-font); text-decoration: none; }
+.panel a.ev-more::after { content: " \2197"; }
+
+body[data-world="street"] :is(.ev-row, .ev-stop) { color: #24525c; border-bottom-color: rgba(15, 74, 87, 0.13); }
+body[data-world="street"] .panel :is(.ev-title, .ev-stop-name, .ev-link, .ev-time) { color: #0b5a6c; }
+body[data-world="street"] .panel :is(.ev-day.tonight, .ev-time.tonight) { color: #cf2743; }
+body[data-world="street"] .ev-day { color: #47818c; }
+body[data-world="street"] .ev-filters select { color: #0f4a57; background: rgba(255, 255, 255, 0.85); border-color: rgba(15, 74, 87, 0.25); }
+body[data-world="street"] .ev-free { background: #1c8a43; color: #fff; }
+body[data-world="street"] .ev-tag { background: rgba(18, 165, 176, 0.16); color: #0b5a6c; }
+body[data-world="street"] :is(.ev-note, .ev-weather) { background: rgba(43, 141, 240, 0.1); }
+body[data-world="street"] .panel a.ev-more { background: linear-gradient(180deg, #4fbdf5, #1180cf); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 12px rgba(20, 120, 190, 0.35); }
+
 @media (max-width: 640px) {
+  /* Two buttons share the thumb row: the world switch and what's on. */
+  .btn-events {
+    position: fixed;
+    right: calc(0.5rem + var(--safe-right));
+    bottom: calc(0.5rem + var(--safe-bottom));
+    width: 7.2rem;
+    justify-content: center;
+  }
+  .ev-ranges { gap: 0.25rem; }
+  .ev-ranges button { padding-inline: 0.3rem; font-size: 0.74rem; }
+  .hud-actions .btn-events { min-height: 2.9rem; font-size: 0.78rem; } /* as tall as the world switch */
   .hud-top { padding: calc(0.5rem + var(--safe-top)) 0.5rem 0.5rem; gap: 0.35rem; flex-wrap: nowrap; }
   .brand { padding: 0.3rem 0.55rem; white-space: nowrap; }
   .brand-zone { display: none; }
@@ -713,7 +788,7 @@ body:has(.panel:not([hidden])) .install-hint { display: none; }
   .btn-world {
     position: fixed;
     left: calc(0.5rem + var(--safe-left));
-    right: calc(0.5rem + var(--safe-right));
+    right: calc(8.1rem + var(--safe-right));
     bottom: calc(0.5rem + var(--safe-bottom));
     justify-content: center;
     min-height: 2.9rem;
@@ -776,5 +851,8 @@ body[data-world="underground"] .maplibregl-ctrl-attrib.maplibregl-compact-show {
 /* The narrowest phones (320 px): the three top buttons still fit beside the name. */
 @media (max-width: 350px) {
   .hud-actions { gap: 4px; }
-  .hud-actions .btn:not(.btn-world) { padding-inline: 8px; }
+  .hud-actions .btn:not(.btn-world, .btn-events) { padding-inline: 8px; }
+  .hud-actions .btn-events { width: 6.3rem; padding-inline: 4px; }
+  .btn-world { right: calc(7.1rem + var(--safe-right)); }
+  body[data-world] .btn-world { font-size: 0.7rem; padding-inline: 6px; }
 }

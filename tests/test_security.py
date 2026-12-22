@@ -215,3 +215,9 @@ def test_protobuf_uses_the_compiled_parser():
     from google.protobuf.internal import api_implementation
 
     assert api_implementation.Type() == "upb"
+
+
+def test_only_the_map_page_may_ask_for_a_location(client):
+    assert "geolocation=(self)" in client.get("/").headers["Permissions-Policy"]
+    for path in ["/board", "/lines/A", "/about", "/api/lines"]:
+        assert "geolocation=()" in client.get(path).headers["Permissions-Policy"], path

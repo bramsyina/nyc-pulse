@@ -198,7 +198,7 @@ def _phone_rule(css: str, selector: str) -> str:
 
 def test_on_phones_the_credits_button_sits_above_the_world_switch():
     # Real-phone test, week 3: the (i) hid behind the big switch button. Now the
-    # switch has the bottom row to itself and the credits start above it.
+    # credits start above it. Since week 5 the switch shares its row with TONIGHT.
     css = (STYLES.parent / "map.css").read_text(encoding="utf-8")
     switch = _phone_rule(css, ".btn-world")
     credits = _phone_rule(css, ".maplibregl-ctrl-bottom-right")
@@ -206,4 +206,5 @@ def test_on_phones_the_credits_button_sits_above_the_world_switch():
     switch_top = rem(switch, "bottom") + rem(switch, "min-height")
     assert rem(credits, "bottom") >= switch_top  # same safe-area offset on both
     assert "var(--safe-bottom)" in switch and "var(--safe-bottom)" in credits
-    assert re.search(r"right:\s*calc\(0\.5rem", switch)  # full width: no gap left to squeeze into
+    events = _phone_rule(css, ".btn-events")
+    assert rem(switch, "right") >= rem(events, "right") + rem(events, "width")  # side by side, never on top

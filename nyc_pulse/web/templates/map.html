@@ -38,6 +38,9 @@
     <button id="world-switch" class="btn btn-world" type="button" aria-pressed="false">
       <span class="btn-world-label">RISE TO STREET LEVEL</span>
     </button>
+    <button id="events-button" class="btn btn-events" type="button" aria-expanded="false" aria-controls="info-panel">
+      <span id="events-label">EVENTS</span> <span id="events-count" class="btn-count"></span>
+    </button>
     <a class="btn" href="{{ url_for('pages.board', station=default_station) }}">BOARD</a>
     <button id="settings-button" class="btn" type="button" aria-expanded="false" aria-controls="settings-panel">LAYERS</button>
     <button id="about-button" class="btn" type="button" aria-expanded="false" aria-controls="about-panel">ABOUT</button>
@@ -53,6 +56,7 @@
     <label class="layer"><span>Trains</span><input type="checkbox" role="switch" data-layer="trains" checked></label>
     <label class="layer"><span>Bikes</span><input type="checkbox" role="switch" data-layer="bikes" checked></label>
     <label class="layer"><span>Weather</span><input type="checkbox" role="switch" data-layer="weather" checked></label>
+    <label class="layer"><span>Events</span><input type="checkbox" role="switch" data-layer="events" checked></label>
     <label class="layer"><span>Buildings</span><input type="checkbox" role="switch" data-layer="buildings" checked></label>
     <label class="layer"><span>Trees</span><input type="checkbox" role="switch" data-layer="trees" checked></label>
   </div>
@@ -85,12 +89,16 @@
   <p><strong>Clouds</strong> follow the real weather. White clouds come from the forecast and drift with the wind;
      rain and snow clouds sit where the weather radar sees them: the darker the cloud and the denser its streaks, the
      harder it falls. If the bike or radar data is more than 15 minutes old, the map says so.</p>
+  <p><strong>Events</strong> come from the city's own calendars: balloons at street level, LED signs at the nearest
+     station underground. Tonight's glow. Tap one for the nearest trains, bikes and the weather when it starts.
+     &ldquo;Free&rdquo; only appears when the organizer says so, and an event we can't place exactly has no pin.</p>
   <p><strong>The city</strong> is built from open data: every building in New York with its real outline and height,
      colored by age and type, and every street tree where it stands. Trees deep in the parks aren't counted one by
      one, so there we fill in the woods seen from the air.</p>
   <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
      Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.
      Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.
+     Events: NYC Parks and NYC Permitted Event Information (NYC Open Data). Not affiliated.
      Buildings: NYC Open Data (NYC OTI building footprints, City Planning PLUTO). Trees: NYC Parks and NYC Open Data
      (tree points, 2017 tree canopy). New Jersey buildings: &copy; OpenStreetMap contributors.
      Map data &copy; OpenStreetMap contributors, tiles by OpenFreeMap and OpenMapTiles.
@@ -137,6 +145,9 @@
   </label>
   <label>Clouds
     <select data-look="weather"><option value="puffy">Puffy</option><option value="sticker">Flat stickers</option><option value="painterly">Soft painterly</option></select>
+  </label>
+  <label>Event markers
+    <select data-look="events"><option value="balloons">Balloons</option><option value="tickets">Tickets</option><option value="beams">Light beams</option></select>
   </label>
   <output id="taste-url"></output>
 </aside>

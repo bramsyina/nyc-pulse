@@ -32,7 +32,8 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     # No other site may show us in a frame (protects against click-jacking).
     "X-Frame-Options": "DENY",
-    # We use none of these browser features, so we switch them off.
+    # We use none of these browser features, so we switch them off (the map page
+    # may ask for a location: see add_security_headers).
     "Permissions-Policy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
     "magnetometer=(), microphone=(), payment=(), usb=()",
     # Keep our pages in their own browser process group, and our files to ourselves.
@@ -136,6 +137,9 @@ def install_security(app: Flask) -> None:
     def add_security_headers(response):
         response.headers.update(SECURITY_HEADERS)
         map_policy = g.get("map_page", False) or is_map_worker(request.path)
+        if g.get("map_page", False):
+            # Only the map page may ask for your location, and only after you tap "Nearby".
+            response.headers["Permissions-Policy"] = SECURITY_HEADERS["Permissions-Policy"].replace("geolocation=()", "geolocation=(self)")
         response.headers["Content-Security-Policy"] = content_security_policy(g.get("csp_nonce"), map_policy)
         return response
 
