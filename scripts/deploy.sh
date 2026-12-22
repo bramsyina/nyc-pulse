@@ -61,7 +61,7 @@ if command -v crontab > /dev/null && ! grep -qF "scripts/build-tiles.sh" <<< "$(
   (crontab -l 2>/dev/null || true; echo "$tiles_line") | crontab -
   echo "    monthly city tiles build scheduled (2nd of the month, 06:15 UTC)"
 fi
-[[ -f city-tiles/current.json ]] || echo "    no city tiles yet: run scripts/build-tiles.sh once (about an hour)"
+[[ -f city-tiles/current.json ]] || echo "    no city tiles yet: run scripts/build-tiles.sh once (about half an hour)"
 
 echo
 echo "Health check:"

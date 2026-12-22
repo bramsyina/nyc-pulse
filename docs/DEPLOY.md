@@ -320,15 +320,20 @@ It's made so it can't hurt the live site:
   then switches. If anything fails, the map keeps the tiles it had.
 - The version before the live one stays, older ones are deleted.
 
-Measured for the whole city on a Windows PC with the same 1.4 GB limit (the
-server's own numbers are in the job's log, on the last line):
+Measured for the whole city, with the same 1.4 GB limit (every build writes its own
+numbers on the `done:` line of the log):
 
-| What | Measured |
+| What | On the server (first build) | On a Windows PC |
+| --- | --- | --- |
+| Time | 26 minutes | 22 minutes |
+| Peak memory | 916 MB | 934 MB |
+| The site meanwhile | 0.13 s per request on average, 0.39 s at most | |
+
+Each build downloads about 200 MB. The result is the same on both:
+
+| What | Size |
 | --- | --- |
-| Time | 22 minutes, about 9 of them downloading |
-| Peak memory | 934 MB |
-| Downloads | about 200 MB |
-| Result | 2,020 tiles, 57 MB (61 MB on disk): 1.2 million buildings, 1.46 million trees |
+| All tiles | 2,020 tiles, 57 MB (61 MB on disk): 1.2 million buildings, 1.46 million trees |
 | Largest tile | z10 348 KB, z11 335 KB, z12 282 KB, z13 148 KB, z14 134 KB, z15 63 KB |
 
 **Going back to the previous version** takes a second (the map picks it up
