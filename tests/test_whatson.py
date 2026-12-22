@@ -71,6 +71,18 @@ def test_a_repeating_event_is_listed_once(js):
     assert js(f"return oncePerSeries({json.dumps(events[:1])}, {json.dumps(events)})")[0]["more"] == 1
 
 
+def test_two_shows_on_one_day_are_both_told(js):
+    # Found on the live site: a 6 PM and an 8:30 PM show, and only 6 PM was listed.
+    shows = [event("early", series="s", start=NOW + 2 * HOUR), event("late", series="s", start=NOW + 4.5 * HOUR),
+             event("next-day", series="s", day="2026-12-23", start=NOW + 26 * HOUR)]
+    once = js(f"return oncePerSeries({json.dumps(shows)}).map((e) => [e.id, e.more, alsoText(e)])")
+    assert once == [["early", 1, "also at 8:30 PM"]]
+    three = [event(str(h), series="s", start=NOW + h * HOUR) for h in (1, 2, 4)]
+    assert js(f"return oncePerSeries({json.dumps(three)}).map(alsoText)") == ["also at 6 PM and 8 PM"]
+    # A last show, or one without a time, says nothing extra.
+    assert js(f"return oncePerSeries({json.dumps([event('only'), event('no-time', start=None)])}).map(alsoText)") == ["", ""]
+
+
 def test_tonight_comes_first_and_routine_classes_after(js):
     events = [event("morning", start=NOW - HOUR), event("zumba", tonight=True, quiet=True, start=NOW + HOUR), event("show", tonight=True)]
     assert [e["id"] for e in js(f"return {json.dumps(events)}.sort(byTime)")] == ["show", "zumba", "morning"]

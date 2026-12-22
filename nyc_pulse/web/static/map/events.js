@@ -15,7 +15,7 @@
 import { addMarkerImages, addSignImages, CATEGORY_COLORS, COUNT_LIFT, drawShape } from "./eventart.js";
 import { kmBetween } from "./fields.js";
 import {
-  addDays, byDistance, byTime, forecastFor, milesText, nearest, nextPerDirection, oncePerSeries, pick, quietNote, RANGES, stationSigns, timeText, walkMinutes, whenText,
+  addDays, alsoText, byDistance, byTime, forecastFor, milesText, nearest, nextPerDirection, oncePerSeries, pick, quietNote, RANGES, stationSigns, timeText, walkMinutes, whenText,
 } from "./whatson.js";
 
 export const EVENT_CREDIT = "Events: NYC Parks and NYC Open Data. Not affiliated.";
@@ -270,7 +270,7 @@ export class Events {
         event.more ? `+ ${event.more} more ${event.more === 1 ? "day" : "days"}` : ""].filter(Boolean).join(" · ");
       const row = el("button", { class: `ev-row${event.tonight ? " tonight" : ""}`, type: "button" }, this.icon(event.category),
         el("span", { class: "ev-text" }, el("span", { class: "ev-title", text: event.title }),
-          el("span", { class: "ev-when", text: whenText(event, today, this.now()) }), el("span", { class: "ev-where", text: extra })),
+          el("span", { class: "ev-when", text: [whenText(event, today, this.now()), alsoText(event)].filter(Boolean).join(", ") }), el("span", { class: "ev-where", text: extra })),
         event.free ? el("span", { class: "ev-free", text: "Free" }) : null);
       row.addEventListener("click", () => this.openEvent(event, back));
       return el("li", {}, row);
@@ -324,6 +324,7 @@ export class Events {
       body.append(button);
     }
     body.append(el("p", { class: `ev-time${event.tonight ? " tonight" : ""}`, text: whenText(event, today, now) }));
+    if (alsoText(event)) body.append(el("p", { class: "ev-small", text: `That day ${alsoText(event)}.` }));
     if (event.permit_hours && event.start) body.append(el("p", { class: "ev-small", text: "These are the permit's hours: they may include setting up." }));
     if (event.more) body.append(el("p", { class: "ev-small", text: `Also on ${event.more} more ${event.more === 1 ? "day" : "days"} in the next two weeks.` }));
     body.append(el("p", { class: "ev-place", text: [event.place, event.borough === "Bronx" ? "The Bronx" : event.borough].filter(Boolean).join(" · ") }));

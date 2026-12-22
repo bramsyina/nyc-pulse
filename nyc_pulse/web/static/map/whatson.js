@@ -47,13 +47,18 @@ export function pick(events, { range = "today", today, lastDay, now, category = 
     && (!category || event.category === category) && (!borough || event.borough === borough));
 }
 
-/** A repeating event once: its first day, with "more" = how many days follow in the whole list. */
+/** A repeating event once: its first time, with "more" = how many days follow in the whole
+    list, and "alsoAt" = later start times on that same day (two shows in one evening). */
 export function oncePerSeries(events, all = events) {
   const days = new Map();
   for (const { series, day } of all) days.set(series, (days.get(series) ?? new Set()).add(day));
   const seen = new Set();
   return events.filter(({ series }) => !seen.has(series) && seen.add(series))
-    .map((event) => ({ ...event, more: [...(days.get(event.series) ?? [])].filter((day) => day > event.day).length }));
+    .map((event) => ({
+      ...event,
+      more: [...(days.get(event.series) ?? [])].filter((day) => day > event.day).length,
+      alsoAt: [...new Set(events.filter((e) => e.series === event.series && e.day === event.day && e.start > event.start).map((e) => e.start))].sort((a, b) => a - b),
+    }));
 }
 
 /** Tonight first, then by time; events without a time and quiet ones come after. */
@@ -95,6 +100,13 @@ export function whenText(event, today, now) {
   if (!event.start) return `${dayText(event, today)}, time not given`;
   if (event.start <= now && event.end > now) return `On now, until ${timeText(event.end)}`;
   return `${dayText(event, today)}, ${timeText(event.start)}${event.end ? ` to ${timeText(event.end)}` : ""}`;
+}
+
+/** "also at 8:30 PM", "also at 2 PM and 8 PM"; "" when there's only one time that day. */
+export function alsoText(event) {
+  const times = (event.alsoAt ?? []).map(timeText);
+  if (!times.length) return "";
+  return `also at ${times.length > 1 ? `${times.slice(0, -1).join(", ")} and ` : ""}${times.at(-1)}`;
 }
 
 /** The LED sign underground: "TONIGHT 8 PM", "SAT 2 PM", "TONIGHT ×3". */
