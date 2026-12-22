@@ -15,12 +15,14 @@ map of the city in two worlds, with every subway train moving on it:
   station and live times at big stations.
 - **What's on tonight**, in both worlds: tap an event for the nearest stations
   with their next trains, bikes around the corner and the weather when it starts.
+- **Connections:** when a line has a problem, its panel lists bikes close by, and
+  says so when heavy rain or snow falls there too (as a separate fact, never as the cause).
 - One button switches worlds with a "descend / rise" transition.
 - On a phone it installs as an app (Share → Add to Home Screen on iPhone).
 
 ![Underground](docs/screens/underground-desktop.jpg)
 ![The whole city, calm from afar](docs/screens/city-calm.jpg)
-![The whole city at street level](docs/screens/city.jpg)
+![Manhattan and Brooklyn at street level](docs/screens/city.jpg)
 ![Tonight at street level](docs/screens/events-street.jpg)
 ![Rain clouds over Manhattan](docs/screens/rain-clouds.jpg)
 <sub>The rain in this screenshot is simulated: it was dry when it was taken.</sub>
@@ -189,7 +191,8 @@ Combine them with commas: `/?look=ghost,soft,lagoon,pins,painterly`. With `?dev`
 **Citi Bike.** Every minute (the feed's own pace) the fetcher reads Citi Bike's
 public GBFS feed ([`fetcher/bikes.py`](nyc_pulse/fetcher/bikes.py)): bikes,
 e-bikes and free docks at all ~2,500 stations in New York, Jersey City and
-Hoboken. At street level each station is a glossy bubble with its bike count:
+Hoboken. Up close each station is a glossy bubble with its bike count (from further away
+only a small dot, so tonight's events stand out; empty and full ones stay big):
 green when there are bikes, amber with only one or two, red when empty, violet
 when full. Stations that aren't renting or taking bikes back get a calm grey
 look and are left out of everything else. Zoomed out, the city turns into
@@ -236,6 +239,24 @@ events and the city's event permits ([`nyc_pulse/events/`](nyc_pulse/events)).
 <img src="docs/screens/events-underground.jpg" alt="Event signs at the stations underground" width="49%">
 <img src="docs/screens/tonight-phone.jpg" alt="The Tonight list on a phone" width="24%">
 </p>
+
+**Connections.** The layers know a little about each other. The rules are small,
+tested functions in [`static/map/connections.js`](nyc_pulse/web/static/map/connections.js):
+
+- When a line is worse than usual or has no trains, its panel and the panels of
+  its stations list the closest Citi Bike stations that have bikes, with an
+  estimated walking time.
+- When heavy rain or snow falls around that line too, both facts stand next to
+  each other, with a note that we can't tell if they're connected. Heavy means
+  7.6 mm of rain per hour, or 5 mm of melted snow (the threshold in WMO Guide No. 8).
+- When a big event close to a station ends within an hour and a half, its panel
+  says "Event ends around 10 PM nearby". Only when the source gives a real end
+  time: a permit's hours also cover packing up. "Big" goes by the kind of event
+  in its name (a festival, a parade, a 5K); there are no visitor numbers, so the
+  site doesn't predict crowds.
+
+To see it without waiting for a problem, open `/?dev&flag=G,L&sky=rain` and tap a
+G or L station. The problem and the rain are then pretend.
 
 **Data age.** The map says how old its data is ("radar 3 min ago"). When the
 radar or the bike data is more than 15 minutes old it says so plainly and dims
@@ -582,7 +603,7 @@ nyc_pulse/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
                      weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
                      (buildings and trees), water.js, events.js,
-                     whatson.js and eventart.js (what's on), layers.js, landing.js, install.js, map.css,
+                     whatson.js and eventart.js (what's on), connections.js, layers.js, landing.js, install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
     static/icons/    our app icons (made by scripts/build_icons.py)
     static/vendor/   MapLibre GL JS, pinned, with its license
