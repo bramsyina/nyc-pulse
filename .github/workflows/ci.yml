@@ -71,14 +71,15 @@ jobs:
         with:
           python-version: "3.13"
 
-      # Two protobuf advisories are accepted on purpose; SECURITY.md explains
-      # why they don't affect us. Any other finding fails this job.
+      # Two protobuf advisories and one for Pillow are accepted on purpose;
+      # SECURITY.md explains why they don't affect us. Any other finding fails this job.
       - name: Check our packages against the vulnerability databases
         run: |
           pip install pip-audit==2.10.1
           pip-audit -r requirements-dev.txt \
             --ignore-vuln GHSA-8qvm-5x2c-j2w7 \
-            --ignore-vuln GHSA-7gcm-g887-7qv7
+            --ignore-vuln GHSA-7gcm-g887-7qv7 \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   docker:
     name: docker build

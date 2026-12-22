@@ -1,6 +1,7 @@
 """Security headers, rate limits, the visitor's IP, input checks and safe errors."""
 
 import re
+from pathlib import Path
 
 import pytest
 from werkzeug.datastructures import Headers
@@ -221,3 +222,11 @@ def test_only_the_map_page_may_ask_for_a_location(client):
     assert "geolocation=(self)" in client.get("/").headers["Permissions-Policy"]
     for path in ["/board", "/lines/A", "/about", "/api/lines"]:
         assert "geolocation=()" in client.get(path).headers["Permissions-Policy"], path
+
+
+def test_we_never_use_imagemath():
+    # SECURITY.md accepts Pillow advisory GHSA-rr9w-vmjp-9cg9 because of this.
+    root = Path(__file__).resolve().parents[1]
+    for folder in ("nyc_pulse", "scripts"):
+        for file in (root / folder).rglob("*.py"):
+            assert "ImageMath" not in file.read_text(encoding="utf-8"), file

@@ -127,8 +127,13 @@ an OVH snapshot of the whole disk.
   affects protobuf's pure-Python parser; we use the compiled `upb` parser (a
   test checks this). The second is in `json_format.ParseDict`, which we never
   call. We also only parse feeds from the MTA, over HTTPS. pip-audit ignores
-  exactly these two; anything new fails CI. We'll drop this as soon as
+  only the advisories in this list; anything new fails CI. We'll drop this as soon as
   `nyct-gtfs` allows a newer protobuf.
+- **One Pillow advisory** (`GHSA-rr9w-vmjp-9cg9`, December 2026): dividing with
+  Pillow's `ImageMath` can crash the program on a specially made image. Every
+  version is affected and there's no fix yet. We only use Pillow to open NOAA's
+  radar images and never use `ImageMath` (a test checks this). We'll drop the
+  exception as soon as a fixed Pillow is out.
 - **Rate limits are kept in memory** of a single website process. That's
   exact for one server; with several servers they'd need a shared store such
   as Redis.
