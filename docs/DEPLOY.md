@@ -129,6 +129,19 @@ minute):
 - To check: `curl.exe -sI https://nycpulse.dev/api/bikes/status` twice; the
   second answer shows `cf-cache-status: HIT`. The same for `/api/weather/now`.
 
+**Week 5: add the events to that same rule.** `/api/events` says it may be kept
+for 5 minutes:
+
+- Caching → Cache Rules → edit "map data"
+- When: keep the three lines and add **Or** URI Path **equals** `/api/events`
+- Then: unchanged
+- To check: `curl.exe -sI https://nycpulse.dev/api/events` twice; the second
+  answer shows `cf-cache-status: HIT`.
+
+Events need no key and no server setting. After the deploy the fetcher makes the
+first list within about a minute; until then `/api/events` answers 503 and the
+map says it's still loading.
+
 **Week 4.5: let Cloudflare keep the city tiles.** The buildings and trees are
 files under `/tiles/<version>/`. A version never changes once it's built (a new
 build gets a new version), so Cloudflare and browsers may keep them for a year:

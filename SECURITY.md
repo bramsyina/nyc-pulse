@@ -95,6 +95,12 @@ visitor ──> Cloudflare ──> firewall ──> Caddy ──> website ──
   token or password is staged.
 - The SQL is built by SQLAlchemy with parameters, never by pasting text
   together, so SQL injection isn't possible.
+- **Text from outside** (event titles, places, links) is treated as unsafe. It
+  only enters the page as plain text, never as HTML. A link is shown only when
+  it's https and on an official city domain (`nyc_pulse/events/links.py`).
+- **Location:** only the map page may ask for it, only after a tap on "Nearby",
+  and it never leaves the browser.
+- **Logs** pass through a filter that hides every key and password from `.env`.
 
 ### 5. GitHub and the code
 

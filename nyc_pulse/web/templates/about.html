@@ -19,8 +19,8 @@
   </header>
 
   <section class="about-text">
-    <p>NYC Pulse is a live picture of how New York moves right now: the subway, Citi Bike and the weather, on a
-       3D map in two worlds and on an LED departure board. It's a student portfolio project; the code is open on
+    <p>NYC Pulse is a live picture of how New York moves right now: the subway, Citi Bike, the weather and
+       what's on tonight, on a 3D map in two worlds and on an LED departure board. It's a student portfolio project; the code is open on
        <a href="https://github.com/bramsyina/nyc-pulse">GitHub</a>.</p>
 
     <h2>Where the live data comes from</h2>
@@ -33,6 +33,11 @@
       <li><strong>Radar:</strong> NOAA's Multi-Radar/Multi-Sensor System (MRMS), via the National Centers for
           Environmental Prediction. Not affiliated.</li>
       <li><strong>Forecast:</strong> the US National Weather Service (api.weather.gov). Not affiliated.</li>
+      <li><strong>Events:</strong> NYC Parks' public events and NYC Permitted Event Information (from the city's
+          street and park permits), via <a href="https://opendata.cityofnewyork.us/">NYC Open Data</a>. We leave out
+          routine sports bookings and private gatherings, and place events with the city's own park and street
+          data. The city can change or cancel an event after we read it, so check before you go. Not affiliated
+          with or endorsed by NYC Parks or the City of New York.</li>
       <li><strong>Map:</strong> map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
           contributors, vector tiles by <a href="https://openfreemap.org">OpenFreeMap</a> and
           <a href="https://www.openmaptiles.org/">OpenMapTiles</a>.</li>
@@ -59,12 +64,14 @@
     <ul>
       <li>MapLibre GL JS (BSD-3-Clause license).</li>
       <li>Fonts: Doto and Nunito, both under the SIL Open Font License 1.1.</li>
-      <li>Line badges and colors, the building, tree, bike and weather looks, the icons and the map styles are our own. NYC Pulse
+      <li>Line badges and colors, the building, tree, bike, weather and event looks, the icons and the map styles are our own. NYC Pulse
           doesn't use the logos, symbols or brand colors of the MTA, Citi Bike, Lyft, NOAA, NYC Parks, the City of New York or anyone else.</li>
     </ul>
 
     <h2>Privacy</h2>
     <p>No accounts, no ads, no trackers and no cookies. Your choices (world, layers, graphics) stay in your own browser.
+       Your location is only asked for when you tap &ldquo;Nearby&rdquo; in the events list. It's used inside your browser
+       to sort that list, and is never sent to us or saved.
        The map tiles load from OpenFreeMap; everything else comes from this site.</p>
 
     <p><a href="{{ url_for('pages.map_page') }}">&larr; Back to the map</a> · <a href="{{ url_for('pages.board') }}">Departure board</a></p>

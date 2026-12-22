@@ -13,11 +13,15 @@ map of the city in two worlds, with every subway train moving on it:
   really grows, the water shimmers, and little clouds drift with the real
   wind: darker and wetter where the radar sees rain. Plus every Citi Bike
   station and live times at big stations.
+- **What's on tonight**, in both worlds: tap an event for the nearest stations
+  with their next trains, bikes around the corner and the weather when it starts.
 - One button switches worlds with a "descend / rise" transition.
 - On a phone it installs as an app (Share → Add to Home Screen on iPhone).
 
 ![Underground](docs/screens/underground-desktop.jpg)
+![The whole city, calm from afar](docs/screens/city-calm.jpg)
 ![The whole city at street level](docs/screens/city.jpg)
+![Tonight at street level](docs/screens/events-street.jpg)
 ![Rain clouds over Manhattan](docs/screens/rain-clouds.jpg)
 <sub>The rain in this screenshot is simulated: it was dry when it was taken.</sub>
 
@@ -37,8 +41,7 @@ The departure board lives at [`/board`](https://nycpulse.dev/board):
 - a page per line with a "today vs normal" chart
 - a JSON API and a `/health` check for uptime monitoring
 
-Events follow in a later week. It's built to run as a
-real public service: see [SECURITY.md](SECURITY.md) for how it's protected and
+It's built to run as a real public service: see [SECURITY.md](SECURITY.md) for how it's protected and
 [docs/DEPLOY.md](docs/DEPLOY.md) for how it goes online.
 
 ## How it works
@@ -49,7 +52,8 @@ MTA service alerts (2 min)     │
 MTA timetable (weekly)         ├─> fetcher ──> database ──> Flask website + JSON API
 Citi Bike GBFS (feed's 60 s)   │       │                     (reloads every 30 s)
 NOAA MRMS radar (4 min)        │       └─ every 5 min: settled arrivals -> gaps -> hourly summary
-NWS hourly forecasts (30 min) ─┘
+NWS hourly forecasts (30 min)  │
+NYC Parks and permits (6 h)   ─┘
 
 NYC Open Data, NYC Parks,      ──> city build (monthly) ──> tile files ──> Caddy ──> the map
 OpenStreetMap (New Jersey)
@@ -137,7 +141,7 @@ square and zoom level.
 Without our tiles (a fresh checkout) the map simply shows OpenFreeMap's
 buildings. To build them on your PC, see "Build the city" below.
 
-**Layers.** *LAYERS* switches trains, bikes, weather, buildings and trees on
+**Layers.** *LAYERS* switches trains, bikes, weather, events, buildings and trees on
 and off, remembered on your device. Everything starts on.
 
 **Graphics.** The same panel switches between High and Low (lower tilt, no glow
@@ -159,6 +163,9 @@ window on that same PC, so a real phone will be slower.
 | Rising to street level | | 2.4 MB, of which our city 0.5 MB |
 | Then a tour of Manhattan, 7 stops | | 5.4 MB |
 
+Events (week 5) add about 48 KB to the first visit (16 KB of code, 32 KB of data) and about
+half a millisecond of drawing per frame at most, measured by drawing the same view with events on and off.
+
 City tiles stay in the browser for a year, so a second visit doesn't download them again.
 
 **Taste tests.** Add `?dev` (or `?look=...`) to the address to get a small
@@ -173,6 +180,7 @@ panel with the style choices:
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
 | Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
 | Clouds | `puffy` (default), `sticker`, `painterly` | `/?look=painterly` |
+| Event markers | `balloons` (default), `tickets`, `beams` | `/?look=tickets` |
 
 Combine them with commas: `/?look=ghost,soft,lagoon,pins,painterly`. With `?dev`,
 `&flag=G,L` also pretends the G and L have problems, and `&sky=rain`, `snow`,
@@ -203,6 +211,31 @@ in, and never catch a tap. A chip in the
 corner shows the conditions and the next hours from the National Weather
 Service for the borough you're looking at; underground it shrinks to a small
 "above ground" chip.
+
+**Events.** Four times a day the fetcher reads two city lists: NYC Parks' public
+events and the city's event permits ([`nyc_pulse/events/`](nyc_pulse/events)).
+
+- *Filtering.* Most permits are routine sports bookings; those are left out, and
+  so are private or sensitive gatherings.
+- *Placing.* Permits have no coordinates, only words like "Broadway between
+  West 17 Street and West 18 Street". We look those up in the city's own street
+  and park data. If the words don't match for sure, the event is listed
+  without a pin.
+- *Merging.* The same event in both lists becomes one. Cancelled events vanish,
+  moved ones move, and past ones are deleted soon after they end.
+- *On the map.* Glossy balloons at street level (tonight's glow), small LED signs
+  at the nearest station underground. Busy spots become one marker with a number.
+- *Getting there.* An event's panel shows the three nearest stations with live
+  trains, bikes nearby and the forecast. Walking times are estimates.
+- *TONIGHT* opens the list: by day, category and borough, by time or by what's
+  nearby. "Nearby" asks for your location, uses it inside the browser only and
+  never sends or saves it.
+
+<p>
+<img src="docs/screens/event-panel.jpg" alt="An event with its nearest trains, bikes and weather" width="49%">
+<img src="docs/screens/events-underground.jpg" alt="Event signs at the stations underground" width="49%">
+<img src="docs/screens/tonight-phone.jpg" alt="The Tonight list on a phone" width="24%">
+</p>
 
 **Data age.** The map says how old its data is ("radar 3 min ago"). When the
 radar or the bike data is more than 15 minutes old it says so plainly and dims
@@ -319,7 +352,10 @@ Citi Bike's data policy doesn't allow re-hosting its data as a dataset of its
 own, so there's no export and no history endpoint; the history stays on the
 server.
 
-All times are UTC in ISO 8601 (`2026-12-19T15:20:41Z`). All gaps are in seconds.
+`/api/events` is the same kind of endpoint: the next two weeks of events for
+this map, cached for 5 minutes, 503 until the first list is in.
+
+In the public endpoints below, all times are UTC in ISO 8601 (`2026-12-19T15:20:41Z`). All gaps are in seconds.
 
 Errors are JSON too: `{"error": "Not found"}`, with status 400 (bad parameter,
 the message says which), 404 (unknown line, station or path), 405 (only GET is
@@ -505,8 +541,12 @@ nyc_pulse/
     service_alerts.py MTA service alerts
     bikes.py         Citi Bike GBFS -> stations, status, snapshots, hourly summary
     weather.py       NOAA MRMS radar -> wet cells; NWS hourly forecasts per borough
+    events.py        the event sources -> one clean list in the database
     grib.py          a small reader for MRMS's GRIB2 files
     polite.py        downloads that ask "changed since last time?" (ETag / Last-Modified)
+  events/            one module per event source (parks.py, permits.py), plus places.py (pins),
+                     merge.py (duplicates) and links.py (which links we trust)
+  redact.py          keeps keys and passwords out of the logs
   areas.py           the 300 m hexagons bikes are grouped in
   city/
     build.py         python -m nyc_pulse.city.build: the monthly tile build
@@ -524,6 +564,7 @@ nyc_pulse/
     map_api.py       /api/map/*: track, stations and train positions for the map
     bikes_api.py     /api/bikes/*: stations and status for the map (not a public API)
     weather_api.py   /api/weather/now: radar cells and forecasts for the map
+    events_api.py    /api/events: what's on, for the map
     city_api.py      /api/map/city: which tile set is live (and the tiles, when there's no Caddy)
     pwa.py           the app manifest, the service worker, /offline, the favicon
     service_worker/  sw.js, the service worker itself
@@ -540,7 +581,8 @@ nyc_pulse/
     templates/, static/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
                      weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
-                     (buildings and trees), water.js, layers.js, landing.js, install.js, map.css,
+                     (buildings and trees), water.js, events.js,
+                     whatson.js and eventart.js (what's on), layers.js, landing.js, install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
     static/icons/    our app icons (made by scripts/build_icons.py)
     static/vendor/   MapLibre GL JS, pinned, with its license
@@ -572,6 +614,10 @@ normal gaps is always New York time (Monday 0:00 = 0).
 - Radar: [NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/) · Forecast:
   [National Weather Service](https://www.weather.gov/documentation/services-web-api).
   Not affiliated. US government data, in the public domain.
+- Events: NYC Parks [public events](https://data.cityofnewyork.us/d/w3wp-dpdi) and
+  [NYC Permitted Event Information](https://data.cityofnewyork.us/d/tvpp-9vvx), placed with
+  Parks' [permit areas](https://data.cityofnewyork.us/d/c5vm-g2dk) and the city's
+  [street centerline](https://data.cityofnewyork.us/d/inkn-q76z), all via NYC Open Data. Not affiliated.
 - Buildings: [NYC Open Data](https://opendata.cityofnewyork.us/):
   [building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) (OTI) and
   [PLUTO](https://data.cityofnewyork.us/d/64uk-42ks) (City Planning).

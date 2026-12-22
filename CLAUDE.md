@@ -39,7 +39,7 @@ MTA feeds / Citi Bike / weather / events
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
      Flask API -> /api/lines, /api/lines/<line>/history, /api/stations/<id>/arrivals, /api/map/{lines,stations,trains},
-                  /api/bikes/{stations,status,stations/<id>}, /api/weather/now, /api/map/city (map backend only), /health, later /api/events
+                  /api/bikes/{stations,status,stations/<id>}, /api/weather/now, /api/map/city, /api/events (map backend only), /health
         |
      website   -> "/" the 3D map (two worlds, mini trains, bikes, weather), "/board" the LED departure board, "/lines/<id>",
                   "/about"; installable app (/manifest.webmanifest, /sw.js, /offline)
@@ -61,8 +61,9 @@ The fetcher and the website are separate processes. The website only reads from 
 | Citi Bike | GBFS 2.3: `https://gbfs.citibikenyc.com/gbfs/2.3/gbfs.json` → `station_information` (hourly, ETag) and `station_status` (at the feed's ttl, 60 s) | none | every 60 s |
 | Rain and snow | NOAA MRMS `https://mrms.ncep.noaa.gov/2D/{PrecipRate,PrecipFlag}/MRMS_*.latest.grib2.gz` (If-Modified-Since; PrecipFlag only when wet) | none | every 4 min |
 | Weather chip | National Weather Service `api.weather.gov` `/points` (daily) → `forecastHourly` per borough (If-Modified-Since) | none (User-Agent required) | every 30 min |
-| Events | Ticketmaster Discovery API v2 (`TICKETMASTER_API_KEY` in `.env`; free tier, 5,000 calls a day) | yes | a few times a day |
-| Street events | NYC Open Data permitted events (to be checked) | none | daily |
+| Events | NYC Open Data: NYC Parks public events `w3wp-dpdi`, Permitted Event Information `tvpp-9vvx` | none | every 6 h |
+| Where permitted events are | NYC Open Data: Parks permit areas `c5vm-g2dk`, street centerline `inkn-q76z` (each place looked up once, then kept) | none | when a new place appears |
+| Events (pending) | NYC Events Calendar API (`NYC_EVENTS_API_KEY`): needs a key from Bram and a look at its terms. Ticketmaster Discovery API (`TICKETMASTER_API_KEY`): access requested, waiting for an answer. Neither is built. | yes | - |
 
 ## Plan
 
@@ -71,7 +72,7 @@ The fetcher and the website are separate processes. The website only reads from 
 - **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains (built: MapLibre GL JS 6.23.0 self-hosted in `static/vendor/`, our own styles in `static/map/styles/`, taste tests via `?dev` / `?look=`)
 - **Week 4:** Citi Bike and weather by area, installable app (built)
 - **Week 4.5:** the living city: our own buildings and trees, glossy water, weather clouds, layers menu (built)
-- **Week 5:** events with ticket links, connections between layers, polish, README and demo
+- **Week 5:** events in both worlds, the Tonight list, and how to get there (built); ticket source pending
 
 ## Style of the board
 
@@ -102,6 +103,17 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Clouds replaced the rain fields, so they must keep the intensity readable: darker cloud and denser streaks = harder rain. They never catch a tap and fade up close.
 - The layers menu stores what's switched OFF (`nycpulse.layers-off`), so a new layer starts on for everyone. Add its switch in `map.html` and its id in `layers.js`.
 - Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see README).
+
+## Events (Week 5 notes)
+
+- A source is one module in `nyc_pulse/events/` with `NAME`, `CREDIT` and `fetch(get_json, now)`, added to `SOURCES` in `fetcher/events.py`. **Never use SeatGeek**: its terms forbid systematically storing its data. No scraping.
+- Permits are mostly routine sports bookings, and some name private people or sensitive gatherings. The filter in `events/permits.py` leaves those out; when in doubt, leave it out.
+- **Never guess a pin.** `events/places.py` returns nothing unless the permit's words match an official park area or street block. Such an event is listed without a pin.
+- Event text and links are untrusted: `textContent` only, links only through `events/links.py` (https, official domains). A new source's domains are added there on purpose, one by one.
+- No descriptions, photos, contact names or phone numbers are stored.
+- "Free" only when the source says so. Permit hours may include setting up, and the panel says that.
+- The visitor's location is asked only after a tap on "Nearby", lives in a variable in `events.js`, and is never sent or stored. Only the map page may ask (`Permissions-Policy`).
+- Logs go through `redact.py`, so a key can't end up in them.
 
 ## Quality bar
 
