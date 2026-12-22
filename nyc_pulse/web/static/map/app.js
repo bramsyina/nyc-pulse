@@ -21,6 +21,7 @@ import { City } from "./city.js";
 import { agoText, oldText } from "./fields.js";
 import { fitInstalledScreen, isInstalled, registerServiceWorker, setupInstallHint } from "./install.js";
 import { LAYERS_KEY, readLayers, writeLayers } from "./layers.js";
+import { landingCenter } from "./landing.js";
 import { Track, TrainsLayer } from "./trains.js";
 import { Water } from "./water.js";
 import { Weather } from "./weather.js";
@@ -337,6 +338,8 @@ async function switchWorld() {
   closePanel();
   const next = world === "underground" ? "street" : "underground";
   const down = next === "underground";
+  const here = { center: map.getCenter().toArray(), zoom: map.getZoom() };
+  const landing = down ? here.center : landingCenter(here, homeView("underground"), homeView("street"));
   veil.dataset.mode = down ? "descend" : "rise";
   const sky = veil.querySelector(".veil-sky");
   const dots = veil.querySelector(".veil-dots");
@@ -346,7 +349,7 @@ async function switchWorld() {
     await animate(veil, [{ opacity: 0 }, { opacity: 1 }], 260);
     world = next;
     applyWorld();
-    map.jumpTo({ pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), STREET_LANDING_ZOOM) });
+    map.jumpTo({ center: landing, pitch: homeView(world).pitch, zoom: down ? map.getZoom() : Math.max(map.getZoom(), STREET_LANDING_ZOOM) });
     await animate(veil, [{ opacity: 1 }, { opacity: 0 }], 420);
   } else {
     const start = { zoom: map.getZoom(), pitch: map.getPitch() };
@@ -365,7 +368,7 @@ async function switchWorld() {
     ]);
     // 2. Behind the curtain: the other world. Rising from far out, the camera also skips
     // most of the way in: flying through every zoom would download tiles nobody sees.
-    if (!down && map.getZoom() < settleZoom - 0.6) map.jumpTo({ zoom: settleZoom - 0.6 });
+    if (!down) map.jumpTo({ center: landing, zoom: Math.max(map.getZoom(), settleZoom - 0.6) });
     world = next;
     applyWorld();
     // 3. The camera settles and the curtain opens; underground, the dots dissolve last.

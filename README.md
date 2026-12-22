@@ -540,7 +540,7 @@ nyc_pulse/
     templates/, static/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
                      weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
-                     (buildings and trees), water.js, layers.js, install.js, map.css,
+                     (buildings and trees), water.js, layers.js, landing.js, install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
     static/icons/    our app icons (made by scripts/build_icons.py)
     static/vendor/   MapLibre GL JS, pinned, with its license

@@ -82,7 +82,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Map styles, fonts and icons are our own. Never use the MTA map's layout, colors or bullets; real geography only.
 - The Content-Security-Policy for the map allows exactly one outside host (`tiles.openfreemap.org`, in `connect-src`) and `worker-src 'self'`; MapLibre's worker file gets the same policy. No `blob:`, no `data:`, no CDN. If MapLibre is updated, follow `static/vendor/maplibre-gl-*/SOURCE.md`.
 - Map label fonts are prebuilt glyph files (`static/map/glyphs/`) made by `scripts/build_glyphs.py` (dev-only: Pillow, numpy, fontTools).
-- Rising to street level lands at zoom 15.2 or closer (`STREET_LANDING_ZOOM`); with our own city tiles you can then zoom out to the whole city in 3D. (OpenFreeMap's own buildings, the fallback, only have heights from zoom 14.)
+- Rising to street level lands above the place you were looking at, or in Manhattan if you hadn't moved the map yet (`landing.js`), at zoom 15.2 or closer (`STREET_LANDING_ZOOM`); with our own city tiles you can then zoom out to the whole city in 3D. (OpenFreeMap's own buildings, the fallback, only have heights from zoom 14.)
 
 ## Bikes, weather and the app (Week 4 notes)
 
