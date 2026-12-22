@@ -772,3 +772,9 @@ body[data-world="street"] .maplibregl-ctrl-attrib.maplibregl-compact-show {
 }
 body[data-world="street"] .maplibregl-ctrl-attrib a { color: #0b6d80; }
 body[data-world="underground"] .maplibregl-ctrl-attrib.maplibregl-compact-show { background: rgba(5, 6, 8, 0.95) !important; border: 1px solid #3a2d18; }
+
+/* The narrowest phones (320 px): the three top buttons still fit beside the name. */
+@media (max-width: 350px) {
+  .hud-actions { gap: 4px; }
+  .hud-actions .btn:not(.btn-world) { padding-inline: 8px; }
+}

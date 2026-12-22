@@ -83,12 +83,15 @@ def stations():
     return _private(response.make_conditional(request))
 
 
-def area_level(stations: int, bikes: int, empty: int) -> str:
+def area_level(stations: int, bikes: int, empty: int, full: int = 0) -> str:
     """How an area is doing, counting only stations in service:
     "dry" when half of them are empty or there's less than a bike per station,
-    "low" under three bikes per station, else "good"."""
+    "full" when half of them have no free dock, "low" under three bikes per
+    station, else "good"."""
     if empty * 2 >= stations or bikes < stations:
         return "dry"
+    if full * 2 >= stations:
+        return "full"
     if bikes < 3 * stations:
         return "low"
     return "good"
@@ -102,13 +105,15 @@ def build_areas(rows: list[tuple[BikeStation, BikeStatus]]) -> list[list]:
     for station, status in rows:
         if not status.in_service:
             continue
-        area = totals.setdefault(station.area, {"stations": 0, "bikes": 0, "ebikes": 0, "empty": 0})
+        area = totals.setdefault(station.area, {"stations": 0, "bikes": 0, "ebikes": 0, "empty": 0, "full": 0})
         area["stations"] += 1
         area["bikes"] += status.bikes
         area["ebikes"] += status.ebikes
         area["empty"] += status.bikes == 0
+        area["full"] += status.docks == 0
     return [
-        [area, c["stations"], c["bikes"], c["ebikes"], c["empty"], area_level(c["stations"], c["bikes"], c["empty"])]
+        [area, c["stations"], c["bikes"], c["ebikes"], c["empty"],
+         area_level(c["stations"], c["bikes"], c["empty"], c["full"])]
         for area, c in sorted(totals.items())
     ]
 

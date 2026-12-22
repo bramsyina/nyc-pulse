@@ -682,6 +682,8 @@ const HUD = ".brand, .hud-actions > *, #sky-chip:not([hidden]), .hud-bottom > :n
 let hudRects = [];
 let hudMeasured = 0;
 
+const CHIPS_FROM_ZOOM = 11.8; // further out they'd cover the borough names
+
 function touches(a, b, margin = 6) {
   return a.left < b.right + margin && a.right > b.left - margin && a.top < b.bottom + margin && a.bottom > b.top - margin;
 }
@@ -696,10 +698,11 @@ function tuckHubs() {
   }
   // Zoomed out the chips would also cover each other: the first in HUBS wins.
   const taken = [...hudRects];
+  const tooFar = map.getZoom() < CHIPS_FROM_ZOOM;
   for (const { marker } of hubChips.values()) {
     const chip = marker.getElement();
     const box = chip.getBoundingClientRect();
-    const hidden = taken.some((r) => touches(box, r));
+    const hidden = tooFar || taken.some((r) => touches(box, r));
     chip.classList.toggle("under-hud", hidden);
     if (!hidden) taken.push(box);
   }

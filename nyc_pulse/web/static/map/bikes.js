@@ -3,7 +3,7 @@
 // /api/bikes/stations (where each station is; once, and again when the list
 // changes) + /api/bikes/status (bikes, e-bikes, docks for every station, in
 // the same order; every minute, the feed's own pace) become one GeoJSON
-// source. Zoomed out, our hexagon areas show where bikes are running dry.
+// source. Zoomed out, hexagon areas appear only where bikes or docks are running out.
 //
 // Three looks (?look=bubbles|pins|glow): glossy bubbles (default), pins, or
 // soft glowing pools of light. Colors are ours, never Citi Bike's.
@@ -15,7 +15,7 @@ export const BIKE_COLORS = {
   full: "#7c5cff", // no free docks: violet
   closed: "#a6afb8", // not renting or returning: calm grey, no glow
 };
-export const AREA_COLORS = { good: BIKE_COLORS.ok, low: BIKE_COLORS.few, dry: BIKE_COLORS.empty };
+export const AREA_COLORS = { good: BIKE_COLORS.ok, low: BIKE_COLORS.few, dry: BIKE_COLORS.empty, full: BIKE_COLORS.full };
 export const STATE_WORDS = {
   ok: "Bikes available",
   few: "Only a few bikes left",
@@ -43,9 +43,11 @@ const ALERT = ["match", STATE, ["empty", "full"], true, false]; // stations that
 const STATIONS_FROM = 13.6;
 const STATIONS_FULL = 14.1; // street level opens closer than this: stations first
 
-// Areas with enough bikes are only a light tint, so the city's own colors come
-// through; the ones running dry are what you want to spot.
-const areaOpacity = (value) => ["match", ["get", "level"], "good", value * 0.35, value];
+// Zoomed out, only areas where something is going on get a color: running dry
+// (no bikes) or full (no docks). The others stay invisible but can still be tapped.
+const AREA_ALERT = ["match", ["get", "level"], ["dry", "full"], true, false];
+const areaOpacity = (value) => ["case", AREA_ALERT, value, 0];
+const AREA_COLOR = ["match", ["get", "level"], "full", AREA_COLORS.full, AREA_COLORS.dry];
 
 function stationsOpacity(value, stale) {
   const factor = stale ? 0.4 : 1;
@@ -112,13 +114,13 @@ function layerDefinitions(stale) {
     {
       id: "st-bike-areas", type: "fill", source: "bike-areas", maxzoom: 14.2,
       paint: {
-        "fill-color": ["match", ["get", "level"], "good", AREA_COLORS.good, "low", AREA_COLORS.low, AREA_COLORS.dry],
+        "fill-color": AREA_COLOR,
         "fill-opacity": byZoom(11, areaOpacity(stale ? 0.12 : 0.36), STATIONS_FROM, areaOpacity(stale ? 0.1 : 0.3), STATIONS_FULL, 0),
       },
     },
     {
-      id: "st-bike-areas-line", type: "line", source: "bike-areas", maxzoom: 14.2,
-      paint: { "line-color": "#ffffff", "line-width": byZoom(11, 0.6, 14, 1.4), "line-opacity": byZoom(11, 0.5, STATIONS_FROM, 0.7, STATIONS_FULL, 0) },
+      id: "st-bike-areas-line", type: "line", source: "bike-areas", maxzoom: 14.2, filter: AREA_ALERT,
+      paint: { "line-color": AREA_COLOR, "line-width": byZoom(11, 0.8, 14, 1.6), "line-opacity": byZoom(11, 0.5, STATIONS_FROM, 0.7, STATIONS_FULL, 0) },
     },
     // Bubbles: a halo for empty and full stations, the bubble, and a white shine.
     {

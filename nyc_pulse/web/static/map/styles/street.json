@@ -8,7 +8,17 @@
   "sources": {
     "openmaptiles": {"type": "vector", "url": "https://tiles.openfreemap.org/planet"},
     "subway": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}, "attribution": "Subway data: MTA (not affiliated)"},
-    "stations": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}
+    "stations": {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}},
+    "boroughs": {
+      "type": "geojson",
+      "data": {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"name": "Manhattan"}, "geometry": {"type": "Point", "coordinates": [-73.971, 40.776]}},
+        {"type": "Feature", "properties": {"name": "Brooklyn"}, "geometry": {"type": "Point", "coordinates": [-73.949, 40.648]}},
+        {"type": "Feature", "properties": {"name": "Queens"}, "geometry": {"type": "Point", "coordinates": [-73.82, 40.715]}},
+        {"type": "Feature", "properties": {"name": "The Bronx"}, "geometry": {"type": "Point", "coordinates": [-73.868, 40.85]}},
+        {"type": "Feature", "properties": {"name": "Staten Island"}, "geometry": {"type": "Point", "coordinates": [-74.15, 40.58]}}
+      ]}
+    }
   },
   "layers": [
     {"id": "st-ground", "type": "background", "paint": {"background-color": "#eef4ef"}},
@@ -101,8 +111,24 @@
       }
     },
     {
+      "id": "st-borough-labels", "type": "symbol", "source": "boroughs",
+      "maxzoom": 13.3,
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Nunito ExtraBold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 13, 12, 24],
+        "text-letter-spacing": 0.12,
+        "text-transform": "uppercase",
+        "text-allow-overlap": true
+      },
+      "paint": {
+        "text-color": "#17586a", "text-halo-color": "rgba(255, 255, 255, 0.95)", "text-halo-width": 2.4,
+        "text-opacity": ["interpolate", ["linear"], ["zoom"], 12.8, 1, 13.3, 0]
+      }
+    },
+    {
       "id": "st-place-labels", "type": "symbol", "source": "openmaptiles", "source-layer": "place",
-      "minzoom": 11,
+      "minzoom": 12.2,
       "filter": ["match", ["get", "class"], ["suburb", "neighbourhood", "quarter"], true, false],
       "layout": {
         "text-field": ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]],

@@ -41,10 +41,26 @@ const PALETTES = {
 };
 export const BUILDING_LOOKS = Object.keys(PALETTES);
 
+// Zoomed out, a hundred thousand little colored roofs turn into noise. So far away the
+// whole city is one pale stone color, with only the glass towers a touch of water blue;
+// the real colors come in as you get close.
+const FAR_PALETTE = {
+  home: "#f4f1ec", brownstone: "#efe9e3", brick: "#f1ebe6", castiron: "#f5f2ea", deco: "#f4f0e6",
+  glass: ["#e4f2f5", "#a9dbe6"], modern: "#f8fafa", industrial: "#ecf0ee", civic: "#f5f0e2",
+  small: "#f1f4f3", plain: "#f1f4f5",
+};
+export const CALM_UNTIL_ZOOM = 12;
+export const FULL_COLOR_ZOOM = 14;
+
 const TREE_GREENS = ["#4cc25a", "#2fa94e", "#7fd65f"];
 
-function colorExpression(look) {
-  const palette = PALETTES[look];
+// Building colors for a look: calm far away, its own colors up close.
+export function colorExpression(look) {
+  return ["interpolate", ["linear"], ["zoom"],
+    CALM_UNTIL_ZOOM, paletteExpression(FAR_PALETTE), FULL_COLOR_ZOOM, paletteExpression(PALETTES[look])];
+}
+
+function paletteExpression(palette) {
   const cases = [];
   STYLES.forEach((name, number) => {
     const color = palette[name];

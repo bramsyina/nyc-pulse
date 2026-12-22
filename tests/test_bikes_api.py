@@ -65,6 +65,11 @@ def test_area_levels(stations, bikes, empty, level):
     assert area_level(stations, bikes, empty) == level
 
 
+@pytest.mark.parametrize(("empty", "full", "level"), [(0, 2, "full"), (0, 1, "good"), (2, 2, "dry")])
+def test_an_area_is_full_when_half_its_stations_have_no_free_dock(empty, full, level):
+    assert area_level(4, 60, empty, full) == level
+
+
 def test_status_says_how_old_the_data_is_and_when_it_is_not_live(make_app, session_factory):
     with session_factory() as session:
         fetch_bike_status(session, NOW, download=FakeCitiBike())
