@@ -38,6 +38,10 @@ const STATE = ["get", "state"];
 const COLOR = ["match", STATE, "ok", BIKE_COLORS.ok, "few", BIKE_COLORS.few, "empty", BIKE_COLORS.empty, "full", BIKE_COLORS.full, BIKE_COLORS.closed];
 const CLOSED = ["==", STATE, "closed"];
 const ALERT = ["match", STATE, ["empty", "full"], true, false]; // stations that should stand out
+// In the middle zoom a normal station is only a small, soft dot: hundreds of bright
+// bubbles would drown tonight's events. Close by (from CLOSE_BY) it's a full bubble again.
+const CLOSE_BY = 16;
+const COUNTS_FROM = 15.6; // the numbers appear once the bubbles are big enough for them
 
 // Stations fade in as the hexagon areas fade out, just below street level's zoom.
 const STATIONS_FROM = 13.6;
@@ -53,6 +57,13 @@ function stationsOpacity(value, stale) {
   const factor = stale ? 0.4 : 1;
   const scaled = typeof value === "number" ? value * factor : ["*", factor, value];
   return ["interpolate", ["linear"], ["zoom"], STATIONS_FROM, 0, STATIONS_FULL, scaled];
+}
+
+// Normal stations are faint in the middle zoom; empty and full ones keep their strength.
+function calmOpacity(normal, closed, stale) {
+  const factor = stale ? 0.4 : 1;
+  const strength = (calm) => ["*", factor, ["case", CLOSED, closed * (calm ? 0.7 : 1), ALERT, normal, ["*", normal, calm ? 0.6 : 1]]];
+  return ["interpolate", ["linear"], ["zoom"], STATIONS_FROM, 0, STATIONS_FULL, strength(true), 15.2, strength(true), CLOSE_BY, strength(false)];
 }
 
 function byZoom(...stops) {
@@ -106,7 +117,7 @@ function layerDefinitions(stale) {
   const text = {
     "text-field": ["to-string", ["get", "bikes"]],
     "text-font": ["Nunito ExtraBold"],
-    "text-size": byZoom(15.2, 10, 17.5, 13),
+    "text-size": byZoom(COUNTS_FROM, 9.5, 17.5, 13),
     "text-allow-overlap": false,
     "text-pitch-alignment": "viewport",
   };
@@ -137,11 +148,11 @@ function layerDefinitions(stale) {
       id: "st-bikes-bubble", type: "circle", source: "bikes",
       paint: {
         "circle-color": COLOR,
-        "circle-radius": byZoom(14, ["case", ALERT, 6, 5], 16, ["case", ALERT, 11.5, 9.5], 17.5, ["case", ALERT, 16, 13.5]),
+        "circle-radius": byZoom(14, ["case", ALERT, 5.5, 2.4], 15.2, ["case", ALERT, 8.5, 4.2], CLOSE_BY, ["case", ALERT, 11.5, 9.5], 17.5, ["case", ALERT, 16, 13.5]),
         "circle-stroke-color": ["case", CLOSED, "#dde2e6", "#ffffff"],
-        "circle-stroke-width": byZoom(14, ["case", ALERT, 1.6, 1], 17.5, ["case", ALERT, 3, 2]),
-        "circle-opacity": stationsOpacity(["case", CLOSED, 0.55, 0.96], stale),
-        "circle-stroke-opacity": stationsOpacity(["case", CLOSED, 0.6, 1], stale),
+        "circle-stroke-width": byZoom(14, ["case", ALERT, 1.6, 0.4], CLOSE_BY, ["case", ALERT, 2.4, 1.6], 17.5, ["case", ALERT, 3, 2]),
+        "circle-opacity": calmOpacity(0.96, 0.55, stale),
+        "circle-stroke-opacity": calmOpacity(1, 0.6, stale),
         "circle-pitch-alignment": "viewport",
       },
     },
@@ -149,7 +160,7 @@ function layerDefinitions(stale) {
       id: "st-bikes-shine", type: "circle", source: "bikes", filter: ["!", CLOSED],
       paint: {
         "circle-color": "#ffffff",
-        "circle-radius": byZoom(14, 1.8, 16, 3.5, 17.5, 5),
+        "circle-radius": byZoom(14, ["case", ALERT, 1.8, 0], 15.2, ["case", ALERT, 2.6, 0], CLOSE_BY, 3.5, 17.5, 5),
         "circle-translate": byZoom(14, ["literal", [-1, -1.3]], 16, ["literal", [-2.6, -3]], 17.5, ["literal", [-4, -4.6]]),
         "circle-translate-anchor": "viewport",
         "circle-blur": 0.35,
@@ -163,7 +174,7 @@ function layerDefinitions(stale) {
       layout: {
         "icon-image": ["concat", "bike-pin-", STATE],
         "icon-anchor": "bottom",
-        "icon-size": byZoom(14, ["case", ALERT, 0.6, 0.48], 16, ["case", ALERT, 0.95, 0.8], 17.5, ["case", ALERT, 1.25, 1.05]),
+        "icon-size": byZoom(14, ["case", ALERT, 0.6, 0.3], 15.2, ["case", ALERT, 0.78, 0.42], CLOSE_BY, ["case", ALERT, 0.95, 0.8], 17.5, ["case", ALERT, 1.25, 1.05]),
         "icon-allow-overlap": true,
         "icon-pitch-alignment": "viewport",
         "symbol-sort-key": ["case", CLOSED, 0, ALERT, 2, 1],
@@ -193,7 +204,7 @@ function layerDefinitions(stale) {
           17.5, ["*", 9, ["sqrt", ["+", 1, ["get", "bikes"]]]],
         ),
         "circle-blur": 1,
-        "circle-opacity": stationsOpacity(["case", ALERT, 0.75, 0.55], stale),
+        "circle-opacity": calmOpacity(["case", ALERT, 0.75, 0.55], 0, stale),
         "circle-pitch-alignment": "map",
       },
     },
@@ -210,7 +221,7 @@ function layerDefinitions(stale) {
       },
     },
     {
-      id: "st-bikes-count", type: "symbol", source: "bikes", minzoom: 15.2, filter: ["!", CLOSED],
+      id: "st-bikes-count", type: "symbol", source: "bikes", minzoom: COUNTS_FROM, filter: ["!", CLOSED],
       layout: text,
       paint: {
         "text-color": "#ffffff",

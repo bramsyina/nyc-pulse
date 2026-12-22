@@ -713,7 +713,7 @@ function liftHubs(places) {
   for (const { marker } of hubChips.values()) {
     const { lng, lat } = marker.getLngLat();
     const event = world === "street" && shown.events && places.some((at) => kmBetween([lng, lat], at) < 0.2);
-    marker.setOffset([0, event ? -72 : -10]);
+    marker.setOffset([0, event ? -98 : -10]); // above the balloon, tonight's bigger one too
   }
 }
 

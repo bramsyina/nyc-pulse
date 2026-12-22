@@ -19,7 +19,7 @@ import {
 } from "./whatson.js";
 
 export const EVENT_CREDIT = "Events: NYC Parks and NYC Open Data. Not affiliated.";
-const STREET_LAYERS = ["st-events-glow", "st-events", "st-events-count"];
+const STREET_LAYERS = ["st-events-glow", "st-events", "st-events-count", "st-events-when"];
 const SIGN_LAYER = "ug-events";
 export const EVENT_LAYERS = ["st-events", SIGN_LAYER];
 const RELOAD_MS = 20 * 60_000;
@@ -32,7 +32,7 @@ const BRIGHT = ["any", TONIGHT, GROUP_TONIGHT];
 
 // Tonight's special events are big and glow, other days are smaller, routine classes
 // and long-running displays smallest (also tonight's: a Zumba class isn't the headline).
-const size = (scale) => ["*", scale, ["case", BRIGHT, 1.08, IS_GROUP, 0.95, ["boolean", ["get", "quiet"], false], 0.7, 0.88]];
+const size = (scale) => ["*", scale, ["case", BRIGHT, 1.35, IS_GROUP, 0.95, ["boolean", ["get", "quiet"], false], 0.7, 0.88]];
 
 export class Events {
   constructor(map, { getJSON, el, badge, panel, stations, bikes, weather, onCount }) {
@@ -56,7 +56,7 @@ export class Events {
       id: "st-events-glow", type: "circle", source: "events", filter: BRIGHT, layout: hidden,
       paint: {
         "circle-color": "#ffd84d", "circle-blur": 0.9, "circle-opacity": 0.85, "circle-pitch-alignment": "map",
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 14, 15, 30, 17.5, 44],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 16, 14, 38, 17.5, 56],
       },
     });
     map.addLayer({
@@ -75,6 +75,16 @@ export class Events {
         "text-allow-overlap": true, "text-ignore-placement": true, "symbol-sort-key": ["case", BRIGHT, 1, 0],
       },
       paint: { "text-color": "#ffffff" },
+    });
+    // Tonight's start time under the marker, so you see at a glance what's on tonight.
+    map.addLayer({
+      id: "st-events-when", type: "symbol", source: "events", filter: BRIGHT, minzoom: 12.5,
+      layout: {
+        ...hidden, "text-field": ["case", IS_GROUP, "TONIGHT", ["get", "when"]], "text-font": ["Nunito ExtraBold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 16, 15], "text-anchor": "top", "text-offset": [0, 0.15], "text-padding": 0,
+        "text-allow-overlap": true, "text-ignore-placement": true,
+      },
+      paint: { "text-color": "#c81e3c", "text-halo-color": "#ffffff", "text-halo-width": 2.2 },
     });
     map.addLayer({
       id: SIGN_LAYER, type: "symbol", source: "event-signs",
@@ -139,7 +149,8 @@ export class Events {
     const events = this.chosen();
     const features = events.filter((event) => event.lat != null).map((event) => ({
       type: "Feature", geometry: { type: "Point", coordinates: [event.lon, event.lat] },
-      properties: { id: event.id, category: CATEGORY_COLORS[event.category] ? event.category : "community", tonight: Boolean(event.tonight && !event.quiet), quiet: Boolean(event.quiet) },
+      properties: { id: event.id, category: CATEGORY_COLORS[event.category] ? event.category : "community", tonight: Boolean(event.tonight && !event.quiet), quiet: Boolean(event.quiet),
+        when: event.tonight && event.start ? timeText(event.start) : "" },
     }));
     this.map.getSource("events").setData({ type: "FeatureCollection", features });
     this.signs = stationSigns(events, this.stations(), this.data.today);
