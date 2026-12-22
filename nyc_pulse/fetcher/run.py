@@ -9,6 +9,7 @@ Slower jobs run on their own timers inside the same loop:
     bike stations every hour  Citi Bike station places, only if they changed
     radar      every 4 min    NOAA MRMS rain and snow around the city
     forecast   every 30 min   National Weather Service hourly forecast, 6 areas
+    events     every 30 min   what's on: each source at most every 6 hours, old ones out
     cleanup    every hour     delete raw data older than a few days
 
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
@@ -31,6 +32,7 @@ from sqlalchemy.orm import Session
 from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.fetcher.bikes import delete_old_bike_data, fetch_bike_status, refresh_stations
+from nyc_pulse.fetcher.events import refresh_events
 from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary, update_last_trains
 from nyc_pulse.fetcher.parse import parse_feed
 from nyc_pulse.fetcher.schedule import refresh_schedule
@@ -39,6 +41,7 @@ from nyc_pulse.fetcher.store import record_failed_run, save_feed
 from nyc_pulse.fetcher.weather import fetch_forecasts, fetch_radar
 from nyc_pulse.lines import FEEDS
 from nyc_pulse.migrate import upgrade_database
+from nyc_pulse.redact import RedactingFormatter
 
 CYCLE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 15
@@ -130,6 +133,7 @@ def default_jobs() -> list[Job]:
         Job("bikes", timedelta(0), fetch_bike_status),  # paced by the feed's own ttl
         Job("radar", timedelta(minutes=4), fetch_radar),
         Job("forecast", timedelta(minutes=30), fetch_forecasts),
+        Job("events", timedelta(minutes=30), refresh_events),
         Job("cleanup", timedelta(hours=1), clean_up),
     ]
 
@@ -158,7 +162,9 @@ def main() -> None:
     parser.add_argument("--once", action="store_true", help="run every job once and stop")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+    handler = logging.StreamHandler()
+    handler.setFormatter(RedactingFormatter("%(asctime)s %(levelname)s %(message)s"))
+    logging.basicConfig(level=logging.WARNING, handlers=[handler])
     upgrade_database()  # create or update the tables first; does nothing if they're current
     session_factory = make_session_factory(make_engine())
     jobs = default_jobs()

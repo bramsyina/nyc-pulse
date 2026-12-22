@@ -341,6 +341,46 @@ class SourceData(Base):
     body: Mapped[str | None] = mapped_column(Text)
 
 
+# --- events (week 5) -------------------------------------------------------------
+
+
+class Event(Base):
+    """One thing to do on one day, already merged across sources. The whole table is
+    rebuilt a few times a day, so cancelled events vanish and moved ones move."""
+
+    __tablename__ = "events"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    series: Mapped[str] = mapped_column(String(16))  # the same for every day of a repeating event
+    sources: Mapped[str] = mapped_column(String(80))  # "parks" or "parks,permits"
+    title: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(20))  # see events/model.py
+    day: Mapped[str] = mapped_column(String(10), index=True)  # New York day, "2026-12-22"
+    starts_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # None: the source gives no time
+    ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    over_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)  # when we may delete it
+    place: Mapped[str] = mapped_column(String(200))
+    borough: Mapped[str] = mapped_column(String(20))
+    lat: Mapped[float | None] = mapped_column(Float)  # None: listed without a pin
+    lon: Mapped[float | None] = mapped_column(Float)
+    free: Mapped[bool] = mapped_column(Boolean)  # only when the source says so
+    url: Mapped[str | None] = mapped_column(String(400))  # already checked against the allowlist
+    quiet: Mapped[bool] = mapped_column(Boolean)
+    permit_hours: Mapped[bool] = mapped_column(Boolean)
+
+
+class EventPlace(Base):
+    """The memory of events/places.py: every location we looked up once, found or not."""
+
+    __tablename__ = "event_places"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
+    borough: Mapped[str] = mapped_column(String(20))
+    checked_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 def latest_ok_runs(session) -> dict[str, FetchRun]:
     """The newest successful fetch run of every feed, keyed by feed id."""
     newest = (

@@ -1,0 +1,139 @@
+[
+ {
+  "event_id": "984820",
+  "event_name": "NYRR Open Run at Astoria Park",
+  "start_date_time": "2026-12-26T08:00:00.000",
+  "end_date_time": "2026-12-26T11:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Queens",
+  "event_location": "Astoria Park: Great Lawn 02 Ditmars Blvd",
+  "cemsid": "4910,"
+ },
+ {
+  "event_id": "989474",
+  "event_name": "Birding: Owls",
+  "start_date_time": "2026-12-27T13:00:00.000",
+  "end_date_time": "2026-12-27T14:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Bronx",
+  "event_location": "Pelham Bay Park and Orchard Beach: Orchard Beach Nature Center",
+  "cemsid": "11424,"
+ },
+ {
+  "event_id": "898937",
+  "event_name": "Cortelyou Greenmarket Sunday",
+  "start_date_time": "2026-12-27T06:00:00.000",
+  "end_date_time": "2026-12-27T18:00:00.000",
+  "event_type": "Farmers Market",
+  "event_borough": "Brooklyn",
+  "event_location": "CORTELYOU ROAD between RUGBY ROAD and ARGYLE ROAD"
+ },
+ {
+  "event_id": "898942",
+  "event_name": "Carroll Gardens Greenmarket Sunday",
+  "start_date_time": "2026-12-27T06:00:00.000",
+  "end_date_time": "2026-12-27T18:00:00.000",
+  "event_type": "Farmers Market",
+  "event_borough": "Brooklyn",
+  "event_location": "CARROLL STREET between SMITH STREET and COURT STREET"
+ },
+ {
+  "event_id": "987316",
+  "event_name": "Down to Earth Park Slope Farmers Market",
+  "start_date_time": "2027-01-03T06:00:00.000",
+  "end_date_time": "2027-01-03T18:00:00.000",
+  "event_type": "Farmers Market",
+  "event_borough": "Brooklyn",
+  "event_location": "4 STREET between 5 AVENUE and DEAD END",
+  "cemsid": "0,"
+ },
+ {
+  "event_id": "987042",
+  "event_name": "Lawn Closure - Harlem Meer",
+  "start_date_time": "2026-12-22T00:00:00.000",
+  "end_date_time": "2026-12-22T23:59:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Central Park: Harlem Meer Picnic Area",
+  "cemsid": "2731,"
+ },
+ {
+  "event_id": "995241",
+  "event_name": "Street Health Outreach and Wellness",
+  "start_date_time": "2026-12-22T07:30:00.000",
+  "end_date_time": "2026-12-22T17:00:00.000",
+  "event_type": "Street Event",
+  "event_borough": "Manhattan",
+  "event_location": "MOUNT MORRIS PARK WEST between WEST  123 STREET and WEST  124 STREET"
+ },
+ {
+  "event_id": "986084",
+  "event_name": "Wedding Ceremony",
+  "start_date_time": "2026-12-28T13:00:00.000",
+  "end_date_time": "2026-12-28T15:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Central Park: Ladies' Pavilion",
+  "cemsid": "2642,"
+ },
+ {
+  "event_id": "980611",
+  "event_name": "Union Square Holiday Market 2026",
+  "start_date_time": "2026-12-22T00:00:00.000",
+  "end_date_time": "2026-12-22T23:55:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Union Square Park: South Plaza",
+  "cemsid": "434,"
+ },
+ {
+  "event_id": "991862",
+  "event_name": "NYE 2027",
+  "start_date_time": "2026-12-22T00:00:00.000",
+  "end_date_time": "2026-12-22T23:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Father Duffy Square: Father Duffy Square",
+  "cemsid": "241,"
+ },
+ {
+  "event_id": "955891",
+  "event_name": "Construction",
+  "start_date_time": "2026-12-22T15:57:00.000",
+  "end_date_time": "2026-12-22T23:59:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Langston Hughes Playground (St. Nicholas Playground North): Langston Hughes Playground-Basketball-01 ,Langston Hughes Playground (St. Nicholas Playground North): Langston Hughes Playground-Basketball-02",
+  "cemsid": "8461, 8462,"
+ },
+ {
+  "event_id": "976543",
+  "event_name": "Sri Chinmoy half marathon",
+  "start_date_time": "2027-01-01T08:00:00.000",
+  "end_date_time": "2027-01-01T12:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Queens",
+  "event_location": "Flushing Meadows Corona Park: Flushing Meadows Corona Park",
+  "cemsid": "3280,"
+ },
+ {
+  "event_id": "966410",
+  "event_name": "Football - Youth",
+  "start_date_time": "2026-12-22T08:00:00.000",
+  "end_date_time": "2026-12-22T18:00:00.000",
+  "event_type": "Sport - Youth",
+  "event_borough": "Brooklyn",
+  "event_location": "Fort Hamilton Athletic Field (Ft. Hamilton HS): Football-01",
+  "cemsid": "9614,"
+ },
+ {
+  "event_id": "991862",
+  "event_name": "NYE 2027",
+  "start_date_time": "2026-12-31T00:00:00.000",
+  "end_date_time": "2026-12-31T23:00:00.000",
+  "event_type": "Special Event",
+  "event_borough": "Manhattan",
+  "event_location": "Father Duffy Square: Father Duffy Square",
+  "cemsid": "241,"
+ }
+]

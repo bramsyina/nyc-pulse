@@ -1,0 +1,94 @@
+[
+ {
+  "guid": "2096132",
+  "title": "NYRR Open Run: Astoria Park",
+  "starttime": "2026-12-26T08:45:00.000",
+  "endtime": "2026-12-26T11:00:00.000",
+  "location": "Astoria Park",
+  "parknames": "Astoria Park",
+  "parkids": "Q004",
+  "coordinates": "40.77910201289900000, -73.92237758636500000",
+  "categories": "Running/Jogging",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/26/nyrr-open-run-astoria-park"
+  }
+ },
+ {
+  "guid": "2319776",
+  "title": "Winter Lantern Festival",
+  "starttime": "2026-12-22T17:00:00.000",
+  "endtime": "2026-12-22T22:00:00.000",
+  "location": "Snug Harbor",
+  "coordinates": "40.64310073852500000, -74.10179901123000000",
+  "categories": "Art",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/22/winter-lantern-festival"
+  }
+ },
+ {
+  "guid": "2324808",
+  "title": "CANCELED: Zumba",
+  "starttime": "2026-12-24T18:00:00.000",
+  "endtime": "2026-12-24T19:00:00.000",
+  "location": "Queens Public Library - East Elmhurst",
+  "coordinates": "40.76254800000000000, -73.87386900000000000",
+  "categories": "Dance | Fitness | Shape Up NYC | Dance Classes | Exercise Classes",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/24/canceled-zumba"
+  }
+ },
+ {
+  "guid": "2238907",
+  "title": "Yoga en Espa&#241;ol (Yoga in Spanish)",
+  "starttime": "2026-12-22T10:00:00.000",
+  "endtime": "2026-12-22T11:00:00.000",
+  "location": "Dance Room (in Highbridge Park)",
+  "parknames": "Highbridge Park",
+  "parkids": "M037",
+  "coordinates": "40.84260178000000000, -73.93430328000000000",
+  "categories": "Fitness | Shape Up NYC | Recreation Center Programming | Exercise Classes | Yoga & Pilates Classes",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/22/yoga-en-espaol-yoga-in-spanish"
+  }
+ },
+ {
+  "guid": "2296985",
+  "title": "Birding: Owls",
+  "starttime": "2026-12-27T13:00:00.000",
+  "endtime": "2026-12-27T14:00:00.000",
+  "location": "Section 2 Orchard Beach (in Pelham Bay Park)",
+  "parknames": "Pelham Bay Park",
+  "parkids": "X039",
+  "coordinates": "40.87039947509800000, -73.78669738769500000",
+  "categories": "Birding | Nature | Urban Park Rangers | Hiking",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/27/birding-owls"
+  }
+ },
+ {
+  "guid": "2301909",
+  "title": "Virtual Yoga",
+  "starttime": "2026-12-28T19:30:00.000",
+  "endtime": "2026-12-28T20:30:00.000",
+  "location": "Virtual/Online Events",
+  "coordinates": "40.75832630000000000, -73.99351680000000000",
+  "categories": "Fitness | Shape Up NYC | Virtual/Online Events | Exercise Classes | Yoga & Pilates Classes",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/28/virtual-yoga"
+  }
+ },
+ {
+  "guid": "2096758",
+  "title": "NYRR Open Run: Crocheron Park",
+  "starttime": "2026-12-26T08:45:00.000",
+  "endtime": "2026-12-26T11:00:00.000",
+  "location": "Entrance to John Golden Park (in John Golden Park),John Golden Parking Lot (in John Golden Park)",
+  "parknames": "John Golden Park",
+  "parkids": "Q012B",
+  "coordinates": "40.77300187982500000, -73.76999616622900000; 40.77295312993700000, -73.76904129982000000",
+  "categories": "Running/Jogging",
+  "link": {
+   "url": "http://www.nycgovparks.org/events/2026/12/26/nyrr-open-run-crocheron-park"
+  }
+ }
+]
