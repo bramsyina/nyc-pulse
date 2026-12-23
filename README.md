@@ -293,8 +293,17 @@ trip, from MTA's timetable.
 - [How we measure this](https://nycpulse.dev/corridors/method) explains it in plain words, with the limits. The research and every
   test result are in [docs/BUSES.md](docs/BUSES.md).
 
+![Buses at street level](docs/screens/buses-street.jpg)
+
 <p>
+<img src="docs/screens/corridors-view.jpg" alt="The 50 bus corridors on the map" width="49%">
+<img src="docs/screens/corridor-32.jpg" alt="One corridor with its panel" width="49%">
 </p>
+<p>
+<img src="docs/screens/corridors-page.jpg" alt="The page with all 50 corridors" width="49%">
+<img src="docs/screens/corridor-32-chart.jpg" alt="A corridor's speed month by month" width="49%">
+</p>
+<img src="docs/screens/corridors-phone.jpg" alt="The corridors on a phone" width="98%">
 
 **Data age.** The map says how old its data is ("radar 3 min ago"). When the
 radar or the bike data is more than 15 minutes old it says so plainly and dims
