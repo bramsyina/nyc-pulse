@@ -110,7 +110,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - In MapLibre, zoom may only drive the outermost `interpolate`/`step`, and `within` doesn't work on polygons.
 - Clouds replaced the rain fields, so they must keep the intensity readable: darker cloud and denser streaks = harder rain. They never catch a tap and fade up close.
 - The layers menu stores what's switched OFF (`nycpulse.layers-off`), so a new layer starts on for everyone. Add its switch in `map.html` and its id in `layers.js`.
-- Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see README).
+- Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see `docs/MAP.md`).
 
 ## Events (Week 5 notes)
 
@@ -159,4 +159,6 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - `pytest` tests for parsing and calculations, using saved sample feed files in `tests/fixtures/` so the tests run offline.
 - Run the tests before every push.
 - Keep `requirements.txt` current.
-- Keep `README.md` with how to run it locally.
+- Keep `README.md` short: its top fits on one screen, with how to run it locally below. Everything longer goes in `docs/` (`TOUR`, `HOW-IT-WORKS`,
+  `MAP`, `API`, `DEVELOPMENT`, `CREDITS`, `BUSES`, `DEPLOY`, `DEMO`, `OPEN`). Keep `docs/OPEN.md` true.
+- Link previews (`_sharing.html`, `static/share.jpg`) come from `scripts/build_share_image.py`; rerun it after a big change in the map's look.

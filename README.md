@@ -27,6 +27,7 @@ A live 3D map of the city, with moving subway trains and buses, Citi Bike, the w
 | [Run it yourself](docs/DEVELOPMENT.md) | Setup, settings, database, tests, project layout |
 | [The API](docs/API.md) | What's public and what the answers look like |
 | [Going online](docs/DEPLOY.md) and [security](SECURITY.md) | The runbook of the live server, and how it's protected |
+| [What's still open](docs/OPEN.md) | Known limits, and what we're waiting for |
 
 ## Try it on your own computer
 
