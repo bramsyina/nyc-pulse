@@ -381,6 +381,45 @@ class EventPlace(Base):
     checked_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+# --- buses (week 6) ----------------------------------------------------------------
+
+
+class BusPattern(Base):
+    """One path a bus route drives, from MTA's timetable (see buses/timetable.py)."""
+
+    __tablename__ = "bus_patterns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    feed: Mapped[str] = mapped_column(String(10), index=True)  # which of the six files
+    shape: Mapped[str] = mapped_column(String(40))
+    route: Mapped[str] = mapped_column(String(10), index=True)  # "B44+" is the B44 SBS
+    direction: Mapped[int] = mapped_column(Integer)  # 0 or 1
+    headsign: Mapped[str] = mapped_column(String(120))
+    meters: Mapped[float] = mapped_column(Float)
+    coords: Mapped[str] = mapped_column(Text)  # packed, see buses/paths.py
+    stops: Mapped[str] = mapped_column(Text)  # JSON: [[stop id, meters from the start], ...]
+
+
+class BusTrip(Base):
+    """Which path a trip number drives. The live feed only knows the trip number."""
+
+    __tablename__ = "bus_trips"
+
+    trip_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    pattern_id: Mapped[int] = mapped_column(Integer, index=True)
+
+
+class BusStop(Base):
+    __tablename__ = "bus_stops"
+
+    stop_id: Mapped[str] = mapped_column(String(12), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    cell: Mapped[str] = mapped_column(String(16), index=True)  # the map square it's in, "4826/6157"
+    routes: Mapped[str] = mapped_column(Text)  # JSON list
+
+
 def latest_ok_runs(session) -> dict[str, FetchRun]:
     """The newest successful fetch run of every feed, keyed by feed id."""
     newest = (

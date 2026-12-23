@@ -14,6 +14,7 @@ from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.web.alerts import with_badges
 from nyc_pulse.web.api import api
 from nyc_pulse.web.bikes_api import bikes_api
+from nyc_pulse.web.buses_api import buses_api
 from nyc_pulse.web.city_api import city_api
 from nyc_pulse.web.health import health
 from nyc_pulse.web.map_api import map_api
@@ -45,6 +46,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.register_blueprint(api)
     app.register_blueprint(map_api)
     app.register_blueprint(bikes_api)
+    app.register_blueprint(buses_api)
     app.register_blueprint(weather_api)
     app.register_blueprint(events_api)
     app.register_blueprint(city_api)

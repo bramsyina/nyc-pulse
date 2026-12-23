@@ -7,6 +7,7 @@ through here, tracebacks included.
 
 import logging
 import os
+from urllib.parse import quote, quote_plus
 
 SECRET_NAMES = ("KEY", "TOKEN", "PASSWORD", "SECRET")
 SHORTEST_SECRET = 6  # hiding something like "1" would only garble the log
@@ -19,7 +20,8 @@ def secret_values() -> list[str]:
 
 def redact(text: str) -> str:
     for value in secret_values():
-        text = text.replace(value, "[hidden]")
+        for spelling in {value, quote(value, safe=""), quote_plus(value)}:  # also as written inside an address
+            text = text.replace(spelling, "[hidden]")
     return text
 
 

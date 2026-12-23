@@ -21,6 +21,7 @@ from sqlalchemy import select
 from nyc_pulse.db import MapLayer
 from nyc_pulse.lines import LINES, LINES_BY_ID
 from nyc_pulse.web.context import db_session, iso, now
+from nyc_pulse.web.map_used import note_map_used
 from nyc_pulse.web.security import error_response
 from nyc_pulse.web.trains import Routing, train_positions
 
@@ -142,6 +143,7 @@ def _epoch(moment: datetime) -> int:
 @map_api.get("/trains")
 def trains():
     moment = now()
+    note_map_used(moment)  # every open map asks for trains, in both worlds
     cache = _cache()
     bucket = int(moment.timestamp() // TRAINS_CACHE_SECONDS)
     with _lock:  # one thread computes, the others wait a moment and reuse it

@@ -32,7 +32,9 @@ services:
   fetcher:
     build: .
     command: ["python", "-m", "nyc_pulse.fetcher"]
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      MTA_BUS_API_KEY: ${MTA_BUS_API_KEY:-}  # only the fetcher gets the key
     depends_on:
       migrate:
         condition: service_completed_successfully

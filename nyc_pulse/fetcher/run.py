@@ -12,6 +12,9 @@ Slower jobs run on their own timers inside the same loop:
     events     every 30 min   what's on: each source at most every 6 hours, old ones out
     cleanup    every hour     delete raw data older than a few days
 
+Live buses run on a thread of their own (see buses.py): positions every 30 seconds,
+arrival times only while someone is using the map.
+
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
               python -m nyc_pulse.fetcher --once   (every job once, then stop)
 
@@ -32,6 +35,7 @@ from sqlalchemy.orm import Session
 from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.fetcher.bikes import delete_old_bike_data, fetch_bike_status, refresh_stations
+from nyc_pulse.fetcher.buses import start_bus_worker
 from nyc_pulse.fetcher.events import refresh_events
 from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary, update_last_trains
 from nyc_pulse.fetcher.parse import parse_feed
@@ -41,7 +45,7 @@ from nyc_pulse.fetcher.store import record_failed_run, save_feed
 from nyc_pulse.fetcher.weather import fetch_forecasts, fetch_radar
 from nyc_pulse.lines import FEEDS
 from nyc_pulse.migrate import upgrade_database
-from nyc_pulse.redact import RedactingFormatter
+from nyc_pulse.redact import RedactingFormatter, redact
 
 CYCLE_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 15
@@ -170,6 +174,9 @@ def main() -> None:
     jobs = default_jobs()
 
     print(f"Fetching {len(FEEDS)} subway feeds every {CYCLE_SECONDS} s. Press Ctrl+C to stop.", flush=True)
+    bus_worker, stop_buses = start_bus_worker(session_factory, once=args.once)
+    if bus_worker is None:
+        print("No MTA_BUS_API_KEY in .env, so no live buses.", flush=True)
     try:
         while True:
             started = time.monotonic()
@@ -177,7 +184,9 @@ def main() -> None:
                 result = run_cycle(session_factory)
                 notes = run_due_jobs(session_factory, jobs, datetime.now(timezone.utc))
                 line = summary_line(result, time.monotonic() - started, datetime.now(timezone.utc))
-                print(" | ".join([line, *notes]), flush=True)
+                if bus_worker:
+                    notes.append(bus_worker.note)
+                print(redact(" | ".join([line, *notes])), flush=True)
             except Exception:
                 # e.g. the database itself is unreachable: log it, try next cycle
                 log.exception("cycle failed, retrying in %s s", CYCLE_SECONDS)
@@ -186,6 +195,7 @@ def main() -> None:
             # Sleep for the rest of the minute, so a slow cycle doesn't make us drift.
             time.sleep(max(0.0, CYCLE_SECONDS - (time.monotonic() - started)))
     except KeyboardInterrupt:
+        stop_buses.set()
         print("Stopped.")
 
 

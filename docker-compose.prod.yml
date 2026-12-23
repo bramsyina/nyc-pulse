@@ -22,7 +22,7 @@ x-logging: &logging
 x-app: &app
   build: .
   image: nyc-pulse:latest
-  environment:
+  environment: &app-environment
     DATABASE_URL: postgresql://nyc_pulse:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/nyc_pulse
     NORMAL_SOURCE: ${NORMAL_SOURCE:-schedule}
     # The website only believes X-Real-IP from these addresses: Caddy reaches
@@ -75,6 +75,10 @@ services:
   fetcher:
     <<: *app
     command: ["python", "-m", "nyc_pulse.fetcher"]
+    environment:
+      <<: *app-environment
+      # Live buses. Only the fetcher gets this key; the website never sees it.
+      MTA_BUS_API_KEY: ${MTA_BUS_API_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

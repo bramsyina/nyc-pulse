@@ -92,3 +92,11 @@ BIKE_USUAL_MIN_WEEKS = 3
 
 # Bike or radar data older than this is shown as "not live" on the map.
 STALE_AFTER = timedelta(minutes=15)
+
+# --- Live buses (week 6) --------------------------------------------------------
+
+# From one minute behind the map always says how old the buses are (MTA's terms ask
+# for that); from here on it also says they aren't live.
+BUS_NOT_LIVE_AFTER = timedelta(minutes=3)
+# Arrival times older than this aren't shown at all: we go by position instead.
+BUS_TIMES_TRUSTED = timedelta(minutes=4)
