@@ -129,7 +129,8 @@ an OVH snapshot of the whole disk.
   call. We also only parse feeds from the MTA, over HTTPS. pip-audit ignores
   only the advisories in this list; anything new fails CI. We'll drop this as soon as
   `nyct-gtfs` allows a newer protobuf.
-- **One Pillow advisory** (`GHSA-rr9w-vmjp-9cg9`, December 2026): dividing with
+- **One Pillow advisory** (`GHSA-rr9w-vmjp-9cg9`, December 2026, listed a second time by
+  GitHub as `GHSA-fmhg-jj2c-g77v`, so it shows up as two moderate alerts): dividing with
   Pillow's `ImageMath` can crash the program on a specially made image. Every
   version is affected and there's no fix yet. We only use Pillow to open NOAA's
   radar images and never use `ImageMath` (a test checks this). We'll drop the

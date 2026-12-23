@@ -121,25 +121,25 @@ Kensington-JFK (42) and Utica Av (40).
 
 ## 4. Measuring speed ourselves
 
-Tested on 18 snapshots, 30 seconds apart, on 23 December from 12:41 PM (about 9 minutes, 2,822 trips, 35,056 steps between positions).
+Tested on 25 snapshots, 30 seconds apart, on 23 December from 12:41 PM (12 minutes, 2,968 trips, 50,073 steps between positions).
 
 | Question | Measured |
 | --- | --- |
 | Can we match a bus to its route? | Yes: 100% of the trip numbers are in MTA's timetable files, which give the exact path |
-| GPS noise | Half the positions are within 0.1 m of the path, 99% within 2.7 m. That's too good for raw GPS: MTA has already snapped them to the route |
-| Jumps backwards of more than 30 m | 2.7% of steps, so we need a filter |
-| Standing still between two positions | 15% of steps |
-| Effect of asking less often | Typical route speed differs 1.6% between 30 and 60 seconds (worst route 11.6%) |
-| Layovers at the end of the line | Leaving them in drops the average from 7.1 to 6.3 mph, so they must come out |
+| GPS noise | Half the positions are within 0.1 m of the path, 99% within 2.8 m. That's too good for raw GPS: MTA has already snapped them to the route |
+| Jumps backwards of more than 30 m | 2.8% of steps, so we need a filter |
+| Standing still between two positions | 14% of steps |
+| Effect of asking less often | Typical route speed differs 1.2% between 30 and 60 seconds (worst route 9.3%, 99 routes) |
+| Layovers at the end of the line | Leaving them in drops the average from 7.2 to 6.4 mph, so they must come out |
 
 **Method:** put each bus on its trip's path, measure metres and seconds between two positions, add them up per corridor, direction
 and hour, and divide only at the end. Leave out the first and last 150 m of a trip, gaps over 150 seconds, steps back and
 impossible jumps. Standing at a stop or a light counts, because riders sit through it. MTA's numbers count it too.
 
-**How accurate:** against MTA's November Wednesdays at noon, our 9 minutes came out 2.4% lower in the middle case. Per route the
-typical difference was 5.6%, and 1 in 10 routes was more than 12% off (26 routes with enough data). That's one lunch hour just before
-Christmas against a month's average, so it's a first check and not proof. My estimate is a few percent for a busy corridor
-over some weeks; a single hour stays rough. Phase 4 checks this properly.
+**How accurate:** against MTA's November Wednesdays at noon, our 12 minutes came out 1.1% lower in the middle case. Per route the
+typical difference was 5.5%, and 1 in 10 routes was more than 12% off (61 routes with enough data). The first 9 minutes alone gave
+2.4% and 5.6% over 26 routes, so more data brings more routes in but doesn't make a single route much steadier yet.
+That's one lunch hour just before Christmas against a month's average, so it's a first check and not proof.
 
 **What it can't see:**
 - Detours: positions are snapped to the normal route, so a detoured bus can look wrong or vanish. We drop it, never guess.
