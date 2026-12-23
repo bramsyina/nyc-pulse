@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {# Reload now and then. Anything you picked stays, because it's in the URL. #}
-  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
+  {% if refresh_seconds %}<meta http-equiv="refresh" content="{{ refresh_seconds }}">{% endif %}
+  <meta name="description" content="{% block description %}How New York moves right now, on an LED departure board.{% endblock %}">
   <title>{% block title %}NYC Pulse{% endblock %}</title>
   <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32" type="image/png">
@@ -27,9 +28,11 @@
   {% block content %}{% endblock %}
 
   <footer class="credits">
+  {% block credits %}
     <p>Updated {{ last_update | ny_time(with_seconds=True) }} New York time · refreshes every {{ refresh_seconds }} s</p>
     <p>Subway data and service alerts from the MTA (GTFS and GTFS-realtime feeds). Not affiliated with or endorsed by the MTA.
        Line badges and colors are our own.</p>
+  {% endblock %}
     <p>Font: Doto, SIL Open Font License 1.1. <a href="{{ url_for('pages.about') }}">About &amp; credits</a> · <a href="https://github.com/bramsyina/nyc-pulse">Source and API docs</a>.</p>
   </footer>
 

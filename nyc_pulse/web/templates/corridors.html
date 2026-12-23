@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Bus corridors · NYC Pulse{% endblock %}
+{% block description %}Are buses getting faster on New York's 50 priority corridors? The same months, days and hours, before and after July 2026.{% endblock %}
+
+{% macro small_chart(c) %}
+  {# Every row uses the same scale, so rows can be compared by eye. #}
+  <svg class="mini" viewBox="0 0 280 24" aria-hidden="true">
+    <line class="mini-axis" x1="0" y1="12" x2="280" y2="12" />
+    {% if c.before %}
+      {% set per_mph = 280 / (scale[1] - scale[0]) %}
+      {% set b = (c.before - scale[0]) * per_mph %}{% set n = (c.now - scale[0]) * per_mph %}{% set g = (c.goal - scale[0]) * per_mph %}
+      <line class="mini-goal" x1="{{ g | round(1) }}" y1="2" x2="{{ g | round(1) }}" y2="22" />
+      <line class="mini-link" x1="{{ b | round(1) }}" y1="12" x2="{{ n | round(1) }}" y2="12" />
+      <circle class="mini-before" cx="{{ b | round(1) }}" cy="12" r="6" />
+      <circle class="mini-now" cx="{{ n | round(1) }}" cy="12" r="5" />
+    {% endif %}
+  </svg>
+{% endmacro %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('pages.map_page', corridors='all') }}">&larr; MAP</a></p>
+
+  <section class="panel">
+    <h2>50 BUS CORRIDORS</h2>
+    <p class="say">In {{ plan.date }} the city and the MTA picked 50 streets where buses should get {{ goal }}% faster.
+       <strong>The plan names no starting speed and no deadline for that goal.</strong> We compare with August to November 2025. That is our own choice.</p>
+    <p class="say">Both years count the same months (August to November), the same weekdays and the same hours (7 AM to 7 PM), without express buses.
+       A change here doesn't show what caused it: weather, the season, holidays, roadworks and route changes all move bus speeds.
+       <a href="{{ url_for('corridor_pages.method') }}">How we measure this</a></p>
+    <dl class="tally">
+      {% for verdict, number in counts.items() %}<div><dt>{{ verdict | upper }}</dt><dd>{{ number }}</dd></div>{% endfor %}
+    </dl>
+    <p class="more">Newest official data: {{ newest }}. &ldquo;Faster&rdquo; and &ldquo;slower&rdquo; mean at least 2%, with every month pointing the same way.</p>
+  </section>
+
+  <section class="panel" aria-label="All corridors">
+    <nav class="sorts" aria-label="Sort the list">
+      <span>SORT</span>
+      {% for key, name in sorts.items() %}<a href="{{ url_for('corridor_pages.corridor_list', sort=key) }}"{% if key == sort %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+    </nav>
+    <div class="mini-legend" aria-hidden="true">
+      <span><svg viewBox="0 0 14 14"><circle class="mini-before" cx="7" cy="7" r="5" /></svg>AUG-NOV 2025</span>
+      <span><svg viewBox="0 0 14 14"><circle class="mini-now" cx="7" cy="7" r="5" /></svg>AUG-NOV 2026</span>
+      <span><svg viewBox="0 0 14 14"><line class="mini-goal" x1="7" y1="0" x2="7" y2="14" /></svg>{{ goal }}% FASTER</span>
+      <span>LINE: {{ scale[0] }} TO {{ scale[1] }} MPH</span>
+    </div>
+    <ol class="corridors">
+      {% for c in views %}
+        <li>
+          <a class="corridor" href="{{ url_for('corridor_pages.corridor_page', number=c.id) }}">
+            <span class="corridor-number">{{ c.id }}</span>
+            <span class="corridor-name">{{ c.name }}
+              <small>{{ c.boroughs }} · {{ c.route_text }}{% if c.approximate %} <em class="approx">({{ c.ends_text }})</em>{% endif %}</small>
+            </span>
+            <span class="corridor-change">
+              {% if c.change is not none %}
+                {{ c.change | percent }}<small>{{ '%.1f' | format(c.before) }} to {{ '%.1f' | format(c.now) }} mph</small>
+              {% else %}<small class="nothing">{{ c.verdict }}</small>{% endif %}
+            </span>
+            {{ small_chart(c) }}
+            <span class="corridor-facts">
+              {% if c.change is not none %}{{ c.verdict }} · other streets in {{ c.place_in }}: {{ c.context | percent }} · {{ '{:,}'.format(c.trips_before + c.trips_now) }} bus trips{% else %}{{ c.why }}{% endif %}
+              · {{ c.status }}{% if c.finished %}, the city announced work as finished{% endif %}
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+    <p class="more"><a href="{{ url_for('corridor_pages.corridor_csv') }}">Download our summaries (CSV)</a></p>
+  </section>
+{% endblock %}
+{% block credits %}{% include "_corridor_credits.html" %}{% endblock %}

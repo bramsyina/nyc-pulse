@@ -16,6 +16,9 @@ from nyc_pulse.web.api import api
 from nyc_pulse.web.bikes_api import bikes_api
 from nyc_pulse.web.buses_api import buses_api
 from nyc_pulse.web.city_api import city_api
+from nyc_pulse.web.corridor_data import percent
+from nyc_pulse.web.corridor_pages import corridor_pages
+from nyc_pulse.web.corridors_api import corridors_api
 from nyc_pulse.web.health import health
 from nyc_pulse.web.map_api import map_api
 from nyc_pulse.web.pages import pages
@@ -43,10 +46,12 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.json.sort_keys = False  # keep API fields in the order we wrote them
 
     app.register_blueprint(pages)
+    app.register_blueprint(corridor_pages)
     app.register_blueprint(api)
     app.register_blueprint(map_api)
     app.register_blueprint(bikes_api)
     app.register_blueprint(buses_api)
+    app.register_blueprint(corridors_api)
     app.register_blueprint(weather_api)
     app.register_blueprint(events_api)
     app.register_blueprint(city_api)
@@ -69,5 +74,6 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
             return "--"
         return f"{round(seconds / 60)} min"
 
+    app.add_template_filter(percent, "percent")
     app.add_template_filter(with_badges, "with_badges")
     return app

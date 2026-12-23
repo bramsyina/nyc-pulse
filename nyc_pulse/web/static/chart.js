@@ -1,6 +1,5 @@
-// Hover and touch readout for the "today vs normal" chart.
-// A vertical line snaps to the nearest 15-minute bucket and a small box shows
-// both values. The page works without this script; it only adds the readout.
+// Hover and touch readout for the line charts ("today vs normal", and a corridor's months).
+// A vertical line snaps to the nearest point and a small box shows its values. The page works without this script; it only adds the readout.
 (function () {
   const chart = document.getElementById("gap-chart");
   if (!chart) return;
@@ -18,13 +17,19 @@
     return best;
   }
 
+  // A point brings its own rows, or it's a gap chart point with "today" and "normal" in minutes.
+  function rowsOf(point) {
+    const minutes = (value) => (value === null ? "--" : value + " min");
+    return point.rows || [[minutes(point.today), "today", "key-today"], [minutes(point.normal), "normal", "key-normal"]];
+  }
+
   function row(value, label, keyClass) {
     // Built with textContent, never innerHTML, so data can't inject markup.
     const line = document.createElement("div");
     const key = document.createElement("i");
-    key.className = "key " + keyClass;
+    key.className = keyClass ? "key " + keyClass : "";
     const strong = document.createElement("strong");
-    strong.textContent = value === null ? "--" : value + " min";
+    strong.textContent = value;
     line.append(key, strong, " " + label);
     return line;
   }
@@ -39,7 +44,7 @@
     const time = document.createElement("div");
     time.className = "tooltip-time";
     time.textContent = point.time;
-    tooltip.replaceChildren(time, row(point.today, "today", "key-today"), row(point.normal, "normal", "key-normal"));
+    tooltip.replaceChildren(time, ...rowsOf(point).map(([value, label, key]) => row(value, label, key)));
     // Keep the box inside the chart: flip it to the left on the right half.
     tooltip.style.left = point.x < 55 ? `calc(${point.x}% + 10px)` : "";
     tooltip.style.right = point.x >= 55 ? `calc(${100 - point.x}% + 10px)` : "";

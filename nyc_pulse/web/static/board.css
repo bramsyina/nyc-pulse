@@ -216,6 +216,7 @@ h1 a { text-decoration: none; }
 .line-head { display: flex; align-items: center; gap: 16px; }
 .line-head h2 { margin: 0 0 4px; font-size: clamp(1.1rem, 4.5vw, 1.5rem); }
 .verdict { margin: 0; font-size: 1.1rem; }
+.stats + .verdict { margin-top: 10px; }
 
 .stats {
   display: grid;
@@ -228,7 +229,7 @@ h1 a { text-decoration: none; }
 
 /* Chart: amber solid line for today, dim dotted line for normal. */
 .chart { margin: 0; }
-.chart-legend { display: flex; gap: 18px; font-size: 0.85rem; margin-bottom: 8px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.85rem; margin-bottom: 8px; }
 .key { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
 .key-today { border-top: 2px solid var(--amber); }
 .key-normal { border-top: 2px dotted var(--amber-dim); }
@@ -290,3 +291,74 @@ h1 a { text-decoration: none; }
 .about-text li { margin: 0.35rem 0; }
 .about-text a { color: var(--amber, #ffb22e); }
 .offline-big { font-size: 1.6rem; font-weight: 700 !important; color: var(--amber, #ffb22e) !important; margin-top: 1.5rem !important; }
+
+/* --- the bus corridor pages (/corridors) --- */
+
+.say { margin: 0 0 10px; font-family: "Segoe UI", system-ui, sans-serif; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: #e7c98f; text-shadow: none; }
+.say strong { color: var(--amber); font-weight: 700; }
+.stats small { font-size: 0.5em; color: var(--amber-dim); text-shadow: none; }
+
+.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 14px 0 0; }
+.tally dt { font-size: 0.7rem; color: var(--amber-dim); text-shadow: none; }
+.tally dd { margin: 2px 0 0; font-size: 1.6rem; }
+
+.sorts { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.85rem; }
+.sorts span { color: var(--amber-dim); text-shadow: none; }
+.sorts a { padding: 5px 9px; border: 1px solid #3a2c12; border-radius: 4px; text-decoration: none; }
+.sorts a:hover, .sorts a:focus-visible { border-color: var(--amber-dim); }
+.sorts a[aria-current] { background: var(--amber); color: #120f0a; text-shadow: none; }
+
+.mini-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 4px; font-size: 0.75rem; color: var(--amber-dim); text-shadow: none; }
+.mini-legend svg { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+.mini-axis { stroke: #3a2c12; stroke-width: 1; }
+.mini-goal { stroke: var(--amber-dim); stroke-width: 2; stroke-dasharray: 2 2; }
+.mini-link { stroke: var(--amber-dim); stroke-width: 2; }
+.mini-before { fill: var(--panel); stroke: var(--amber-dim); stroke-width: 2; }
+.mini-now { fill: var(--amber); }
+
+.corridors { list-style: none; margin: 0; padding: 0; }
+.corridors li { border-top: 1px dotted #3a2c12; }
+.corridors li:first-child { border-top: none; }
+.corridor {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) 240px 8.6rem;
+  grid-template-areas: "number name mini change" "number facts facts facts";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 2px;
+  text-decoration: none;
+}
+.corridor:hover, .corridor:focus-visible { background: rgba(255, 178, 46, 0.06); outline: none; }
+.corridor-number { grid-area: number; align-self: start; padding-top: 2px; color: var(--amber-dim); text-shadow: none; }
+.corridor-name { grid-area: name; font-size: 1.1rem; }
+.corridor-change { grid-area: change; text-align: right; font-size: 1.15rem; white-space: nowrap; }
+.corridor .mini { grid-area: mini; width: 100%; height: auto; }
+.corridor-facts { grid-area: facts; }
+.corridor small, .corridor-facts {
+  display: block;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: #c59a4d;
+  text-shadow: none;
+}
+.corridor small.nothing { white-space: normal; color: #e7c98f; }
+.approx { font-style: normal; color: #e7c98f; }
+
+@media (max-width: 640px) {
+  .corridor { grid-template-columns: 1.7rem minmax(0, 1fr) auto; grid-template-areas: "number name change" "number mini mini" "number facts facts"; }
+  .corridor small.nothing { max-width: 7rem; }
+}
+
+.facts { margin: 14px 0 0; font-family: "Segoe UI", system-ui, sans-serif; font-weight: 400; letter-spacing: 0; text-shadow: none; line-height: 1.45; color: #e7c98f; }
+.facts div { padding: 7px 0; border-top: 1px dotted #3a2c12; }
+.facts dt { font-size: 0.8rem; color: #c59a4d; }
+.facts dd { margin: 0; color: var(--amber); font-weight: 600; }
+.facts small { font-weight: 400; font-size: 0.8rem; color: #c59a4d; }
+
+.key-goal { border-top: 2px dashed #e7c98f; }
+.plot .goal { stroke: #e7c98f; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.plot .band { fill: rgba(255, 178, 46, 0.07); }
+.chart-legend span { white-space: nowrap; }

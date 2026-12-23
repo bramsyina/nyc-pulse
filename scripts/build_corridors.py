@@ -109,6 +109,18 @@ C = {
 }
 ONGOING = [3, 5, 10, 14, 15, 17, 18, 19, 20, 21, 22, 24, 25, 26, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 43, 44, 46, 49]
 RAPID = [9, 23, 39, 40, 42]
+# Only what the city itself announced as finished: (date, what, page). Checked on December 23, 2026.
+# For every other project the site says that we don't know.
+NEWS = "https://www.nyc.gov/mayors-office/news/2026/"
+FINISHED = {
+    3: ("2026-12-11", "the redesign of Fordham Rd", NEWS + "12/fast-buses--mayor-mamdani-completes-long-delayed-fordham-road-of"),
+    5: ("2026-09-23", "the Tremont Av busway", NEWS + "09/fast-buses--mayor-mamdani-completes-the-bronx-s-first-busway-on-"),
+    14: ("2026-12-02", "the redesign of 116 St", NEWS + "12/no-more-buses-at-a-walking-pace--mayor-mamdani-delivers-faster-s"),
+    19: ("2026-07-07", "the Lexington Av bus lane project", NEWS + "07/fast-buses--faster-commutes--mayor-mamdani-completes-madison-and"),
+    21: ("2026-07-07", "the Madison Av bus lane project", NEWS + "07/fast-buses--faster-commutes--mayor-mamdani-completes-madison-and"),
+    39: ("2026-11-17", "the redesign of the part of Flatbush Av north of Grand Army Plaza",
+         NEWS + "11/mayor-mamdani-delivers-faster-buses-on-flatbush-avenue--laying-g"),
+}
 
 
 def meters(a, b) -> float:
@@ -192,7 +204,8 @@ def main():
                 lines += found
             coords = [[[round(x, 5), round(y, 5)] for x, y in line] for line in lines]
             result.append({"id": number, "name": name, "boroughs": boroughs.split(), "from": start, "to": end, "ends": source,
-                           "ongoing": number in ONGOING, "rapid": number in RAPID, "note": note, "lines": coords})
+                           "ongoing": number in ONGOING, "rapid": number in RAPID,
+                           "finished": dict(zip(("date", "what", "url"), FINISHED[number])) if number in FINISHED else None, "note": note, "lines": coords})
             crossings.save()
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("[\n" + ",\n".join(json.dumps(c, separators=(",", ":"), ensure_ascii=False) for c in result) + "\n]\n", "utf-8", newline="\n")

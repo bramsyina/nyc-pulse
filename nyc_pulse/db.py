@@ -420,6 +420,33 @@ class BusStop(Base):
     routes: Mapped[str] = mapped_column(Text)  # JSON list
 
 
+class CorridorSpeed(Base):
+    """Our own measurement: one hour of all buses on one priority corridor, added up.
+    Speed = meters / seconds. Single positions are never stored."""
+
+    __tablename__ = "corridor_speeds"
+
+    corridor: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    hour_start: Mapped[datetime] = mapped_column(UTCDateTime, primary_key=True, index=True)
+    meters: Mapped[float] = mapped_column(Float)
+    seconds: Mapped[float] = mapped_column(Float)
+    steps: Mapped[int] = mapped_column(Integer)  # how many times we saw a bus move (or stand still)
+
+
+class CorridorMonth(Base):
+    """Official speeds of one corridor in one month, next to the same month a year earlier.
+    Only months newer than buses/data/corridor-speeds.json (see fetcher/corridors.py)."""
+
+    __tablename__ = "corridor_months"
+
+    corridor: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # "2026-12"
+    before: Mapped[float] = mapped_column(Float)  # mph, a year earlier
+    now: Mapped[float] = mapped_column(Float)
+    trips_before: Mapped[int] = mapped_column(Integer)
+    trips_now: Mapped[int] = mapped_column(Integer)
+
+
 def latest_ok_runs(session) -> dict[str, FetchRun]:
     """The newest successful fetch run of every feed, keyed by feed id."""
     newest = (

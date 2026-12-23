@@ -83,6 +83,7 @@ HEALTH_MAX_FETCH_AGE = timedelta(minutes=5)
 # --- Citi Bike and weather (week 4) -------------------------------------------
 
 BIKE_SNAPSHOT_KEEP_DAYS = 7  # a row each time a station's numbers change
+CORRIDOR_SPEEDS_KEEP_DAYS = 400  # our own bus speeds: 50 small rows per hour, a bit over a year
 BIKE_HOURLY_KEEP_DAYS = 42  # hourly summaries per station: six weeks of "usual"
 BIKE_FEW = 2  # a station with this many bikes or fewer shows as "few bikes"
 # "Emptier than usual": at most half the usual bikes for this hour of the week,

@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA = Path(__file__).with_name("data") / "corridors.json"
+SPEEDS = Path(__file__).with_name("data") / "corridor-speeds.json"
 PLAN = {
     "title": "Next Stop: Fast Buses, Better Service",
     "by": "NYC DOT and MTA",
@@ -28,6 +29,12 @@ NO_OFFICIAL_DATA = {36, 45}
 def all_corridors() -> list[dict]:
     """The 50 corridors in the plan's order. Don't change the result: it's shared."""
     return json.loads(DATA.read_text("utf-8"))
+
+
+@lru_cache(maxsize=1)
+def official_speeds() -> dict:
+    """The comparison made by scripts/build_corridor_speeds.py. Don't change the result either."""
+    return json.loads(SPEEDS.read_text("utf-8"))
 
 
 def corridor(number: int) -> dict | None:

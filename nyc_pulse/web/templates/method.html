@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}How we measure bus speeds · NYC Pulse{% endblock %}
+{% block description %}How NYC Pulse compares bus speeds on New York's 50 priority corridors, in plain language, with the limits of our method.{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('corridor_pages.corridor_list') }}">&larr; ALL 50 CORRIDORS</a></p>
+  <section class="about-text">
+    <h2>The question</h2>
+    <p>&ldquo;<a href="{{ plan.url }}">{{ plan.title }}</a>&rdquo; ({{ plan.by }}, {{ plan.date }}) lists 50 bus corridors and a goal: {{ goal }}% faster buses.
+       <strong>The plan names no starting speed and no deadline.</strong> So nobody can say from the plan alone when the goal is reached.
+       We had to pick a starting point ourselves: August to November 2025, the same months one year before the first months after the plan.</p>
+
+    <h2>Official speeds, compared fairly</h2>
+    <p>New York State publishes how long buses take between timing stops, per route, weekday and hour, every month
+       (<a href="{{ source_page }}">MTA Bus Speeds</a>, newest month: {{ newest }}). We compare August to November 2026 with August to November 2025.</p>
+    <ul>
+      <li><strong>Like with like.</strong> A number only counts when both years have it: the same route, the same stretch between two stops, the same month, weekday and hour.</li>
+      <li><strong>Weekdays, 7 AM to 7 PM,</strong> local, limited and Select buses. No express buses: they skip most stops.</li>
+      <li><strong>July is left out,</strong> because the plan came out that month.</li>
+      <li><strong>Busy hours count more.</strong> Each number is weighted by bus trips, with the same weight in both years. So extra buses at a quiet, fast hour can't look like faster buses.</li>
+      <li><strong>Public holidays.</strong> The data has one average per weekday per month, so we can't take out a single day. Instead we leave out the whole weekday for
+          that month, in both years: Mondays in September and October, and Tuesdays, Wednesdays and Thursdays in November (Election Day, Veterans Day, Thanksgiving).</li>
+      <li><strong>Which stretches belong to a corridor.</strong> At least 70% of a stretch has to lie on it. If that leaves too little, we accept 50% and say so on the corridor's page.</li>
+    </ul>
+
+    <h2>When we show no number</h2>
+    <ul>
+      <li><strong>Too early to tell:</strong> less than {{ (speeds.MIN_COVERAGE * 100) | int }}% of the corridor is timed in both years, or fewer than {{ speeds.MIN_MONTHS }} months have at least {{ speeds.MIN_TRIPS_PER_MONTH }} bus trips in both years.</li>
+      <li><strong>No official speed data:</strong> the state's timing stops are often a mile apart. For {{ counts['no official speed data'] }} short corridors no timed stretch fits.</li>
+      <li><strong>No clear change:</strong> the change is smaller than {{ speeds.CLEAR_CHANGE | int }}%, or not every month points the same way.</li>
+    </ul>
+
+    <h2>A test of our own rule</h2>
+    <p>Speeds go up and down without any plan. So we ran the same comparison for March to June 2026, before the plan came out. Of {{ test.tested }} corridors,
+       {{ test.faster }} would have been called &ldquo;faster&rdquo; and {{ test.slower }} &ldquo;slower&rdquo;. Keep that in mind when you read the list:
+       a clear change is not proof of anything that was built. That's why each corridor also shows its change before the plan, and the change on other bus streets in the same borough.</p>
+
+    <h2>What we never say</h2>
+    <p>We don't say why a speed changed. Weather (snow slowed buses all over the city in February 2026), the season, holidays, roadworks, new routes and more or fewer riders all move bus
+       speeds. We show facts next to each other and leave it there.</p>
+
+    <h2>Our own measurement: speed now</h2>
+    <p>Buses report their position about twice a minute. We follow each bus along its own route, add up all meters and all seconds on a corridor, and divide. Waiting at stops and
+       red lights counts, because riders wait there too. The first and last 150 meters of a trip don't count: that's where drivers take a break.
+       We store one total per corridor per hour, never single positions.</p>
+    <p>This is a different way of measuring than the state's, so we only use it for &ldquo;speed now&rdquo; and never mix it with the official comparison.</p>
+
+    <h2>Where the corridors are</h2>
+    <p>For {{ 50 - approximate }} corridors the plan names both ends. The other {{ approximate }} are only arrows on its map. We lined that map up with the city's official borough outlines and read
+       the arrow tips. The arrows are drawn loosely: where we could check them against ends that are named, they were typically 200 meters off, and 860 at worst.
+       Those corridors say &ldquo;ends read from the map, approximate&rdquo;. Each line follows a bus route that runs there today.</p>
+
+    <h2>Is the work finished?</h2>
+    <p>28 corridors are &ldquo;ongoing projects&rdquo; in the plan. We only say that work is finished when the city itself announced it, with the date and a link.
+       For all others we say that we don't know. We last checked on December 23, 2026.</p>
+
+    <h2>What to trust least</h2>
+    <ul>
+      <li>Corridors with little data. Every page shows how many bus trips are behind a number (a bus counts once for every timed stretch it drives).</li>
+      <li>Corridors whose ends we read from the map, and those where the state's stretches run partly outside.</li>
+      <li>Small changes. One street being dug up can move a short corridor by 10%.</li>
+      <li>Four months is short. A full year would be better.</li>
+    </ul>
+    <p><a href="{{ url_for('corridor_pages.corridor_csv') }}">Download our summaries (CSV)</a> · <a href="https://github.com/bramsyina/nyc-pulse">Source code</a></p>
+  </section>
+{% endblock %}
+{% block credits %}{% include "_corridor_credits.html" %}{% endblock %}

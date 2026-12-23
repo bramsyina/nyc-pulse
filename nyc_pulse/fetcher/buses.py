@@ -289,7 +289,11 @@ class BusWorker:
         state.body = json.dumps({"buses": self.fleet.rows()}, separators=(",", ":"))
         session.commit()
         if self.on_steps:
-            self.on_steps(session, steps, now)
+            try:
+                self.on_steps(session, steps, now)
+            except Exception as error:  # a problem with measuring must not stop the live buses
+                session.rollback()
+                log.warning("measuring speeds failed: %s", type(error).__name__)
         self.note = f"buses {len(self.fleet.buses)}"
 
     def _times(self, session: Session, now: datetime) -> None:

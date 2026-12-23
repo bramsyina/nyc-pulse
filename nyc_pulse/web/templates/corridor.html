@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} · Bus corridors · NYC Pulse{% endblock %}
+{% block description %}Bus speeds on {{ c.name }} ({{ c.boroughs }}), before and after July 2026.{% endblock %}
+
+{% block content %}
+  <p class="back"><a href="{{ url_for('corridor_pages.corridor_list') }}">&larr; ALL 50</a> · <a href="{{ url_for('pages.map_page', corridor=c.id) }}">SHOW ON THE MAP</a></p>
+
+  <section class="panel">
+    <h2>{{ c.id }} · {{ c.name | upper }}</h2>
+    <p class="say">{{ c.boroughs }} · {{ c.route_text }} · <strong>{{ c.ends_text }}</strong>{% if c.rapid %} · one of the plan's five rapid bus corridors{% endif %}</p>
+    {% if c.note %}<p class="say">{{ c.note }}</p>{% endif %}
+    <p class="say">Status: {{ c.status }} (<a href="{{ plan.url }}">{{ plan.title }}</a>, {{ plan.by }}, {{ plan.date }}).
+      {% if c.finished %}The city announced {{ c.finished.what }} as finished on {{ c.finished.date }} (<a href="{{ c.finished.url }}">announcement</a>).
+      {% elif c.status.startswith('one') %}We found no official announcement that the work is finished, so we don't know.{% endif %}</p>
+  </section>
+
+  <section class="panel" aria-labelledby="official">
+    <h2 id="official">OFFICIAL SPEEDS · BEFORE AND NOW</h2>
+    {% if c.change is not none %}
+      <dl class="stats">
+        <div><dt>AUG-NOV 2025</dt><dd>{{ '%.1f' | format(c.before) }}<small> mph</small></dd></div>
+        <div><dt>AUG-NOV 2026</dt><dd>{{ '%.1f' | format(c.now) }}<small> mph</small></dd></div>
+        <div><dt>CHANGE</dt><dd>{{ c.change | percent }}</dd></div>
+      </dl>
+      <p class="verdict">{{ c.verdict | upper }}</p>
+      <dl class="facts">
+        <div><dt>Other local bus streets in {{ c.place_in }}</dt><dd>{{ c.context | percent }} <small>same months, days and hours; {{ '{:,}'.format(others.trips_before + others.trips_now) }} bus trips</small></dd></div>
+        <div><dt>This corridor before the plan</dt><dd>{% if c.earlier is not none %}{{ c.earlier | percent }} <small>January to June 2026 next to January to June 2025</small>{% else %}<small>not enough data</small>{% endif %}</dd></div>
+        <div><dt>{{ goal }}% faster would be</dt><dd>{{ '%.1f' | format(c.goal) }} mph <small>counted from our own choice of August to November 2025; the plan names no starting speed or deadline</small></dd></div>
+        <div><dt>How much data</dt><dd>{{ '{:,}'.format(c.trips_before) }} + {{ '{:,}'.format(c.trips_now) }} <small>bus trips in 2025 and 2026, on {{ c.stretches }} timed stretches that cover {{ (c.covered * 100) | round | int }}% of the corridor</small></dd></div>
+        <div><dt>Newest official data</dt><dd>{{ newest }}</dd></div>
+      </dl>
+      {% if c.partly %}<p class="more">The state's timed stretches here run partly outside the corridor (at least half of each lies on it), so this number is less exact than most.</p>{% endif %}
+      <p class="more">Two facts next to each other, never a cause: this doesn't show why speeds changed. Weather, the season, holidays, roadworks and route changes all play a part.</p>
+    {% else %}
+      <p class="verdict">{{ c.verdict | upper }}</p>
+      <p class="say">{{ c.why }} So we show no number.</p>
+    {% endif %}
+  </section>
+
+  {% if chart %}
+  <section class="panel" aria-labelledby="months">
+    <h2 id="months">MONTH BY MONTH · WEEKDAYS 7 AM TO 7 PM</h2>
+    <figure class="chart">
+      <div class="chart-legend" aria-hidden="true">
+        <span><i class="key key-today"></i>2026</span><span><i class="key key-normal"></i>A YEAR EARLIER</span><span><i class="key key-goal"></i>{{ goal }}% FASTER</span>
+      </div>
+      <style nonce="{{ csp_nonce() }}">
+        {% for label in chart.y_labels %}#gap-chart .y-labels span:nth-child({{ loop.index }}) { top: {{ label.percent }}%; }
+        {% endfor %}{% for label in chart.x_labels %}#gap-chart .x-labels span:nth-child({{ loop.index }}) { left: {{ label.percent }}%; }
+        {% endfor %}
+      </style>
+      <div class="chart-area" id="gap-chart" role="img" aria-label="Bus speed per month on {{ c.name }}, next to the same month a year earlier. The table below has the numbers.">
+        <div class="y-labels">{% for label in chart.y_labels %}<span>{{ label.text }}</span>{% endfor %}</div>
+        <div class="plot">
+          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+            {% if chart.band %}<rect class="band" x="{{ chart.band[0] }}" y="0" width="{{ chart.band[1] }}" height="100" />{% endif %}
+            <line class="axis" x1="0" y1="100" x2="1000" y2="100" />
+            {% for y in chart.gridlines %}<line class="grid" x1="0" y1="{{ y }}" x2="1000" y2="{{ y }}" />{% endfor %}
+            <line class="goal" x1="0" y1="{{ chart.goal }}" x2="1000" y2="{{ chart.goal }}" />
+            <path class="normal" d="{{ chart.before }}" />
+            <path class="today" d="{{ chart.now }}" />
+          </svg>
+          <div class="crosshair" hidden></div>
+          <div class="tooltip" hidden></div>
+        </div>
+        <div class="x-labels">{% for label in chart.x_labels %}<span class="{{ 'minor' if label.minor }}">{{ label.text }}</span>{% endfor %}</div>
+        <script type="application/json" class="chart-data">{{ chart.points | tojson }}</script>
+      </div>
+      <p class="more">The shaded months are the ones we compare. July is left out: the plan came out that month.{% if chart.bottom %} The speeds start at {{ chart.bottom }} mph, not at zero.{% endif %}</p>
+      <details class="chart-table">
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th>Month</th><th>A year earlier</th><th>Speed</th><th>Change</th><th>Bus trips</th></tr></thead>
+          <tbody>{% for m in chart.months %}<tr><td>{{ m.name }} {{ m.year }}</td><td>{{ '%.1f' | format(m.before) }} mph</td><td>{{ '%.1f' | format(m.now) }} mph</td><td>{{ ((m.now / m.before - 1) * 100) | percent }}</td><td>{{ '{:,}'.format(m.trips_before) }} + {{ '{:,}'.format(m.trips_now) }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </figure>
+  </section>
+  {% endif %}
+
+  <section class="panel" aria-labelledby="own">
+    <h2 id="own">SPEED NOW · OUR OWN MEASUREMENT</h2>
+    {% if c.own %}
+      <dl class="stats"><div><dt>SINCE {{ c.own.since | ny_time | upper }}</dt><dd>{{ '%.1f' | format(c.own.mph) }}<small> mph</small></dd></div></dl>
+      <p class="more">From the positions of all local buses on this corridor, {{ '{:,}'.format(c.own.bus_minutes) }} minutes of driving in total. This is today's traffic, measured in our own way:
+         don't compare it with the official speeds above. Positions come from MTA Bus Time and can be late or wrong.</p>
+    {% else %}
+      <p class="empty">NOT ENOUGH LIVE BUSES HERE RIGHT NOW.</p>
+    {% endif %}
+  </section>
+  <p class="back"><a href="{{ url_for('corridor_pages.method') }}">HOW WE MEASURE THIS</a></p>
+{% endblock %}
+{% block credits %}{% include "_corridor_credits.html" %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='chart.js') }}"></script>{% endblock %}

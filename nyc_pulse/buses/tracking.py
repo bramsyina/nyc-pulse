@@ -1,7 +1,7 @@
 """From one position to the next: is the bus moving, how fast, and how far may we draw it?
 
 Two users: the map (a believable speed for each bus right now) and our own speed
-measurement (meters and seconds per corridor, see corridors/measure.py).
+measurement (meters and seconds per corridor, see measure.py).
 """
 
 import zlib

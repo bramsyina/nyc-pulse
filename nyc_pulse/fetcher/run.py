@@ -10,10 +10,11 @@ Slower jobs run on their own timers inside the same loop:
     radar      every 4 min    NOAA MRMS rain and snow around the city
     forecast   every 30 min   National Weather Service hourly forecast, 6 areas
     events     every 30 min   what's on: each source at most every 6 hours, old ones out
+    corridors  every cycle    once a day: new official bus speeds? then 2 small requests a minute
     cleanup    every hour     delete raw data older than a few days
 
 Live buses run on a thread of their own (see buses.py): positions every 30 seconds,
-arrival times only while someone is using the map.
+arrival times only while someone is using the map. Our own corridor speeds come from there.
 
 Run it with:  python -m nyc_pulse.fetcher          (keeps running)
               python -m nyc_pulse.fetcher --once   (every job once, then stop)
@@ -36,6 +37,7 @@ from nyc_pulse.config import NEW_YORK, USER_AGENT
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.fetcher.bikes import delete_old_bike_data, fetch_bike_status, refresh_stations
 from nyc_pulse.fetcher.buses import start_bus_worker
+from nyc_pulse.fetcher.corridors import NewMonths, OwnSpeeds, delete_old_corridor_speeds
 from nyc_pulse.fetcher.events import refresh_events
 from nyc_pulse.fetcher.history import delete_old_data, update_headways, update_hourly_summary, update_last_trains
 from nyc_pulse.fetcher.parse import parse_feed
@@ -123,7 +125,7 @@ def update_gaps(session: Session, now: datetime) -> str:
 
 
 def clean_up(session: Session, now: datetime) -> str | None:
-    deleted = delete_old_data(session, now) + delete_old_bike_data(session, now)
+    deleted = delete_old_data(session, now) + delete_old_bike_data(session, now) + delete_old_corridor_speeds(session, now)
     return f"cleaned {deleted} old rows" if deleted else None
 
 
@@ -138,6 +140,7 @@ def default_jobs() -> list[Job]:
         Job("radar", timedelta(minutes=4), fetch_radar),
         Job("forecast", timedelta(minutes=30), fetch_forecasts),
         Job("events", timedelta(minutes=30), refresh_events),
+        Job("corridors", timedelta(0), NewMonths()),
         Job("cleanup", timedelta(hours=1), clean_up),
     ]
 
@@ -174,7 +177,7 @@ def main() -> None:
     jobs = default_jobs()
 
     print(f"Fetching {len(FEEDS)} subway feeds every {CYCLE_SECONDS} s. Press Ctrl+C to stop.", flush=True)
-    bus_worker, stop_buses = start_bus_worker(session_factory, once=args.once)
+    bus_worker, stop_buses = start_bus_worker(session_factory, on_steps=OwnSpeeds(), once=args.once)
     if bus_worker is None:
         print("No MTA_BUS_API_KEY in .env, so no live buses.", flush=True)
     try:
