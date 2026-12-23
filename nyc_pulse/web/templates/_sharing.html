@@ -1,0 +1,16 @@
+{# What LinkedIn, WhatsApp and others show when someone shares a link to this page.
+   They need full addresses, and the picture (static/share.jpg, 1200 x 630) comes from
+   scripts/build_share_image.py. Visitors' own browsers never download it. #}
+{% macro sharing(title, description) %}
+  <meta property="og:site_name" content="NYC Pulse">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='share.jpg') }}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Manhattan in two halves: the subway as glowing lines on black, and the same streets as a bright 3D city.">
+  <meta name="twitter:card" content="summary_large_image">
+{% endmacro %}

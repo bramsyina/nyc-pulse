@@ -1,9 +1,10 @@
+{% from "_sharing.html" import sharing -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="A live 3D map of the New York City subway: every train, moving, in two worlds.">
+  <meta name="description" content="A live 3D map of New York in two worlds: subway trains and buses on the move, bikes, weather and what's on tonight.">
   <meta name="theme-color" content="#050608">
   {# Installed on a phone: full screen, our own name, the status bar over our night sky. #}
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +15,8 @@
   <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <title>NYC Pulse · Live subway map</title>
+  {{- sharing("NYC Pulse: New York, moving, right now",
+              "A live 3D map of the city: subway trains and buses on the move, bikes, weather, and what's on tonight. Above ground and below.") }}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre-gl-6.23.0/maplibre-gl.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='badges.css') }}">
   <link rel="stylesheet" href="{{ url_for('pages.line_colors') }}">

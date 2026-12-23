@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from flask import Flask
 
-from nyc_pulse.config import CITY_TILES_DIR, NEW_YORK
+from nyc_pulse.config import CITY_TILES_DIR, NEW_YORK, SITE_URL
 from nyc_pulse.db import make_engine, make_session_factory
 from nyc_pulse.web.alerts import with_badges
 from nyc_pulse.web.api import api
@@ -43,6 +43,7 @@ def create_app(database_url: str | None = None, clock=utc_now) -> Flask:
     app.config["SESSION_FACTORY"] = make_session_factory(make_engine(database_url))
     app.config["CLOCK"] = clock
     app.config["CITY_TILES_DIR"] = CITY_TILES_DIR
+    app.jinja_env.globals["site_url"] = SITE_URL  # for link previews (_sharing.html)
     app.json.sort_keys = False  # keep API fields in the order we wrote them
 
     app.register_blueprint(pages)

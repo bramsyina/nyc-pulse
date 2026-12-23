@@ -1,3 +1,4 @@
+{% from "_sharing.html" import sharing -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +8,7 @@
   {% if refresh_seconds %}<meta http-equiv="refresh" content="{{ refresh_seconds }}">{% endif %}
   <meta name="description" content="{% block description %}How New York moves right now, on an LED departure board.{% endblock %}">
   <title>{% block title %}NYC Pulse{% endblock %}</title>
+  {{- sharing(self.title(), self.description()) }}
   <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">

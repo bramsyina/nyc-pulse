@@ -19,6 +19,8 @@ NEW_YORK = ZoneInfo("America/New_York")
 
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "nyc_pulse.db"
 
+SITE_URL = "https://nycpulse.dev"  # for the few places that need a full address, like link previews
+
 # Sent with every request, so the MTA, Citi Bike and NOAA/NWS can see who is
 # calling and find us. NWS asks for contact details here: the site and its
 # public code, no personal email.
