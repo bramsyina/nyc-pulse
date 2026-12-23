@@ -15,6 +15,7 @@ const VIEW = ["casing", "line", "tap", "number"];
 const COLORS = { faster: "#1d63d8", slower: "#dd5f1f", "no clear change": "#6d6787" }; // no number: light grey
 const NO_NUMBER = "#a5a2b5";
 const CITY_BOUNDS = [[-74.19, 40.55], [-73.76, 40.89]];
+const CREDIT = "Bus speeds: MTA (data.ny.gov). Bus corridors: NYC DOT and MTA. Not affiliated.";
 const EMPTY = { type: "FeatureCollection", features: [] };
 
 // --- the flow: a short dash that travels along the line ------------------------------------
@@ -67,7 +68,7 @@ export class Corridors {
     this.picked = null;
     this.lines = null; // id -> its lines
     this.info = new Map(); // id -> its words and numbers
-    const source = { type: "geojson", data: EMPTY };
+    const source = { type: "geojson", data: EMPTY, attribution: CREDIT };
     map.addSource("corridors", source);
     map.addSource("corridor-numbers", { ...source });
     const layout = { visibility: "none", "line-join": "round" };

@@ -17,7 +17,7 @@ import {
   NavigationControl,
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
-import { Buses, STOP_LAYER } from "./buses.js";
+import { Buses, STOP_LAYER, STOPS_FROM_ZOOM } from "./buses.js";
 import { City } from "./city.js";
 import { CORRIDOR_LAYERS, Corridors } from "./corridors.js";
 import { bigEventEnding, bikesNear, closestStop, endingText, heavyWeatherAt, troubledLines } from "./connections.js";
@@ -724,7 +724,7 @@ map.on("click", (event) => {
     const bikeLayers = CLICKABLE_LAYERS.filter((id) => map.getLayoutProperty(id, "visibility") === "visible");
     const nearest = closestFeature(map.queryRenderedFeatures(box, { layers: bikeLayers }), event.point);
     if (nearest && map.getZoom() >= 13.9) return openBikeStation(nearest.properties.i);
-    const busStop = shown.buses && closestFeature(map.queryRenderedFeatures(box, { layers: [STOP_LAYER] }), event.point);
+    const busStop = shown.buses && map.getZoom() >= STOPS_FROM_ZOOM && closestFeature(map.queryRenderedFeatures(box, { layers: [STOP_LAYER] }), event.point);
     if (busStop) return buses.openStop(busStop.properties.id, busStop.properties.name);
     const area = map.getLayoutProperty(AREA_LAYER, "visibility") === "visible" && map.getZoom() < 13.9
       ? map.queryRenderedFeatures(event.point, { layers: [AREA_LAYER] })[0] : null;

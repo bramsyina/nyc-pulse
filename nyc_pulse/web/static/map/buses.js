@@ -16,7 +16,7 @@ export const STOP_LAYER = "st-bus-stops";
 const BUS_SQUARE_ZOOM = 13; // the same as nyc_pulse/buses/cells.py
 const STOP_SQUARE_ZOOM = 14;
 const MOST_SQUARES = 8;
-const STOPS_FROM_ZOOM = 15.4;
+export const STOPS_FROM_ZOOM = 15.4;
 const NEARBY_KM = 0.6; // about 9 minutes on foot
 const TOO_FAR_KM = 6; // a tilted camera sees to the horizon; buses there are specks
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -33,10 +33,11 @@ export class Buses {
     this.layer = new BusLayer();
     map.addSource("bus-stops", { type: "geojson", data: EMPTY, attribution: BUS_CREDIT });
     map.addLayer({
-      id: STOP_LAYER, type: "circle", source: "bus-stops", minzoom: STOPS_FROM_ZOOM, layout: { visibility: "none" },
+      id: STOP_LAYER, type: "circle", source: "bus-stops", minzoom: BUSES_FROM_ZOOM, layout: { visibility: "none" },
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 15.4, 2.2, 17.5, 5.5],
         "circle-color": "#5a50b8", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 15.4, 1, 17.5, 2],
+        // Invisible until 15.4, but there from the first bus on: a source's credit only shows while it's in use.
         "circle-opacity": ["interpolate", ["linear"], ["zoom"], 15.4, 0, 15.8, 0.85],
         "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 15.4, 0, 15.8, 0.85],
         "circle-pitch-alignment": "map",
