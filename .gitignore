@@ -242,3 +242,4 @@ backups/
 # The city tiles built on the server, and their build log
 city-tiles/
 logs/
+nyc_pulse/buses/data/crossings-cache.json
