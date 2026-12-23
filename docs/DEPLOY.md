@@ -142,6 +142,9 @@ Events need no key and no server setting. After the deploy the fetcher makes the
 first list within about a minute; until then `/api/events` answers 503 and the
 map says it's still loading.
 
+**Buses and corridors need nothing new here.** All their data for the map lives under
+`/api/map/`, so the "map data" rule already covers it. The pages under `/corridors` aren't cached.
+
 **Week 4.5: let Cloudflare keep the city tiles.** The buildings and trees are
 files under `/tiles/<version>/`. A version never changes once it's built (a new
 build gets a new version), so Cloudflare and browsers may keep them for a year:
@@ -307,6 +310,22 @@ peak of about 130 MB while it decodes a radar file and under 2 MB more for the
 Citi Bike feeds, so there's plenty of room. Check after a deploy with
 `docker stats --no-stream`.
 
+**Live buses (once).** They need a free key from MTA (<https://bustime.mta.info/wiki/Developers/Index>). The key goes into
+`.env` on the server and nowhere else. Type it there yourself; don't put it in a command, because commands are remembered:
+
+```bash
+ssh deploy@<server-ip>
+cd /srv/nyc-pulse
+nano .env                   # add a line MTA_BUS_API_KEY= with your key behind it. Save: Ctrl+O, Enter. Close: Ctrl+X
+chmod 600 .env
+grep -c '^MTA_BUS_API_KEY=.' .env     # must print 1 (it counts the line, it doesn't show the key)
+scripts/deploy.sh
+```
+
+A minute after the deploy the fetcher has read the bus timetable (six files, about 55 MB in all) and the first buses drive.
+`docker compose logs --tail 20 fetcher` then ends its lines with `buses` and a number. Without a key everything else works
+and the map simply has no live buses.
+
 ## 6. The city tiles (buildings and trees)
 
 The map's own buildings and trees are files in `/srv/nyc-pulse/city-tiles/`,
@@ -415,6 +434,7 @@ curl -s http://127.0.0.1:8000/health
 | The board says "NO DATA" or `/health` says `stale` | The fetcher stopped, or the MTA feeds are down | `docker compose logs --tail 100 fetcher`. MTA outages fix themselves; the fetcher retries every minute |
 | `/health` says `"database": "unreachable"` | PostgreSQL is down | `docker compose logs postgres`, `docker compose up -d postgres` |
 | Server slow or out of disk | Logs, old images or backups filled the disk | `df -h`, `docker system df`, `docker image prune -f` |
+| No buses, or "BUS DATA ... NOT LIVE" on the map | MTA's bus feed is down or refuses our key | `docker compose logs --tail 100 fetcher`: "answered 403" means the key isn't accepted (check `.env`, then `docker compose up -d fetcher`). Anything else fixes itself: the fetcher waits longer after every failure, an hour at most |
 | Plain white buildings instead of our colored ones | No city tiles, or the last build failed before there were any | `scripts/build-tiles.sh --list`, `tail -40 logs/build-tiles.log` (step 6) |
 | A deploy broke the site | A bad commit | See "Rolling back" below |
 | You can't log in over SSH | Key problem, or fail2ban blocked your IP | OVH Control Panel → your VPS → **KVM** console (works without SSH), or wait an hour for the ban to expire |

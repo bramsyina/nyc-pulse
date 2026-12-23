@@ -19,7 +19,7 @@
   </header>
 
   <section class="about-text">
-    <p>NYC Pulse is a live picture of how New York moves right now: the subway, Citi Bike, the weather and
+    <p>NYC Pulse is a live picture of how New York moves right now: the subway, buses, Citi Bike, the weather and
        what's on tonight, on a 3D map in two worlds and on an LED departure board. It's a student portfolio project; the code is open on
        <a href="https://github.com/bramsyina/nyc-pulse">GitHub</a>.</p>
 
@@ -27,6 +27,13 @@
     <ul>
       <li><strong>Subway:</strong> MTA GTFS and GTFS-realtime feeds and service alerts. Train positions on the
           map are estimates between stations. Not affiliated with or endorsed by the MTA.</li>
+      <li><strong>Buses:</strong> MTA Bus Time and MTA's bus timetables. Each bus tells the MTA where it is about twice a
+          minute; in between, the map estimates. When the data runs more than a minute behind, the map says how old it is.
+          Not affiliated with or endorsed by the MTA.</li>
+      <li><strong>Bus corridors:</strong> the list comes from &ldquo;Next Stop: Fast Buses, Better Service&rdquo; (NYC DOT and
+          MTA, July 2026), drawn on the city's own street map. Official speeds: MTA Bus Route Segment Speeds, on
+          <a href="https://data.ny.gov/d/kufs-yh3x">data.ny.gov</a>. The summaries are ours; see
+          <a href="{{ url_for('corridor_pages.method') }}">how we measure this</a>.</li>
       <li><strong>Bikes:</strong> Citi Bike system data (Lyft), used under its
           <a href="https://citibikenyc.com/data-sharing-policy">Data Sharing Policy</a>. Not affiliated.
           The map shows each station's bikes and free docks as the feed reports them, about once a minute.</li>
@@ -57,14 +64,14 @@
           License.</li>
     </ul>
 
-    <p>All times are New York time. If bike or radar data is more than 15 minutes old, the map says so instead of
-       showing it as live.</p>
+    <p>All times are New York time. If bike or radar data is more than 15 minutes old, or bus data more than 3, the map says it isn't
+       live instead of passing it off as live.</p>
 
     <h2>Made with</h2>
     <ul>
       <li>MapLibre GL JS (BSD-3-Clause license).</li>
       <li>Fonts: Doto and Nunito, both under the SIL Open Font License 1.1.</li>
-      <li>Line badges and colors, the building, tree, bike, weather and event looks, the icons and the map styles are our own. NYC Pulse
+      <li>Line badges and colors, the building, tree, bike, bus, weather and event looks, the icons and the map styles are our own. NYC Pulse
           doesn't use the logos, symbols or brand colors of the MTA, Citi Bike, Lyft, NOAA, NYC Parks, the City of New York or anyone else.</li>
     </ul>
 
@@ -74,7 +81,7 @@
        to sort that list, and is never sent to us or saved.
        The map tiles load from OpenFreeMap; everything else comes from this site.</p>
 
-    <p><a href="{{ url_for('pages.map_page') }}">&larr; Back to the map</a> · <a href="{{ url_for('pages.board') }}">Departure board</a></p>
+    <p><a href="{{ url_for('pages.map_page') }}">&larr; Back to the map</a> · <a href="{{ url_for('pages.board') }}">Departure board</a> · <a href="{{ url_for('corridor_pages.corridor_list') }}">Bus corridors</a></p>
   </section>
 
 </main>

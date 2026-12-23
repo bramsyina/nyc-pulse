@@ -15,6 +15,9 @@ map of the city in two worlds, with every subway train moving on it:
   station and live times at big stations.
 - **What's on tonight**, in both worlds: tap an event for the nearest stations
   with their next trains, bikes around the corner and the weather when it starts.
+- **Live buses** at street level: every bus on the road (about 3,000 on a weekday afternoon), each driving along its own route in its own direction.
+- **The 50 bus corridors** where the city wants buses 20% faster: [a page with all 50](https://nycpulse.dev/corridors), their
+  official speed before and after July 2026, and an honest "too early to tell" where the data can't say.
 - **Connections:** when a line has a problem, its panel lists bikes close by, and
   says so when heavy rain or snow falls there too (as a separate fact, never as the cause).
 - One button switches worlds with a "descend / rise" transition.
@@ -55,7 +58,9 @@ MTA timetable (weekly)         ├─> fetcher ──> database ──> Flask we
 Citi Bike GBFS (feed's 60 s)   │       │                     (reloads every 30 s)
 NOAA MRMS radar (4 min)        │       └─ every 5 min: settled arrivals -> gaps -> hourly summary
 NWS hourly forecasts (30 min)  │
-NYC Parks and permits (6 h)   ─┘
+NYC Parks and permits (6 h)    │
+MTA Bus Time (every 30 s)      │       (buses run on their own thread, so slow subway feeds never hold them up)
+MTA bus speeds (monthly)      ─┘
 
 NYC Open Data, NYC Parks,      ──> city build (monthly) ──> tile files ──> Caddy ──> the map
 OpenStreetMap (New Jersey)
@@ -143,7 +148,7 @@ square and zoom level.
 Without our tiles (a fresh checkout) the map simply shows OpenFreeMap's
 buildings. To build them on your PC, see "Build the city" below.
 
-**Layers.** *LAYERS* switches trains, bikes, weather, events, buildings and trees on
+**Layers.** *LAYERS* switches trains, bikes, buses, weather, events, buildings and trees on
 and off, remembered on your device. Everything starts on.
 
 **Graphics.** The same panel switches between High and Low (lower tilt, no glow
@@ -168,6 +173,9 @@ window on that same PC, so a real phone will be slower.
 Events (week 5) add about 48 KB to the first visit (16 KB of code, 32 KB of data) and about
 half a millisecond of drawing per frame at most, measured by drawing the same view with events on and off.
 
+Buses and corridors add 21 KB of code and 15 KB of corridor data (compressed), then about 6 KB per map square of buses every
+30 seconds, only up close. Drawing them costs at most half a millisecond per frame on that desktop and 0.4 at phone size.
+
 City tiles stay in the browser for a year, so a second visit doesn't download them again.
 
 **Taste tests.** Add `?dev` (or `?look=...`) to the address to get a small
@@ -181,6 +189,7 @@ panel with the style choices:
 | Water | `aqua` (default), `glass`, `lagoon` | `/?look=lagoon` |
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
 | Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
+| Buses | `toy` (default), `paper`, `streak` | `/?look=paper` |
 | Clouds | `puffy` (default), `sticker`, `painterly` | `/?look=painterly` |
 | Event markers | `balloons` (default), `tickets`, `beams` | `/?look=tickets` |
 
@@ -257,6 +266,35 @@ tested functions in [`static/map/connections.js`](nyc_pulse/web/static/map/conne
 
 To see it without waiting for a problem, open `/?dev&flag=G,L&sky=rain` and tap a
 G or L station. The problem and the rain are then pretend.
+
+**Buses.** Every 30 seconds the fetcher asks MTA Bus Time where every bus is
+([`fetcher/buses.py`](nyc_pulse/fetcher/buses.py)); visitors' browsers never talk to MTA. Each bus is put on the path of its own
+trip, from MTA's timetable.
+
+- *Smooth and honest.* In between two positions a bus glides on at its own recent speed
+  ([`busmotion.js`](nyc_pulse/web/static/map/busmotion.js)), but never backwards and never past its next stop. After two minutes
+  without news it fades, after five it's gone.
+- *Only what you see.* The map asks for the squares you're looking at. From far away there are no single buses, only the
+  50 corridors as calm lines with a slow flow.
+- *Tap a bus* for its destination, next stops and how old its position is; *tap a stop* for the next buses. Event panels and
+  stations with problems list the nearest stops too.
+- *Polite.* Arrival times are only fetched while someone uses the map. If MTA says no or asks us to slow down, we wait longer and
+  longer, and the map says the buses aren't live.
+
+**The 50 corridors.** In July 2026 the city and the MTA named 50 streets where buses should get 20% faster.
+[`/corridors`](https://nycpulse.dev/corridors) lists them all; the map shows them under *CORRIDORS*.
+
+- *A fair comparison.* Official speeds for August to November 2026 next to the same months in 2025, same routes, stretches,
+  weekdays and hours, with the same weight per hour ([`buses/speeds.py`](nyc_pulse/buses/speeds.py)). Next to it stands the change
+  on all other bus streets in the borough.
+- *Speed now* is our own measurement from the live buses ([`buses/measure.py`](nyc_pulse/buses/measure.py)), always kept apart
+  from the official numbers.
+- *No claims.* We show a change, never a cause. With too little data there's no number.
+- [How we measure this](https://nycpulse.dev/corridors/method) explains it in plain words, with the limits. The research and every
+  test result are in [docs/BUSES.md](docs/BUSES.md).
+
+<p>
+</p>
 
 **Data age.** The map says how old its data is ("radar 3 min ago"). When the
 radar or the bike data is more than 15 minutes old it says so plainly and dims
@@ -353,6 +391,7 @@ They land in `data/tiles/` and the map uses them at once.
 | --- | --- |
 | `DATABASE_URL` | Empty = local SQLite. For PostgreSQL: `postgresql://user:password@host:5432/nyc_pulse` |
 | `NORMAL_SOURCE` | `schedule` (default) or `history`. With `history`, "normal" becomes our own median for that weekday and hour once there are 2 weeks of it, and falls back to the timetable until then. |
+| `MTA_BUS_API_KEY` | Live buses. A [free key from MTA](https://bustime.mta.info/wiki/Developers/Index). Without it everything else works, only the live buses stay away. Only the fetcher reads it. |
 | `POSTGRES_PASSWORD` | Only for `docker compose`: the password of its database container. |
 | `TRUSTED_PROXIES` | Empty on your PC. Online: the private addresses our own proxy (Caddy) connects from, so the app may believe its `X-Real-IP` header. Set in `docker-compose.prod.yml`. |
 
@@ -372,6 +411,10 @@ The bike and weather layers have their own endpoints under `/api/bikes/` and
 Citi Bike's data policy doesn't allow re-hosting its data as a dataset of its
 own, so there's no export and no history endpoint; the history stays on the
 server.
+
+The buses (`/api/map/buses/...`, `/api/map/bus/...`, `/api/map/bus-stops/...`) and the corridors (`/api/map/corridors`,
+`/api/map/corridor-speeds`) are for this map only too. The one thing to download is [`/corridors.csv`](https://nycpulse.dev/corridors.csv):
+our own summary of the official speeds, whose terms allow it.
 
 `/api/events` is the same kind of endpoint: the next two weeks of events for
 this map, cached for 5 minutes, 503 until the first list is in.
@@ -563,10 +606,16 @@ nyc_pulse/
     bikes.py         Citi Bike GBFS -> stations, status, snapshots, hourly summary
     weather.py       NOAA MRMS radar -> wet cells; NWS hourly forecasts per borough
     events.py        the event sources -> one clean list in the database
+    buses.py         MTA Bus Time and the bus timetable, on its own thread, with its waiting rules
+    corridors.py     speeds on the 50 corridors: our own per hour, and new official months
     grib.py          a small reader for MRMS's GRIB2 files
     polite.py        downloads that ask "changed since last time?" (ETag / Last-Modified)
   events/            one module per event source (parks.py, permits.py), plus places.py (pins),
                      merge.py (duplicates) and links.py (which links we trust)
+  buses/             everything about buses that isn't downloading or drawing:
+                     feed.py, timetable.py, paths.py, tracking.py (positions -> places on a route), cells.py (map squares),
+                     corridors.py (the 50), speeds.py (the fair comparison), measure.py (our own speed),
+                     data/ (the corridors' lines and official speeds, made by the scripts below)
   redact.py          keeps keys and passwords out of the logs
   areas.py           the 300 m hexagons bikes are grouped in
   city/
@@ -585,6 +634,9 @@ nyc_pulse/
     map_api.py       /api/map/*: track, stations and train positions for the map
     bikes_api.py     /api/bikes/*: stations and status for the map (not a public API)
     weather_api.py   /api/weather/now: radar cells and forecasts for the map
+    buses_api.py     /api/map/buses, bus, bus-stops: for the map
+    corridor_pages.py /corridors, one page each, the method and the CSV; corridor_data.py prepares the numbers
+    corridors_api.py /api/map/corridors and corridor-speeds, for the map
     events_api.py    /api/events: what's on, for the map
     city_api.py      /api/map/city: which tile set is live (and the tiles, when there's no Caddy)
     pwa.py           the app manifest, the service worker, /offline, the favicon
@@ -602,7 +654,8 @@ nyc_pulse/
     templates/, static/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
                      weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
-                     (buildings and trees), water.js, events.js,
+                     (buildings and trees), water.js, buses.js, buslayer.js and busmotion.js,
+                     corridors.js, events.js,
                      whatson.js and eventart.js (what's on), connections.js, layers.js, landing.js, install.js, map.css,
                      styles/ (the two worlds), glyphs/ (our fonts for map labels), icons/
     static/icons/    our app icons (made by scripts/build_icons.py)
@@ -611,9 +664,11 @@ tests/               pytest tests and saved feeds
 deploy/              Caddyfile; certs/ holds the certificate on the server (never committed)
 scripts/             server setup, deploy, backup, restore; build_glyphs.py (map label fonts),
                      build_icons.py (app icons), build-tiles.sh (the city on the server),
-                     build_park_canopy.py (the park woods file)
+                     build_park_canopy.py (the park woods file), build_corridors.py and
+                     build_corridor_speeds.py (the 50 corridors: their lines and official speeds)
 docs/screens/        screenshots for this README
 docs/DEPLOY.md       the runbook for going online
+docs/BUSES.md        the bus research: sources, terms, tests, results and what we don't know
 ```
 
 ## How times work
@@ -629,6 +684,10 @@ normal gaps is always New York time (Monday 0:00 = 0).
 - Subway data, service alerts and timetable from the MTA
   ([developer resources](https://www.mta.info/developers)). This project is not
   affiliated with or endorsed by the MTA. Line badges and colors are our own.
+- Bus data: [MTA Bus Time](https://bustime.mta.info/wiki/Developers/Index) and MTA's bus timetables. Bus speeds:
+  [MTA Bus Route Segment Speeds](https://data.ny.gov/d/kufs-yh3x) on New York State's open data site; the summaries are ours.
+  The corridors: ["Next Stop: Fast Buses, Better Service"](https://www.nyc.gov/html/brt/html/plan/plan.shtml) (NYC DOT and MTA,
+  July 2026), drawn on the city's street centerline. Not affiliated with or endorsed by the MTA or the City.
 - Bike data: Citi Bike system data (Lyft), used under its
   [Data Sharing Policy](https://citibikenyc.com/data-sharing-policy). Not affiliated.
   No Citi Bike or Lyft logos, colors or icons are used.

@@ -1,7 +1,8 @@
-# Buses: research and plan (Phase 1)
+# Buses and the 50 corridors: sources, method, results
 
 Started 23 December 2026. Everything here was read on the official pages named below, or measured
-that day. Where something isn't certain it says **unclear**. Nothing is built yet.
+that day. Where something isn't certain it says **unclear**. Sections 1 to 3 are the research, 4 to 6 how it was built
+and tested, 7 the results, 8 what we don't know.
 
 ## 1. The 50 priority corridors
 
@@ -14,7 +15,8 @@ What the plan does and doesn't say:
 - It gives all 50 names, numbers and boroughs, and a map with an arrow for each.
 - 23 of the **28 ongoing projects** have a start and end in words; 10, 14, 29, 44 and 46 only have a street or an area.
   For 24, 34 and 39 the words cover just a part. The other 22 corridors are an arrow on the map (42 also names its streets),
-  so their ends are **unclear**.
+  so the plan never says where they end. Bram decided (23 December) that we read those ends from the plan's own map. The site
+  calls them "ends read from the map, approximate" everywhere. See "Reading the map" below.
 - Routes are named for some corridors only. For the rest the plan gives no list.
 - Its own numbering disagrees with itself once: the project pages call Ridgewood Busway 26 and 108th Street 27,
   the list and the map say 29 and 26. We follow the list and the map.
@@ -81,6 +83,16 @@ How to read the table:
 | 49 | Victory Blvd | Staten Island | Bay St to Little Clove Rd | "16 routes" | S46, S48, S62, S61, S66 ... | good |
 | 50 | Richmond Ave | Staten Island | map only | - | S79 SBS, S44, S59, SIM8, SIM4C ... | good |
 
+**Reading the map.** We laid the plan's map over our own by its coastline and streets, and checked it on the corridors whose ends the plan
+does give in words. There our reading was typically 200 m off (middle case 209 m, 80% within 570 m, 860 m at worst). So a
+corridor read from the map can really be a few blocks longer or shorter. Some choices, also noted on the corridor's page: 16 follows the
+crosstown bus on 49 and 50 St; 9 stops at E 177 St, the part the map shows clearly; 34 is only the Guy R Brewer part that
+has words; 39 runs from Livingston St to the Marine Parkway Bridge; 40 from Broadway to Av M.
+
+**What work is finished?** The plan says which 28 corridors are ongoing projects. "Finished" is only on the site when the city announced it
+(checked 23 December 2026): 3 E Fordham Rd, 5 E Tremont Av, 14 116 St, 19 Lexington Av, 21 Madison Av and the northern part of 39
+Flatbush Av. The links are on their pages and in `scripts/build_corridors.py`. For all others the site says we don't know.
+
 The five rapid bus corridors: Flatbush Av (39), Northern Blvd (23), Tremont/Cross Bronx (9),
 Kensington-JFK (42) and Utica Av (40).
 
@@ -132,14 +144,40 @@ Tested on 25 snapshots, 30 seconds apart, on 23 December from 12:41 PM (12 minut
 | Effect of asking less often | Typical route speed differs 1.2% between 30 and 60 seconds (worst route 9.3%, 99 routes) |
 | Layovers at the end of the line | Leaving them in drops the average from 7.2 to 6.4 mph, so they must come out |
 
-**Method:** put each bus on its trip's path, measure metres and seconds between two positions, add them up per corridor, direction
-and hour, and divide only at the end. Leave out the first and last 150 m of a trip, gaps over 150 seconds, steps back and
-impossible jumps. Standing at a stop or a light counts, because riders sit through it. MTA's numbers count it too.
+**Method:** put each bus on its trip's path, measure metres and seconds between two positions, add them up per corridor
+and hour, and divide only at the end. Leave out the first and last 150 m of a trip, gaps over 150 seconds and impossible jumps.
+Small steps back count as negative meters: a position that was a bit too far is followed by one that's a bit too short, so the
+noise cancels out instead of making buses look faster. Standing at a stop or a light counts, because riders sit through it. MTA's numbers count it too.
 
-**How accurate:** against MTA's November Wednesdays at noon, our 12 minutes came out 1.1% lower in the middle case. Per route the
-typical difference was 5.5%, and 1 in 10 routes was more than 12% off (61 routes with enough data). The first 9 minutes alone gave
-2.4% and 5.6% over 26 routes, so more data brings more routes in but doesn't make a single route much steadier yet.
-That's one lunch hour just before Christmas against a month's average, so it's a first check and not proof.
+**How accurate, per route** (the same 12 minutes): against MTA's November Wednesdays at noon we came out 1.1% lower in the middle
+case. Per route the typical difference was 5.5%, and 1 in 10 routes was more than 12% off (61 routes with enough data).
+
+**How accurate, per corridor:** 54 minutes on the same afternoon (1:42 to 2:36 PM), against the official Wednesdays in October and
+November 2026, at the same hours, on the same routes and stretches. 40 corridors had at least half an hour of driving time.
+
+| | |
+| --- | --- |
+| Middle difference | +0.4%, so we don't measure too fast or too slow overall |
+| Typical size of the difference | 4.7% |
+| 1 in 10 corridors is off by more than | 13% |
+
+| Corridor | Driving time we saw | Ours | Official | Difference |
+| --- | --- | --- | --- | --- |
+| 42 Kensington-JFK | 32.7 hours | 5.11 mph | 5.48 mph | -6.7% |
+| 40 Utica Ave | 24.0 hours | 6.49 mph | 6.69 mph | -2.9% |
+| 11 Upper Manhattan North-South | 23.2 hours | 5.30 mph | 5.02 mph | +5.6% |
+| 39 Flatbush Ave | 21.0 hours | 8.14 mph | 7.65 mph | +6.4% |
+| 9 Tremont/Cross Bronx | 18.6 hours | 4.81 mph | 4.96 mph | -2.9% |
+| 23 Northern Blvd | 6.6 hours | 7.42 mph | 7.63 mph | -2.7% |
+| 25 Grand Ave/Grand St | 5.6 hours | 5.02 mph | 6.29 mph | -20% |
+| 47 86th St (BK) | 9.5 hours | 4.48 mph | 5.17 mph | -13% |
+| 17 34th St | 3.0 hours | 4.48 mph | 3.94 mph | +14% |
+| 20 6th Ave | 3.4 hours | 4.19 mph | 3.51 mph | +19% |
+| 29 Ridgewood Busway | 1.0 hour | 4.24 mph | 6.03 mph | -30% |
+
+The last five are the worst ones with real data, not a pick of nice ones. This is one afternoon two days before Christmas against
+the average of two months, so a part of every difference is simply that day. It shows the method has no built-in lean. It doesn't show that
+one hour on one corridor is precise: that's why the site calls it "speed now" and never compares it with the official numbers.
 
 **What it can't see:**
 - Detours: positions are snapped to the normal route, so a detoured bus can look wrong or vanish. We drop it, never guess.
@@ -147,51 +185,102 @@ That's one lunch hour just before Christmas against a month's average, so it's a
 - **The past.** We start measuring now, so we have no "before July 2026" of our own. The before/after comparison can only come from
   MTA's official data. Our own number says how fast buses are *now*.
 
-## 5. What it costs the server
+## 5. The fair comparison
 
-Measured on this PC, or worked out from those measurements. To be checked again on the server in Phase 5.
+In [`buses/speeds.py`](../nyc_pulse/buses/speeds.py), run by `scripts/build_corridor_speeds.py`:
 
-| | Now | Buses add | Limit |
+1. **Same months:** August to November 2026 next to August to November 2025. The plan came out on 8 July 2026, so July is left
+   out. This period is our own choice; the plan names none.
+2. **Same place:** a stretch between two timing stops counts when at least 70% of it lies on the corridor. If that covers too little of the
+   corridor, 50% is enough and the page says "partly".
+3. **Same hours:** weekdays, 7 AM to 7 PM. A cell (route, stretch, weekday, hour, month) counts only when both years have it.
+4. **Same weight:** both years get the average number of trips of the two. More buses at a fast hour can't look like faster buses.
+5. **Public holidays:** the data has one average per weekday per month, so one holiday can't be taken out. We leave out that weekday
+   for the whole month, in both years.
+6. **No express buses**, and nothing above 45 mph (a mistake in the data).
+
+**When there's no number.** "No official speed data" when no usable stretch lies on the corridor. "Too early to tell" when less than 60% of its
+length is covered in both years, or when fewer than 3 months have 500 trips. (First we asked for 1,000 trips; with 500, chance
+moves a month by about 2%, and 1,000 hid corridors with a steady signal.)
+
+**When it's called faster or slower.** Only when the change is at least 2% *and* every month points the same way. Otherwise: "no clear
+change".
+
+**Testing our own rule.** The same rule on March to June 2026, before the plan existed, for the 37 corridors that have both: 3 "faster" and 5
+"slower". For August to November it's 2 and 8 of the same 37. So clear changes also happen without a plan. That's why the pages
+never say what caused a change, and why they show the change on all other streets in the borough next to it.
+
+**Checked independently.** We let the state's own server add up four corridors in one go, without our matching per cell and with
+the holidays in. The remaining difference on Jamaica Av is that it got more buses, at other hours, which our weighting corrects for.
+
+| Corridor | Our comparison | Straight sum by data.ny.gov |
+| --- | --- | --- |
+| 37 Livingston St | -16.1% | -16.2% |
+| 32 Jamaica Ave | +5.6% | +4.3% |
+| 12 125th St | +3.8% | +3.6% |
+| 16 Midtown Crosstown | -4.9% | -4.5% |
+
+**New months.** The fetcher looks once a day whether the state published a new month, then collects it in 120 small requests, two per
+minute. The last pair is July 2027 next to July 2026: after that "a year earlier" is also after the plan.
+
+## 6. What it costs
+
+| | Before buses | With buses | Limit |
 | --- | --- | --- | --- |
-| Fetcher memory | 97 MB | about 50 to 80 MB (estimate) | 768 MB |
-| Weekly timetable job | - | 26 MB at its highest, file by file | same |
-| CPU | low | about 1 second of work every 30 seconds here; expect under 5% of the two cores | 2 cores |
-| Disk, once | 7.6 of 38 GB used | about 120 MB: timetable tables, 2 hours of raw positions (about 30 MB), official summaries | 31 GB free |
-| Disk, per month | - | about 10 MB: 50 corridors x 2 directions x 24 hours x 30 days = 72,000 small rows | |
-| Download from MTA | - | about 1.2 GB a day for positions every 30 s, 3.7 GB for arrival times every 60 s (the feed isn't compressed) | |
-| A visitor's phone | - | about 42 KB for all buses, only at street level | |
+| Fetcher memory | 97 MB on the server | 158 MB on this PC, 204 MB at its highest | 768 MB |
+| Website memory | 102 MB on the server | 122 MB on this PC, 152 MB at its highest | 512 MB |
+| Timetable tables | - | 1,542 paths, 13,465 stops, 230,532 trip numbers | 31 GB free |
+| Corridor speeds | - | 50 rows an hour, kept for 400 days (at most 480,000 small rows) | |
+| Raw positions | - | none on disk: each new position replaces the last one | |
+| Download from MTA | - | about 1.2 GB a day for positions every 30 s; arrival times (2.6 MB each) only while someone uses the map | |
+| A visitor | - | 21 KB of code, 15 KB of corridors, then about 6 KB per map square of buses (all compressed) | |
 
-At rush hour the timetable has about 3,700 buses on the road at 8 AM (2,200 at 12:36 PM, when the feed showed 2,411).
-So count on about 4,000. **No memory limit has to go up.**
+**No memory limit had to go up.** The server's own numbers follow after the deploy.
 
-## 6. Plan
+**Drawing.** Per frame, on a PC with an RTX 2070, everything switched on, compared with the same view without buses. A real phone is
+slower; that still has to be tried by hand.
 
-**Phase 2, live buses**
-1. Weekly timetable job: paths, stops and trip numbers, one borough file at a time.
-2. Fetcher: positions every 30 seconds, arrival times every 60 seconds. The key is stripped from every log and error.
-3. API for the map only: buses in view, one bus, one stop.
-4. The map: buses, tapping a bus or stop, nearest stops in event and problem-station panels, Layers switch.
+| View | Buses in it | With buses | Without |
+| --- | --- | --- | --- |
+| Desktop, whole city | 0, the 50 lines flow | 5.7 ms | 5.2 ms |
+| Desktop, Midtown from above | 448 | 6.2 ms | 6.0 ms |
+| Desktop, between the towers | 447 | 5.8 ms | 5.5 ms |
+| Phone size, whole city | 0, calm lines | 4.1 ms | 4.0 ms |
+| Phone size, Times Square | 176 | 3.6 ms | 3.2 ms |
 
-**Phase 3, the corridors**
-1. Draw each corridor on the city's own street centerline, with where its ends come from ("in the plan" or "read from the map").
-2. Load official speeds monthly, around the 13th, asking per hour and weekday (2 seconds; a whole month at once took 2 minutes).
-3. Compare August to November 2026 with August to November 2025: same stretches, weekdays and hours, weighted by trips. July is
-   left out because the plan came out on July 8.
-4. "Too early to tell" when less than 60% of a corridor is covered in both years, when there are fewer than 3 full months after July,
-   or when a month has fewer than 1,000 trips. A change smaller than the corridor's normal year-to-year wobble says "no clear change".
-5. Local, Limited and Select buses only. Express buses would distort corridors like Madison Av.
+## 7. Results (official data up to November 2026)
 
-**Design**
-- Zoomed out: 50 calm lines with a slow flow along them, no single buses. Closer: small dots. At street level: the real buses.
-- One new color family for buses, quieter than tonight's events and problem stations. Color never means "good" or "bad".
-- A bus eases along its path and never passes its last known position by more than one stop. After 2 minutes without news it fades,
-  after 5 it's gone.
-- `?look=` styles: **glossy toy bus** (default: matches the mini trains), **paper bus** (flat and light), **light streak** (only a glow).
-- Corridors page: a sortable list; each row shows before and now as two dots on one line, with the 20% goal as a mark.
+Of the 50: **3 faster, 8 slower, 27 no clear change, 5 too early to tell** (18, 26, 29, 35, 43), **7 without official speed data**
+(5, 19, 21, 24, 30, 36, 45). The highest change is +5.6%; the goal is +20%, without a deadline. In section 3 we expected only two without data; measured
+precisely, the state's stretches turned out much longer than five other short corridors.
 
-## 7. Still unclear
+| Biggest rises | Change | mph | Bus trips behind it |
+| --- | --- | --- | --- |
+| 32 Jamaica Ave | +5.6% | 6.07 to 6.41 | 84,096 (it was already +6.3% from January to June) |
+| 12 125th St | +3.8% | 4.22 to 4.38 | 99,445 |
+| 23 Northern Blvd | +3.1% | 7.74 to 7.98 | 54,202 |
+| 13 Lexington Ave (95-125) | +3.0%, no clear change | 4.12 to 4.24 | 36,637, but the months don't agree |
+| 27 Main St/Linden Pl | +2.4%, no clear change | 6.18 to 6.33 | 84,471, but the months run from -4% to +9% |
 
-- The ends of the corridors marked "map only", and the exact streets of 10, 11, 16, 24, 28, 42 and 44.
+| Biggest falls | Change | mph | Bus trips behind it |
+| --- | --- | --- | --- |
+| 37 Livingston St | -16.1% | 6.10 to 5.12 | 10,101 (it began in April, before the plan) |
+| 22 Broadway (MN) | -15.0% | 7.33 to 6.22 | 5,393, partly outside the corridor |
+| 16 Midtown Crosstown | -4.9% | 4.15 to 3.95 | 33,141, ends approximate |
+| 17 34th St | -4.3% | 4.78 to 4.57 | 27,378 |
+| 48 Bay St (SI) | -3.8% | 9.51 to 9.15 | 121,211 |
+
+All other local bus streets, same months and hours: Manhattan -0.3%, the Bronx -0.9%, Brooklyn -0.9%, Queens +0.9%, Staten Island
+-0.4%.
+
+## 8. What we trust least, and what's still unclear
+
+- **Broadway (22) and Livingston St (37).** The biggest falls stand on the fewest trips, and Broadway's stretch sticks out of the corridor.
+- **Ends read from the map** (section 1): a few blocks more or less.
+- **Our own speed on a short corridor in one hour.** A handful of buses. It can be 10 to 20% off without anything being wrong.
+- **Changed routes and timetables.** Queens got new routes in 2025, and timing stops move. We only compare what exists in both years,
+  so a corridor's number can rest on a part of its buses.
+- **Weather, roadworks, school days and Christmas.** Not corrected. The pages say so.
 - The starting point and the deadline of the 20% goal. The plan's text names neither.
 - MTA's rate limit for the bus feeds. 30 seconds is slower than the 10 the feed itself allows for.
 - Whether buses really stay visible on detours.

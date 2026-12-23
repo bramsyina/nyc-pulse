@@ -1,6 +1,6 @@
 # NYC Pulse
 
-A live dashboard of how New York moves right now: subway gaps, Citi Bike, weather by neighborhood and tonight's events, styled as a retro LED departure board. This is a public portfolio project for Bram Smidt, who is applying for software internships in New York.
+A live dashboard of how New York moves right now: subway gaps, buses, Citi Bike, weather by neighborhood and tonight's events, styled as a retro LED departure board. This is a public portfolio project for Bram Smidt, who is applying for software internships in New York.
 
 ## How we work
 
@@ -29,9 +29,10 @@ A live dashboard of how New York moves right now: subway gaps, Citi Bike, weathe
 ## Architecture
 
 ```
-MTA feeds / Citi Bike / weather / events
+MTA feeds / buses / Citi Bike / weather / events
         |  (scheduled)
-     fetcher   -> pulls each source on its own schedule, stores raw-ish rows, calculates train gaps
+     fetcher   -> pulls each source on its own schedule, stores raw-ish rows, calculates train gaps;
+        |          buses run on their own thread (fetcher/buses.py), which also measures our own corridor speeds
         |
      city build -> monthly job (nyc_pulse/city/, scripts/build-tiles.sh): NYC buildings and trees -> our own vector tiles,
         |          files in city-tiles/<version>/ served by Caddy at /tiles/ (data/tiles/ and Flask locally)
@@ -39,13 +40,15 @@ MTA feeds / Citi Bike / weather / events
      database  -> SQLite in development, PostgreSQL online (SQLAlchemy so the switch is one setting)
         |
      Flask API -> /api/lines, /api/lines/<line>/history, /api/stations/<id>/arrivals, /api/map/{lines,stations,trains},
+                  /api/map/{buses/<x>/<y>,bus/<number>,bus-stops/...,corridors,corridor-speeds},
                   /api/bikes/{stations,status,stations/<id>}, /api/weather/now, /api/map/city, /api/events (map backend only), /health
         |
      website   -> "/" the 3D map (two worlds, mini trains, bikes, weather), "/board" the LED departure board, "/lines/<id>",
-                  "/about"; installable app (/manifest.webmanifest, /sw.js, /offline)
+                  "/corridors" (all 50, "/corridors/<id>", "/corridors/method", "/corridors.csv"), "/about"; installable app (/manifest.webmanifest, /sw.js, /offline)
 ```
 
-The fetcher and the website are separate processes. The website only reads from the database, so it never waits on an outside service.
+The fetcher and the website are separate processes. The website only reads from the database, so it never waits on an outside service. One exception: it writes a single
+"the map was used" note (`web/map_used.py`), so the fetcher knows whether anyone needs bus arrival times.
 
 ## Data sources
 
@@ -59,6 +62,10 @@ The fetcher and the website are separate processes. The website only reads from 
 | Trees | NYC Open Data: NYC Parks forestry tree points `hn5i-inap`; park woods from `city/data/park_canopy.bin` (made once from the 2017 LiDAR canopy, `by9k-vhck`) | none | monthly |
 | New Jersey waterfront buildings | OpenStreetMap via Overpass (`overpass-api.de`, 2 requests per build; the last good download is the fallback) | none | monthly |
 | Citi Bike | GBFS 2.3: `https://gbfs.citibikenyc.com/gbfs/2.3/gbfs.json` → `station_information` (hourly, ETag) and `station_status` (at the feed's ttl, 60 s) | none | every 60 s |
+| Live buses | MTA Bus Time GTFS-RT `https://gtfsrt.prod.obanyc.com/{vehiclePositions,tripUpdates}` | `MTA_BUS_API_KEY` (fetcher only) | positions every 30 s; times every 60 s, only if the map was used in the last 10 min |
+| Bus timetable | MTA static GTFS, six files (`buses/timetable.py`) | none | weekly |
+| Official bus speeds | data.ny.gov `kufs-yh3x` (Socrata, no key) | none | a look once a day, a new month in 120 small requests |
+| The 50 corridors | the plan "Next Stop: Fast Buses, Better Service" (July 2026) and the street centerline `inkn-q76z` | none | once, by `scripts/build_corridors.py` |
 | Rain and snow | NOAA MRMS `https://mrms.ncep.noaa.gov/2D/{PrecipRate,PrecipFlag}/MRMS_*.latest.grib2.gz` (If-Modified-Since; PrecipFlag only when wet) | none | every 4 min |
 | Weather chip | National Weather Service `api.weather.gov` `/points` (daily) → `forecastHourly` per borough (If-Modified-Since) | none (User-Agent required) | every 30 min |
 | Events | NYC Open Data: NYC Parks public events `w3wp-dpdi`, Permitted Event Information `tvpp-9vvx` | none | every 6 h |
@@ -73,6 +80,7 @@ The fetcher and the website are separate processes. The website only reads from 
 - **Week 4:** Citi Bike and weather by area, installable app (built)
 - **Week 4.5:** the living city: our own buildings and trees, glossy water, weather clouds, layers menu (built)
 - **Week 5:** events in both worlds, the Tonight list, and how to get there (built); ticket source pending
+- **Final stretch:** live buses and the 50 bus corridors (built), then deploy, README and demo. After that only fixes, no new layers.
 
 ## Style of the board
 
@@ -124,6 +132,24 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - "Event ends around ..." needs a big event with a real end time. A permit's end also covers packing up, so it never counts.
 - In the middle zoom, normal bike stations are small dots on purpose, so events win. Keep empty and full ones prominent.
 - Try it: `?dev&flag=G,L&sky=rain`, then tap a G or L station.
+
+## Buses and corridors (final stretch notes)
+
+- **The bus key travels in the web address**, so errors from MTA requests never carry the address (`FeedError`, `raise ... from None`) and
+  only the fetcher gets the key. Tests check that it can't appear in logs, errors or answers.
+- MTA's terms: visitors get the data from our server, never MTA's; say how old it is as soon as it's more than a minute behind; never call it
+  accurate, complete or timely; don't suggest MTA licensed the site.
+- If MTA refuses or slows us down, `Backoff` waits longer and longer. Never add a faster retry.
+- A drawn bus never goes backwards and never past its next stop. It fades after 2 minutes without news and is gone after 5.
+- Ids of bus paths are never used twice, so an old path can't be mistaken for a new one.
+- **Official speeds and our own measurement never meet**: no shared chart line, no average, no comparison. Ours is only "speed now".
+- Neutral words: no praise, no blame, never a cause. The CSV and the pages take their words from `web/corridor_data.py`.
+- "Too early to tell" instead of a number when the rules in `buses/speeds.py` say so. "Faster" or "slower" needs 2% and every month agreeing.
+- Say a project is finished only with a link to the city saying so (`FINISHED` in `scripts/build_corridors.py`).
+- Ends read from the map are labelled "ends read from the map, approximate" everywhere.
+- Numbers, tests and doubts live in `docs/BUSES.md`. Rebuild: `scripts/build_corridors.py`, then `scripts/build_corridor_speeds.py`.
+- On the map: far away 50 calm lines, from zoom 13.3 real buses, from 15.4 their stops. The Corridors view hides trains, bikes and clouds.
+- Links: `/?corridors=all` and `/?corridor=39`.
 
 ## Quality bar
 
