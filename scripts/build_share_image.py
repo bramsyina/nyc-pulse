@@ -23,6 +23,7 @@ SHOTS = ROOT / "docs" / "screens"
 STATIC = ROOT / "nyc_pulse" / "web" / "static"
 WIDTH, HEIGHT = 1200, 630  # the size LinkedIn asks for
 CUT = [(690, 0), (510, HEIGHT)]  # where the worlds meet, top and bottom
+README_ROWS = (100, 550)  # the README gets a flatter piece, so its top fits on one screen
 AMBER = (255, 178, 46)
 CREAM = (255, 226, 170)
 
@@ -45,12 +46,16 @@ def two_worlds() -> Image.Image:
     ImageDraw.Draw(glow).line(CUT, fill=230, width=9)
     image.paste(AMBER, mask=glow.filter(ImageFilter.GaussianBlur(7)))
     ImageDraw.Draw(image).line(CUT, fill=(255, 244, 214), width=3)
-    # The map's own credit line isn't in the screenshots, so it goes here.
+    return image
+
+
+def with_credit(image: Image.Image) -> Image.Image:
+    """The map's own credit line isn't in the screenshots, so it goes here."""
     small, text = font("Nunito-Variable.ttf", 15, 700), "Map data © OpenStreetMap contributors"
     pen = ImageDraw.Draw(image, "RGBA")
     x = WIDTH - pen.textlength(text, small) - 14
-    pen.rounded_rectangle((x - 9, HEIGHT - 32, WIDTH - 6, HEIGHT - 7), 9, fill=(255, 255, 255, 215))
-    pen.text((x, HEIGHT - 30), text, fill=(20, 70, 84), font=small)
+    pen.rounded_rectangle((x - 9, image.height - 32, WIDTH - 6, image.height - 7), 9, fill=(255, 255, 255, 215))
+    pen.text((x, image.height - 30), text, fill=(20, 70, 84), font=small)
     return image
 
 
@@ -70,7 +75,8 @@ def with_name(image: Image.Image) -> Image.Image:
 
 if __name__ == "__main__":
     picture = two_worlds()
-    picture.save(SHOTS / "two-worlds.jpg", quality=88, optimize=True, progressive=True)
-    with_name(picture).save(STATIC / "share.jpg", quality=86, optimize=True, progressive=True)
+    flat = picture.crop((0, README_ROWS[0], WIDTH, README_ROWS[1]))
+    with_credit(flat).save(SHOTS / "two-worlds.jpg", quality=88, optimize=True, progressive=True)
+    with_credit(with_name(picture)).save(STATIC / "share.jpg", quality=86, optimize=True, progressive=True)
     for path in (SHOTS / "two-worlds.jpg", STATIC / "share.jpg"):
         print(path.relative_to(ROOT), f"{path.stat().st_size / 1024:.0f} KB")
