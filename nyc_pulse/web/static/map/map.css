@@ -876,3 +876,57 @@ body[data-world="underground"] .maplibregl-ctrl-attrib.maplibregl-compact-show {
 .bus-stops strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 body[data-world="street"] .bus-stops { color: #0f4a57; }
 body[data-world="street"] .bus-stops li { border-bottom-color: rgba(15, 74, 87, 0.15); }
+
+/* --- the 50 bus corridors: the view, its legend and one corridor --- */
+
+.btn[aria-pressed="true"]:not(.btn-world) { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 166, 0, 0.3); }
+body[data-world="street"] .btn-corridors[aria-pressed="true"] { box-shadow: 0 8px 26px rgba(80, 60, 200, 0.3), inset 0 1px 0 #fff, 0 0 0 3px rgba(110, 95, 224, 0.5) !important; }
+/* With six buttons the row gets too long: on smaller screens this one lives in the Layers menu. */
+@media (max-width: 1080px) { .hud-actions .btn-corridors { display: none; } }
+
+.panel-button, .corridors-exit {
+  font: 800 0.86rem var(--aero-font);
+  color: var(--amber);
+  background: rgba(5, 6, 8, 0.82);
+  border: 1px solid var(--amber-dim);
+  border-radius: 999px;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+.panel-button { width: 100%; margin: 0.3rem 0 0.7rem; }
+body[data-world="street"] :is(.panel-button, .corridors-exit) { color: #fff; background: linear-gradient(180deg, #8f86ee, #5a4fd0); border-color: #cfcaff; }
+.corridors-exit { box-shadow: 0 6px 18px rgba(50, 40, 140, 0.3); }
+.corridors-exit[hidden] { display: none; }
+.corridors-exit span { margin-left: 0.4rem; font-size: 1.1rem; line-height: 1; }
+:is(.panel-button, .corridors-exit):focus-visible { outline: 2px solid #0b8aa3; outline-offset: 2px; }
+
+.corridor-legend { list-style: none; margin: 0.6rem 0; padding: 0; font-family: var(--aero-font); }
+.corridor-legend li { display: grid; grid-template-columns: 1.8rem 1.6rem 1fr; align-items: center; gap: 0.4rem; padding: 0.2rem 0; }
+.corridor-legend strong { text-align: right; font-variant-numeric: tabular-nums; }
+.corridor-key { height: 0.45rem; border-radius: 999px; background: #a5a2b5; } /* the same colors as in corridors.js */
+.corridor-key.faster { background: #1d63d8; }
+.corridor-key.slower { background: #dd5f1f; }
+.corridor-key.same { background: #6d6787; }
+.corridor-links { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.corridor-links span { width: 100%; }
+.corridor-links .panel-link { margin-top: 0.4rem; }
+.panel .corridor-verdict { font-size: 1.05rem; font-weight: 700; margin: 0.7rem 0 0.3rem; }
+.corridor-verdict strong { font-size: 1.7rem; font-weight: 900; }
+.corridor-facts { margin: 0.4rem 0; font-family: var(--aero-font); font-size: 0.9rem; }
+.corridor-facts div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.32rem 0; border-bottom: 1px solid rgba(15, 74, 87, 0.13); }
+.corridor-facts dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  /* The way out of the view takes the status line's place, so nothing piles up under the panel. */
+  .hud-bottom:has(.corridors-exit:not([hidden])) .status { display: none; }
+  /* Half the screen for the map: the panel is a short one here. */
+  .corridor-body p { margin: 0.35rem 0; font-size: 0.86rem; }
+  .corridor-body .ev-small { font-size: 0.74rem; }
+  .corridor-body .corridor-verdict { font-size: 1rem; }
+  .corridor-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.6rem; margin: 0.3rem 0; font-size: 0.84rem; line-height: 1.2; }
+  .corridor-legend li { grid-template-columns: 1.2rem 1.3rem 1fr; }
+  .corridor-links .panel-link { font-size: 0.8rem; letter-spacing: 0.04em; }
+  .corridor-facts div { padding: 0.2rem 0; }
+  .corridors-exit { min-height: 2.2rem; padding: 0.25rem 0.9rem; font-size: 0.78rem; }
+}

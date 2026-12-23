@@ -41,6 +41,7 @@
     <button id="events-button" class="btn btn-events" type="button" aria-expanded="false" aria-controls="info-panel">
       <span id="events-label">EVENTS</span> <span id="events-count" class="btn-count"></span>
     </button>
+    <button id="corridors-button" class="btn btn-corridors" type="button" aria-pressed="false">CORRIDORS</button>
     <a class="btn" href="{{ url_for('pages.board', station=default_station) }}">BOARD</a>
     <button id="settings-button" class="btn" type="button" aria-expanded="false" aria-controls="settings-panel">LAYERS</button>
     <button id="about-button" class="btn" type="button" aria-expanded="false" aria-controls="about-panel">ABOUT</button>
@@ -61,6 +62,7 @@
     <label class="layer"><span>Buildings</span><input type="checkbox" role="switch" data-layer="buildings" checked></label>
     <label class="layer"><span>Trees</span><input type="checkbox" role="switch" data-layer="trees" checked></label>
   </div>
+  <button id="corridors-open" class="panel-button" type="button">See the 50 bus corridors</button>
   <p class="panel-note layers-note">Bikes, buses, trees and clouds are up at street level.</p>
   <h2 class="panel-title">GRAPHICS</h2>
   <div class="segmented" role="radiogroup" aria-label="Graphics quality">
@@ -90,6 +92,9 @@
   <p><strong>Buses at street level.</strong> Zoom in and every bus drives along its own route, in its own direction.
      Each one tells the MTA where it is about twice a minute; in between we estimate, and never further than its next stop.
      A bus we haven't heard from for two minutes fades, and after five it's gone. Tap one for its next stops.</p>
+  <p><strong>Bus corridors.</strong> The calm violet lines are the 50 streets where the city and the MTA want faster buses.
+     Open <a href="{{ url_for('corridor_pages.corridor_list') }}">the corridors</a> to see how their speeds changed, and
+     <a href="{{ url_for('corridor_pages.method') }}">how we measure that</a>.</p>
   <p><strong>Clouds</strong> follow the real weather. White clouds come from the forecast and drift with the wind;
      rain and snow clouds sit where the weather radar sees them: the darker the cloud and the denser its streaks, the
      harder it falls. If the bike or radar data is more than 15 minutes old, the map says so.</p>
@@ -100,7 +105,7 @@
      colored by age and type, and every street tree where it stands. Trees deep in the parks aren't counted one by
      one, so there we fill in the woods seen from the air.</p>
   <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
-     Bus data: MTA Bus Time and MTA GTFS. Not affiliated.
+     Bus data: MTA Bus Time and MTA GTFS. Bus speeds: MTA Bus Speeds (data.ny.gov). Bus corridors: NYC DOT and MTA. Not affiliated.
      Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.
      Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.
      Events: NYC Parks and NYC Permitted Event Information (NYC Open Data). Not affiliated.
@@ -123,6 +128,7 @@
 </aside>
 
 <footer class="hud hud-bottom">
+  <button id="corridors-exit" class="corridors-exit" type="button" hidden aria-label="Leave the corridors view">50 BUS CORRIDORS <span aria-hidden="true">&times;</span></button>
   <p class="status"><span id="status-text">LOADING THE CITY…</span> <button id="estimates-note" class="note-link" type="button">positions are estimates</button></p>
   <p id="data-note" class="status data-note" hidden role="status"></p>
   <div id="flags" class="flags" aria-label="Lines with problems"></div>

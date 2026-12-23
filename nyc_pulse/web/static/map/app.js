@@ -19,6 +19,7 @@ import {
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
 import { Buses, STOP_LAYER } from "./buses.js";
 import { City } from "./city.js";
+import { CORRIDOR_LAYERS, Corridors } from "./corridors.js";
 import { bigEventEnding, bikesNear, closestStop, endingText, heavyWeatherAt, troubledLines } from "./connections.js";
 import { bikeRow, EVENT_LAYERS, Events } from "./events.js";
 import { agoText, kmBetween, oldText } from "./fields.js";
@@ -90,6 +91,9 @@ function store(key, value) {
 
 let graphics = stored("nycpulse.graphics", ["low", "high"], defaultGraphics());
 let world = stored("nycpulse.world", ["underground", "street"], "underground");
+// Links from the corridor pages: /?corridor=39 or /?corridors=all. They're about the street, so start there.
+const corridorLink = params.has("corridors") ? "all" : Number.parseInt(params.get("corridor"), 10) || null;
+if (corridorLink) world = "street";
 const shown = readLayers(storedText(LAYERS_KEY)); // the layers menu: {trains: true, bikes: true, ...}
 
 // --- the look of each world ------------------------------------------------------
@@ -231,7 +235,8 @@ for (const layer of style.layers) {
 const map = new MapLibreMap({
   container: "map",
   style,
-  ...homeView(world),
+  // A link to the corridors starts far out: no need to load the street first and then fly away from it.
+  ...(corridorLink ? { center: [-73.97, 40.73], zoom: 9.9, pitch: 20, bearing: 0 } : homeView(world)),
   maxBounds: [[-74.65, 40.3], [-73.3, 41.15]],
   minZoom: 9.5,
   maxZoom: 17.5,
@@ -248,6 +253,7 @@ if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true 
 let trains = null; // the TrainsLayer, once the track has loaded
 let bikes = null; // Citi Bike stations (street level)
 let buses = null; // live buses and their stops (street level)
+let corridors = null; // the 50 priority bus corridors (street level)
 let weather = null; // clouds and the weather chip
 let openListWhenReady = false;
 let events = null; // what's on: markers, signs and the Tonight list
@@ -284,17 +290,21 @@ function applyWorld() {
   }
   map.setSky(underground ? SKY.underground : SKY[look.palette]);
   map.setLight(LIGHT[world]);
+  corridors?.configure({ world, graphics, visible: shown.buses, still: reducedMotion.matches });
+  const overview = Boolean(corridors?.view); // the Corridors view is about 50 lines: trains, bikes and clouds step aside
   city?.configure({ world, look: look.city, graphics, buildings: shown.buildings, trees: shown.trees });
   water?.configure({ world, look: look.water, graphics, still: reducedMotion.matches });
-  trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains });
-  bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes });
+  trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains && !overview });
+  bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes && !overview });
   buses?.configure({ world, style: look.buses, graphics, visible: shown.buses });
-  weather?.configure({ world, style: look.weather, graphics, visible: shown.weather });
+  weather?.configure({ world, style: look.weather, graphics, visible: shown.weather && !overview });
   events?.configure({ world, style: look.events, visible: shown.events });
   showHubs();
   renderDataNote();
 
   document.body.dataset.world = world;
+  $("#corridors-button").setAttribute("aria-pressed", String(overview));
+  $("#corridors-exit").hidden = !overview;
   document.body.dataset.gfx = graphics;
   document.body.dataset.palette = look.palette;
   const button = $("#world-switch");
@@ -327,8 +337,9 @@ function applyLineEmphasis() {
   // The thin core under the LED beads turns warning red; the beads keep the line's color.
   map.setPaintProperty("ug-line-core", "line-color", ["case", usedBy(warn), "#ff3b1f", ["get", "color"]]);
   for (const [id, base] of Object.entries(baseOpacity)) {
-    if (!id.includes("-line") || id.includes("warning")) continue;
-    const value = highlighted ? ["case", usedBy(highlighted), base, base * 0.12] : base;
+    if (!/^(ug|st)-line/.test(id) || id.includes("warning")) continue;
+    const calm = corridors?.view ? base * 0.3 : base; // an orange subway line shouldn't look like a slower corridor
+    const value = highlighted ? ["case", usedBy(highlighted), base, base * 0.12] : calm;
     map.setPaintProperty(id, "line-opacity", value);
   }
   trains?.configure({ highlight: highlighted });
@@ -409,6 +420,7 @@ function closePanel() {
   skyChip?.setAttribute("aria-expanded", "false");
   clearInterval(panelTimer);
   buses?.closed();
+  if (corridors?.picked) corridors.pick(null);
   if (highlighted) {
     highlighted = null;
     applyLineEmphasis();
@@ -668,6 +680,14 @@ function renderDataNote() {
   note.classList.toggle("stale", stale);
 }
 
+async function toggleCorridors(on = !corridors?.view) {
+  if (!corridors || switching) return;
+  if (on && world !== "street") await switchWorld(); // buses drive up there
+  if (on) return corridors.openAll();
+  if (infoPanel.dataset.kind === "corridors") closePanel();
+  corridors.show(false);
+}
+
 function togglePanel(panel, button) {
   const open = panel.hidden;
   closePanel(); // one panel at a time
@@ -696,6 +716,8 @@ map.on("click", (event) => {
   const stationLayers = [`${prefix}stations`, `${prefix}station-labels`].filter((id) => map.getLayer(id));
   const station = map.queryRenderedFeatures(box, { layers: stationLayers })[0];
   if (station) return openStation(station.properties.id, station.properties.name);
+  const corridor = corridors?.view ? corridors.at(event.point) : null;
+  if (corridor) return corridors.open(corridor);
   const bus = world === "street" ? buses?.layer.busAt(event.point) : null;
   if (bus) return buses.openBus(bus);
   if (world === "street" && bikes) {
@@ -714,6 +736,8 @@ map.on("click", (event) => {
   const lineLayers = (world === "underground" ? ["ug-line-leds", "ug-line-core"] : ["st-line"]).filter((id) => map.getLayer(id));
   const track = map.queryRenderedFeatures(box, { layers: lineLayers })[0];
   if (track) return openLines(parseList(track.properties.lines), event.lngLat);
+  const quiet = world === "street" ? corridors?.at(event.point) : null;
+  if (quiet) return corridors.open(quiet);
   closePanel();
 });
 
@@ -901,7 +925,8 @@ function frame(time) {
   if (graphics === "high" || time - lastPaint > 30) {
     lastPaint = time;
     water?.tick(time);
-    if ((trains && shown.trains) || buses?.animating || weather?.animating || water?.animating) map.triggerRepaint();
+    const flowing = corridors?.tick(time);
+    if (flowing || (trains && shown.trains) || buses?.animating || weather?.animating || water?.animating) map.triggerRepaint();
     if (flagged.length && !reducedMotion.matches) {
       // Problem lines breathe slowly instead of blinking.
       const pulse = 0.5 + 0.5 * Math.sin((time / 2200) * Math.PI * 2);
@@ -942,6 +967,9 @@ $("#events-button").addEventListener("click", () => {
   else if (events) events.openList();
   else openListWhenReady = true; // tapped while the map is still loading
 });
+$("#corridors-button").addEventListener("click", () => toggleCorridors());
+$("#corridors-exit").addEventListener("click", () => toggleCorridors(false));
+$("#corridors-open").addEventListener("click", () => toggleCorridors(true));
 skyChip.addEventListener("click", () => (infoPanel.dataset.kind === "weather" ? closePanel() : openWeather()));
 $("#about-button").addEventListener("click", (e) => togglePanel($("#about-panel"), e.currentTarget));
 $("#estimates-note").addEventListener("click", () => togglePanel($("#about-panel"), $("#about-button")));
@@ -1023,6 +1051,14 @@ map.once("load", async () => {
   });
   map.on("mouseenter", STOP_LAYER, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", STOP_LAYER, () => (map.getCanvas().style.cursor = ""));
+  corridors = new Corridors(map, {
+    getJSON, el: element, panel: eventPanel, before: "st-buildings", top: "st-stations",
+    onView: applyWorld,
+  });
+  for (const id of [CORRIDOR_LAYERS.tap, CORRIDOR_LAYERS.quiet]) {
+    map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+    map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+  }
   weather = new Weather(map, {
     getJSON,
     before: "st-stations", // clouds float over the buildings, under the stations you tap
@@ -1056,6 +1092,8 @@ map.once("load", async () => {
   }
   water = new Water(map, { before: "st-shore" });
   applyGraphics();
+  if (corridorLink === "all") corridors.openAll();
+  else if (corridorLink) corridors.open(corridorLink, { fly: true });
   refreshStatus();
   weather.refresh();
   events.load().then(() => {
