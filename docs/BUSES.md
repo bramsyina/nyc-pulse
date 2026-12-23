@@ -232,13 +232,24 @@ minute. The last pair is July 2027 next to July 2026: after that "a year earlier
 | --- | --- | --- | --- |
 | Fetcher memory | 97 MB on the server | 158 MB on this PC, 204 MB at its highest | 768 MB |
 | Website memory | 102 MB on the server | 122 MB on this PC, 152 MB at its highest | 512 MB |
-| Timetable tables | - | 1,542 paths, 13,465 stops, 230,532 trip numbers | 31 GB free |
+| Timetable tables | - | 1,542 paths, 13,356 stops, 230,532 trip numbers (about 60 MB) | 30 GB free |
 | Corridor speeds | - | 50 rows an hour, kept for 400 days (at most 480,000 small rows) | |
 | Raw positions | - | none on disk: each new position replaces the last one | |
 | Download from MTA | - | about 1.2 GB a day for positions every 30 s; arrival times (2.6 MB each) only while someone uses the map | |
 | A visitor | - | 21 KB of code, 15 KB of corridors, then about 6 KB per map square of buses (all compressed) | |
 
-**No memory limit had to go up.** The server's own numbers follow after the deploy.
+**No memory limit had to go up.**
+
+**On the server**, one hour after the last deploy (23 December 2026, 4:51 PM in New York, 3,756 buses with a position):
+
+| | In use | Highest in that hour | Limit |
+| --- | --- | --- | --- |
+| Fetcher | 176 MB | 242 MB, probably while reading the timetable | 768 MB |
+| Website | 167 MB | 182 MB | 512 MB |
+| Database | 545 MB, of which only 34 MB is its own and the rest is file cache it can give back | the limit, because of that cache | 1 GB |
+
+Nothing was stopped for using too much memory and nothing restarted. The server had 2.7 GB of memory and 30 GB of disk free; the whole
+database is 1.6 GB. One hour says nothing about weeks: look again now and then with `docker stats --no-stream`.
 
 **Drawing.** Per frame, on a PC with an RTX 2070, everything switched on, compared with the same view without buses. A real phone is
 slower; that still has to be tried by hand.
