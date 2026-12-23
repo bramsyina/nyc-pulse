@@ -1,51 +1,27 @@
 # NYC Pulse
 
-### [nycpulse.dev](https://nycpulse.dev): New York, moving, right now
-
-A live 3D map of the city, with moving subway trains and buses, Citi Bike, the weather and tonight's events.
+**[nycpulse.dev](https://nycpulse.dev)**: a live 3D map of New York, with moving subway trains and buses, Citi Bike, the weather and tonight's events.
 
 [![One city, two worlds: the subway as a glowing LED board, and the streets above it](docs/screens/two-worlds.jpg)](https://nycpulse.dev)
 
-**Three things that make it special**
+- **Two worlds, one button.** Underground, the subway is a giant LED board. Street level is a bright 3D city with real building heights.
+- **Honest numbers.** Are buses getting faster on the [50 streets](https://nycpulse.dev/corridors) where the city wants 20%? Same months, days and hours, before and after.
+- **Built to run for real.** Tests, nightly backups, security checks, and a careful pace for every free data source.
 
-1. **Two worlds, one button.** Underground, the subway is a giant amber LED board. Street level is a bright toy city with every
-   building at its real height. Mini trains and buses glide along their real routes.
-2. **Honest numbers.** Are buses getting faster on the [50 streets](https://nycpulse.dev/corridors) where the city wants 20%? The site
-   compares the same months, days and hours, and says "too early to tell" when there's too little data. Estimates and old data are labelled.
-3. **Built to run for real.** It's a public service with tests, backups, security checks and a careful pace for every free data source.
+**Tech:** Python, Flask, PostgreSQL, MapLibre GL with our own WebGL layers, Docker, Caddy, GitHub Actions.
 
-**Tech:** Python, Flask, PostgreSQL, MapLibre GL with our own WebGL layers, Docker and Caddy on one small server, GitHub Actions.
+## How I made this
 
-## Read more
+I built NYC Pulse with AI tools, and I'm open about that. The idea and the decisions are mine: what it shows, how it should feel, and what it must never claim. I planned each step with Claude, Claude Code wrote the code, and I tested it on my own phone, found bugs and sent them back. I set up the domain, the server access and the keys myself.
 
-| | |
-| --- | --- |
-| [A tour](docs/TOUR.md) | Everything the site does, in pictures |
-| [How it works](docs/HOW-IT-WORKS.md) | From the feeds to the screen, and how a "gap" is measured |
-| [The map](docs/MAP.md) | Every layer, how heavy it is, and the style switches |
-| [Buses and the 50 corridors](docs/BUSES.md) | The research, the method, the accuracy tests and the doubts |
-| [Run it yourself](docs/DEVELOPMENT.md) | Setup, settings, database, tests, project layout |
-| [The API](docs/API.md) | What's public and what the answers look like |
-| [Going online](docs/DEPLOY.md) and [security](SECURITY.md) | The runbook of the live server, and how it's protected |
-| [What's still open](docs/OPEN.md) | Known limits, and what we're waiting for |
+## What I learned
 
-## Try it on your own computer
+- Two things happening at the same time doesn't mean one caused the other. That's why the site never says a street got faster because of a project.
+- "I don't know" is a real answer. Of the 50 corridors, 5 are too early to tell and 7 have no official speed data, and the site says so.
+- Keys and passwords don't belong in code. They stay on the server, and never in GitHub or a chat.
 
-You need Python 3.11 or newer. In PowerShell, from the project folder:
+## More
 
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-python -m nyc_pulse.fetcher
-```
+[A tour in pictures](docs/TOUR.md) · [How it works](docs/HOW-IT-WORKS.md) · [The map](docs/MAP.md) · [Buses and corridors](docs/BUSES.md) · [Run it on your own computer](docs/DEVELOPMENT.md) · [API](docs/API.md) · [Going online](docs/DEPLOY.md) · [Security](SECURITY.md) · [What's still open](docs/OPEN.md)
 
-Then, in a second window: `.\venv\Scripts\Activate.ps1` and `python -m nyc_pulse.web`, and open <http://localhost:5000>.
-The buses need a free MTA key, the rest works without. [The details](docs/DEVELOPMENT.md).
-
-## Credits
-
-Live data from the MTA, Citi Bike, NOAA, the National Weather Service, NYC Open Data and NYC Parks; map data ©
-[OpenStreetMap](https://www.openstreetmap.org/copyright) contributors via OpenFreeMap and OpenMapTiles. None of them made, endorse or
-are affiliated with this site. All badges, colors and icons are our own. [Every source and license](docs/CREDITS.md). Code: MIT License.
+<sub>Data from the MTA, Citi Bike, NOAA, the National Weather Service, NYC Open Data and NYC Parks; map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Not affiliated with or endorsed by any of them. [All credits and licenses](docs/CREDITS.md). Code: MIT License.</sub>

@@ -159,6 +159,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - `pytest` tests for parsing and calculations, using saved sample feed files in `tests/fixtures/` so the tests run offline.
 - Run the tests before every push.
 - Keep `requirements.txt` current.
-- Keep `README.md` short: its top fits on one screen, with how to run it locally below. Everything longer goes in `docs/` (`TOUR`, `HOW-IT-WORKS`,
+- Keep `README.md` short: about one screen, with a link to how to run it locally (`docs/DEVELOPMENT.md`). "How I made this" and
+  "What I learned" are Bram's own words: never change them or add claims about Bram. Everything longer goes in `docs/` (`TOUR`, `HOW-IT-WORKS`,
   `MAP`, `API`, `DEVELOPMENT`, `CREDITS`, `BUSES`, `DEPLOY`, `DEMO`, `OPEN`). Keep `docs/OPEN.md` true.
 - Link previews (`_sharing.html`, `static/share.jpg`) come from `scripts/build_share_image.py`; rerun it after a big change in the map's look.

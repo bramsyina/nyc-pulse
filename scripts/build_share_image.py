@@ -23,7 +23,7 @@ SHOTS = ROOT / "docs" / "screens"
 STATIC = ROOT / "nyc_pulse" / "web" / "static"
 WIDTH, HEIGHT = 1200, 630  # the size LinkedIn asks for
 CUT = [(690, 0), (510, HEIGHT)]  # where the worlds meet, top and bottom
-README_ROWS = (100, 550)  # the README gets a flatter piece, so its top fits on one screen
+README_ROWS = (145, 505)  # the README gets a flatter piece, so its top fits on one screen
 AMBER = (255, 178, 46)
 CREAM = (255, 226, 170)
 
