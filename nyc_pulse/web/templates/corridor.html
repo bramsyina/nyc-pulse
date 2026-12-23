@@ -10,7 +10,7 @@
     <p class="say">{{ c.boroughs }} · {{ c.route_text }} · <strong>{{ c.ends_text }}</strong>{% if c.rapid %} · one of the plan's five rapid bus corridors{% endif %}</p>
     {% if c.note %}<p class="say">{{ c.note }}</p>{% endif %}
     <p class="say">Status: {{ c.status }} (<a href="{{ plan.url }}">{{ plan.title }}</a>, {{ plan.by }}, {{ plan.date }}).
-      {% if c.finished %}The city announced {{ c.finished.what }} as finished on {{ c.finished.date }} (<a href="{{ c.finished.url }}">announcement</a>).
+      {% if c.finished %}{{ c.finished_text }} (<a href="{{ c.finished.url }}">announcement</a>).
       {% elif c.status.startswith('one') %}We found no official announcement that the work is finished, so we don't know.{% endif %}</p>
   </section>
 

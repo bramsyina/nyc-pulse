@@ -137,3 +137,36 @@ def test_the_words_never_praise_blame_or_claim_a_cause():
     words = SCRIPT.lower()
     for claim in ("thanks to", "because of the", "success", "failed", "improved", "worse", "better"):
         assert claim not in words, claim
+
+
+def test_on_a_phone_a_link_flies_to_the_strip_above_the_panel(js):
+    """The panel is taller than half the screen: the corridor would end up behind it."""
+    move = """
+      globalThis.innerWidth = %d; globalThis.innerHeight = %d;
+      const c = make(); c.panel.still = () => true;
+      let asked; c.map.fitBounds = (bounds, options) => { asked = options; };
+      c.move([[0, 0], [1, 1]], 45, %d); return asked;"""
+    phone = js(move % (390, 844, 574))
+    assert phone["padding"] == {"top": 75, "bottom": 586, "left": 24, "right": 24}
+    assert js(move % (320, 480, 400))["padding"]["bottom"] == 480 - 75 - 120  # a small phone still keeps a strip
+    wide = js(move % (1280, 800, 700))
+    assert wide["padding"]["bottom"] == 60  # on a wide screen the panel is on the right
+
+
+def test_a_link_looks_straight_down_on_a_phone_and_tilts_on_a_wide_screen(js):
+    """Tilted, 28 of the 50 corridors slid behind the phone's panel."""
+    follow_link = """
+      globalThis.innerWidth = %d; globalThis.asked = [];
+      const c = make();
+      c.el = () => ({ replaceChildren() {} });
+      c.panel = { still: () => true, open() { asked.push("panel"); }, covered: () => 500 };
+      c.load = async () => {};
+      c.pick = () => {};
+      c.lines = new Map([[1, [[[0, 0], [1, 1]]]]]);
+      c.info = new Map([[1, %s]]);
+      c.move = (bounds, pitch, covered) => asked.push([pitch, covered]);
+      c.open(1, { fly: true });
+      return 0;"""
+    for width, pitch in ((390, 0), (1280, 45)):
+        js(follow_link % (width, json.dumps(ONE)))
+        assert js("return asked") == ["panel", [pitch, 500]]  # the panel first: its height decides where the line goes

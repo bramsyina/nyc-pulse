@@ -81,7 +81,7 @@ def corridor_csv():
     """Our own summaries. The state's data may be used freely; it's credited in every row."""
     out = io.StringIO()
     write = csv.writer(out, lineterminator="\n")
-    write.writerow(["corridor", "name", "boroughs", "from", "to", "ends", "project", "announced_finished", "result", "mph_before", "mph_now", "change_percent",
+    write.writerow(["corridor", "name", "boroughs", "from", "to", "ends", "project", "announced_finished", "what_was_finished", "result", "mph_before", "mph_now", "change_percent",
                     "goal_mph", "change_percent_other_streets", "change_percent_before_the_plan", "bus_trips_before", "bus_trips_now",
                     "share_of_corridor_measured", "before", "now", "source"])
     with db_session() as session:
@@ -91,11 +91,14 @@ def corridor_csv():
         return "" if value is None else f"{value:.{digits}f}"
 
     for v in views:
-        write.writerow([v.id, v.name, v.boroughs, v.start, v.end, v.ends_text, v.status, v.finished["date"] if v.finished else "not known", v.verdict,
+        write.writerow([v.id, v.name, v.boroughs, v.start, v.end, v.ends_text, v.status, v.finished["date"] if v.finished else "not known",
+                        v.finished["what"] if v.finished else "", v.verdict,
                         number(v.before), number(v.now), number(v.change, 1), number(v.goal), number(v.context, 1), number(v.earlier, 1),
                         v.trips_before, v.trips_now, number(v.covered), "Aug-Nov 2025, weekdays 7 AM-7 PM", "Aug-Nov 2026, weekdays 7 AM-7 PM",
                         "NYC Pulse, calculated from MTA bus speeds on data.ny.gov (kufs-yh3x)"])
-    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": 'attachment; filename="nyc-pulse-bus-corridors.csv"'})
+    return Response(out.getvalue(), mimetype="text/csv", headers={
+        "Content-Disposition": 'attachment; filename="nyc-pulse-bus-corridors.csv"',
+        "Cache-Control": "public, max-age=3600"})  # Cloudflare keeps .csv files anyway: this says for how long
 
 
 # --- the month by month chart ---------------------------------------------------------

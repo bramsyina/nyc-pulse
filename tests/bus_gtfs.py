@@ -28,16 +28,22 @@ B2+,l1,W,SELECT BUS AROUND  THE BLOCK,0,loop
 X9,x1,W,FAR AWAY,0,coach
 """
 CALLS = {"e1": [100, 101, 102, 103], "e2": [100, 102, 103], "w1": [103, 102, 101, 100], "l1": [100, 101, 102, 103, 102], "x1": [100, 103]}
-STOP_TIMES = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" + "".join(
-    f"{trip},08:{i:02}:00,08:{i:02}:00,{stop},{i + 1}\n" for trip, stops in CALLS.items() for i, stop in enumerate(stops)
-)
+
+
+def stop_times(closed=()) -> str:
+    """closed: stops where nobody can get on or off (both types 1), for the trips that call there."""
+    return "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\n" + "".join(
+        f"{trip},08:{i:02}:00,08:{i:02}:00,{stop},{i + 1},{int((trip, stop) in closed)},{int((trip, stop) in closed)}\n"
+        for trip, stops in CALLS.items() for i, stop in enumerate(stops))
+
+
 SHAPES = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n" + "".join(
     f"{shape},{y},{x},{i}\n" for shape, points in ROUTES.items() for i, (x, y) in enumerate(points)
 )
 
 
-def make_bus_zip(path):
+def make_bus_zip(path, closed=()):
     with zipfile.ZipFile(path, "w") as archive:
-        for name, body in [("stops.txt", STOPS), ("trips.txt", TRIPS), ("stop_times.txt", STOP_TIMES), ("shapes.txt", SHAPES)]:
+        for name, body in [("stops.txt", STOPS), ("trips.txt", TRIPS), ("stop_times.txt", stop_times(closed)), ("shapes.txt", SHAPES)]:
             archive.writestr(name, body)
     return path

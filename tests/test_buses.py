@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from nyc_pulse.buses.cells import cell
 from nyc_pulse.buses.feed import BusFix, parse_positions, parse_times
 from nyc_pulse.buses.names import is_express, route_key, route_label
-from nyc_pulse.buses.paths import Path, pack, unpack
+from nyc_pulse.buses.paths import Path, pack, pack_stops, unpack, unpack_stops
 from nyc_pulse.buses.timetable import FILES, read_timetable
 from nyc_pulse.buses.tracking import draw_limit, follow
 from nyc_pulse.db import BusPattern, BusStop, BusTrip, SourceData
@@ -155,12 +155,12 @@ def test_a_bus_is_never_drawn_past_its_next_stop(timetable):
 # --- the timetable job ---------------------------------------------------------------------
 
 
-def load_timetable(session, now, versions=None):
+def load_timetable(session, now, versions=None, closed=()):
     made = []
 
     def download(name, target):
         made.append(name)
-        make_bus_zip(target) if name == "b" else make_empty_zip(target)
+        make_bus_zip(target, closed) if name == "b" else make_empty_zip(target)
 
     note = refresh_timetable(session, now, versions=lambda: versions or {"b": "one"}, download=download)
     return note, made
@@ -191,6 +191,38 @@ def test_the_timetable_is_only_downloaded_when_it_changed(session_factory):
         assert note and made == FILES
         assert first_ids.isdisjoint(session.scalars(select(BusPattern.id)))  # an old id never points at a new path
         assert session.scalar(select(func.count()).select_from(BusTrip)) == 5
+
+
+def test_a_changed_reader_reads_the_timetable_again_right_away(session_factory, monkeypatch):
+    with session_factory() as session:
+        load_timetable(session, NOW)
+        monkeypatch.setattr(buses, "READING", buses.READING + 1)
+        assert load_timetable(session, NOW + timedelta(hours=1))[1] == FILES
+        assert load_timetable(session, NOW + timedelta(hours=2)) == (None, [])
+
+
+def test_a_timing_point_is_kept_for_the_speeds_but_visitors_never_see_it(session_factory, make_app, tmp_path):
+    """Nobody can get on or off at 102, and at 101 only from the B2."""
+    closed = {("e1", 101), ("w1", 101)} | {(trip, 102) for trip in ("e1", "e2", "w1", "l1")}
+    patterns, _ = read_timetable(make_bus_zip(tmp_path / "b.zip", closed))
+    east = next(p for p in patterns if p.shape == "east")
+    assert [stop for stop, _ in east.stops] == ["100", "101", "102", "103"] and east.timing_points == {"101", "102"}
+    text = pack_stops(east.stops, east.timing_points)
+    assert unpack_stops(text) == east.stops and [stop for stop, _ in unpack_stops(text, public_only=True)] == ["100", "103"]
+    assert unpack_stops('[["100",0.0]]', public_only=True) == [("100", 0.0)]  # rows saved before this existed
+    with session_factory() as session:
+        assert load_timetable(session, NOW, closed=closed)[0] == "bus timetable: 3 stops"
+        assert json.loads(session.get(BusStop, "101").routes) == ["B2+"]
+        worker = BusWorker(session_factory, KEY, ask=lambda name, key: b"", refresh_timetable=lambda s, n: None)
+        fixes = [fix(400, int(NOW.timestamp()) - 20, next_stop="101")]
+        worker.fleet.load(session, fixes)
+        worker.fleet.update(fixes, int(NOW.timestamp()))
+        live = source(session, buses.LIVE)
+        live.fetched_at, live.data_time, live.body = NOW, NOW, json.dumps({"buses": worker.fleet.rows()})
+        session.commit()
+    client = make_app(NOW).test_client()
+    assert [s["name"] for s in client.get("/api/map/bus/7001").json["stops"]] == ["STOP 3"]
+    assert [b["stops_away"] for b in client.get("/api/map/bus-stops/next?ids=103").json["stops"][0]["next"]] == [0]
 
 
 # --- the worker: pace, back-off, and the key --------------------------------------------------

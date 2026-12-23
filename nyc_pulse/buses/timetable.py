@@ -37,6 +37,9 @@ class Pattern:
     stops: list = field(default_factory=list)  # [(stop id, meters), ...]
     meters: float = 0.0
     trips: list = field(default_factory=list)  # trip numbers
+    # Places the timetable only uses to keep time, like a bridge ramp: nobody can get on or
+    # off there. The state's speeds use them, so they stay in `stops`, but visitors never see them.
+    timing_points: set = field(default_factory=set)
 
 
 def _rows(archive: zipfile.ZipFile, name: str):
@@ -62,9 +65,11 @@ def read_patterns(archive) -> dict[str, Pattern]:
 
 
 def read_stop_lists(archive, patterns: dict[str, Pattern]) -> dict[str, list[str]]:
-    """The stops of each pattern, from its trip with the most stops."""
+    """The stops of each pattern, from its trip with the most stops. Also marks the timing
+    points: the stops where none of its trips let anyone on or off (both types are 1)."""
     shape_of = {trip: shape for shape, pattern in patterns.items() for trip in pattern.trips}
     best: dict[str, list] = {}
+    open_stops: dict[str, set] = {shape: set() for shape in patterns}
 
     def keep(trip, rows):
         shape = shape_of.get(trip)
@@ -75,13 +80,19 @@ def read_stop_lists(archive, patterns: dict[str, Pattern]) -> dict[str, list[str
         reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8-sig"))
         header = next(reader)
         trip_at, stop_at, order_at = (header.index(name) for name in ("trip_id", "stop_id", "stop_sequence"))
-        current, rows = None, []
+        on_at, off_at = (header.index(name) if name in header else None for name in ("pickup_type", "drop_off_type"))
+        current, rows, shape = None, [], None
         for line in reader:  # MTA lists the stops trip by trip
             if line[trip_at] != current:
                 keep(current, rows)
-                current, rows = line[trip_at], []
+                current, rows, shape = line[trip_at], [], shape_of.get(line[trip_at])
             rows.append((int(line[order_at]), line[stop_at]))
+            closed = on_at is not None and off_at is not None and line[on_at] == line[off_at] == "1"
+            if shape is not None and not closed:
+                open_stops[shape].add(line[stop_at])
         keep(current, rows)
+    for shape, pattern in patterns.items():
+        pattern.timing_points = {stop for _, stop in best.get(shape, [])} - open_stops[shape]
     return {shape: [stop for _, stop in sorted(rows)] for shape, rows in best.items()}
 
 
@@ -144,6 +155,8 @@ def routes_by_stop(patterns: list[Pattern]) -> dict[str, set[str]]:
         # Express coaches often only let people off; the first and last half would need a rule
         # of their own, so they simply count at every stop they call at.
         for stop, _ in pattern.stops:
+            if stop in pattern.timing_points:
+                continue
             routes.setdefault(stop, set()).add(pattern.route)
     return routes
 

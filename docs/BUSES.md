@@ -115,6 +115,9 @@ Kensington-JFK (42) and Utica Av (40).
 - Every bus has: trip, route, direction, start date, position, bearing, time, next stop and bus number.
   53% also have how full it is. **No bus has a speed or a "standing at stop" status.**
 - A position is 29 seconds old in the middle case, 41 at the 90th percentile. After 30 seconds nearly every bus has a new one.
+- The timetable also lists **timing points**: places like a bridge ramp that only keep the schedule. MTA marks them (nobody
+  can get on or off), about 1% of the stops on all paths. We keep them for the official speeds, which use them, but
+  never show them as a bus stop.
 
 ## 3. Official speeds (MTA Open Data)
 

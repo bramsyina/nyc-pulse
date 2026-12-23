@@ -142,6 +142,9 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - If MTA refuses or slows us down, `Backoff` waits longer and longer. Never add a faster retry.
 - A drawn bus never goes backwards and never past its next stop. It fades after 2 minutes without news and is gone after 5.
 - Ids of bus paths are never used twice, so an old path can't be mistaken for a new one.
+- The timetable's timing points (nobody can get on or off) stay in a path for the speeds, but are never shown as a stop. If
+  `read_timetable` keeps something new, raise `READING` in `fetcher/buses.py`, or servers wait for MTA's next timetable.
+- "Finished" always names what the city finished (`finished_text`): on Flatbush Av that's only the northern part.
 - **Official speeds and our own measurement never meet**: no shared chart line, no average, no comparison. Ours is only "speed now".
 - Neutral words: no praise, no blame, never a cause. The CSV and the pages take their words from `web/corridor_data.py`.
 - "Too early to tell" instead of a number when the rules in `buses/speeds.py` say so. "Faster" or "slower" needs 2% and every month agreeing.

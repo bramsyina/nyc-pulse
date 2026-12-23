@@ -6,7 +6,7 @@ all say the same thing.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -85,6 +85,14 @@ class View:
     @property
     def ends_text(self) -> str:
         return ENDS_FROM_MAP if self.approximate else "ends named in the plan"
+
+    @property
+    def finished_text(self) -> str:
+        """What exactly the city announced: sometimes that's only a part of the corridor."""
+        if not self.finished:
+            return ""
+        day = date.fromisoformat(self.finished["date"])
+        return f"The city announced {self.finished['what']} as finished on {day:%B} {day.day}, {day.year}"
 
     @property
     def place_in(self) -> str:

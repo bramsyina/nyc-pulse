@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from nyc_pulse.buses.cells import BUS_ZOOM, STOP_ZOOM, cell
 from nyc_pulse.buses.names import route_label
-from nyc_pulse.buses.paths import SCALE, Path, unpack
+from nyc_pulse.buses.paths import SCALE, Path, unpack, unpack_stops
 from nyc_pulse.db import BusPattern, BusStop, SourceData
 from nyc_pulse.fetcher.buses import FORGET_AFTER_S, LIVE, LIVE_FIELDS, TIMES
 from nyc_pulse.thresholds import BUS_NOT_LIVE_AFTER, BUS_TIMES_TRUSTED
@@ -91,7 +91,7 @@ class Patterns:
         missing = sorted({i for i in ids if i} - set(self.known))
         for start in range(0, len(missing), 500):
             for row in session.scalars(select(BusPattern).where(BusPattern.id.in_(missing[start : start + 500]))):
-                self.known[row.id] = (Path(unpack(row.coords), json.loads(row.stops), row.meters), _destination(row.headsign))
+                self.known[row.id] = (Path(unpack(row.coords), unpack_stops(row.stops, public_only=True), row.meters), _destination(row.headsign))
 
     def path(self, pattern_id: int) -> Path | None:
         return self.known.get(pattern_id, (None, ""))[0]

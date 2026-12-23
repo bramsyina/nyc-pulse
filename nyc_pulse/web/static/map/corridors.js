@@ -176,10 +176,13 @@ export class Corridors {
     return ids.map((id) => [away(id), id]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
   }
 
-  move(bounds, pitch) {
+  /** covered: how much of a phone's screen the panel takes, from the bottom, in pixels. */
+  move(bounds, pitch, covered = innerHeight * 0.45) {
     const wide = innerWidth > 640;
     // Leave room for the panel: on the right on a wide screen, at the bottom on a phone.
-    const padding = wide ? { top: 90, bottom: 60, left: 50, right: Math.min(440, innerWidth * 0.4) } : { top: 110, bottom: innerHeight * 0.5, left: 24, right: 24 };
+    // On a small phone, always keep a strip of 120 pixels, or the map couldn't fit anything.
+    const padding = wide ? { top: 90, bottom: 60, left: 50, right: Math.min(440, innerWidth * 0.4) }
+      : { top: 75, bottom: Math.min(covered + 12, innerHeight - 75 - 120), left: 24, right: 24 };
     this.map.fitBounds(bounds, { padding, pitch, bearing: 0, maxZoom: 14.2, duration: this.panel.still() ? 0 : 1400 });
   }
 
@@ -212,12 +215,14 @@ export class Corridors {
     await this.load();
     const lines = this.lines?.get(id);
     if (!lines) return this.openAll();
-    if (fly) this.move(boundsOf(lines), 45);
     const body = el("div", { class: "corridor-body" });
     const fill = () => body.replaceChildren(...this.panelNodes(this.info.get(id)));
     this.panel.open("corridors", `BUS CORRIDOR ${id}`, this.info.get(id).name, body, () => this.refresh().then(fill, () => {}), 60_000);
     this.pick(id); // after opening: that closed the previous panel and its pick
     fill();
+    // After filling: now we know how tall the panel is. On a phone, look straight down: a tilted
+    // map slides the line behind the panel (checked for all 50).
+    if (fly) this.move(boundsOf(lines), innerWidth > 640 ? 45 : 0, this.panel.covered());
   }
 
   panelNodes(c) {
@@ -236,7 +241,7 @@ export class Corridors {
       ]),
       el("h3", { class: "ev-day", text: "Speed now, our own measurement" }),
       c.own ? el("p", {}, el("strong", { text: `${c.own.mph.toFixed(1)} mph` }), el("span", { text: ` since ${c.own.since}` })) : small("Not enough live buses here right now."),
-      small(`Status: ${c.status}${c.finished ? `. The city announced work as finished on ${c.finished}` : ""}.`),
+      small(`Status: ${c.status}${c.finished ? `. ${c.finished}` : ""}.`),
       el("a", { class: "panel-link", href: `/corridors/${c.id}`, text: "CHART AND DETAILS →" }),
     ];
   }

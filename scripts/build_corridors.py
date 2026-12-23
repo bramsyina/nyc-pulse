@@ -29,7 +29,7 @@ import requests
 from sqlalchemy import func, select
 
 sys.path.insert(0, str(File(__file__).resolve().parents[1]))
-from nyc_pulse.buses.paths import Path, unpack  # noqa: E402
+from nyc_pulse.buses.paths import Path, unpack, unpack_stops  # noqa: E402
 from nyc_pulse.db import BusPattern, BusTrip, make_engine, make_session_factory  # noqa: E402
 
 OUT = File(__file__).resolve().parents[1] / "nyc_pulse" / "buses" / "data" / "corridors.json"
@@ -187,7 +187,7 @@ def main():
         def patterns_of(route):
             rows = session.scalars(select(BusPattern).where(BusPattern.route == route)).all()
             rows.sort(key=lambda p: -trips.get(p.id, 0))
-            return [(p.direction, Path(unpack(p.coords), json.loads(p.stops), p.meters)) for p in rows]
+            return [(p.direction, Path(unpack(p.coords), unpack_stops(p.stops), p.meters)) for p in rows]
 
         for number, (name, boroughs, start, end, source, legs, note) in C.items():
             codes = [BORO[b] for b in boroughs.split()] + (["1"] if number in (9, 10) else [])

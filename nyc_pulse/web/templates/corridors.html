@@ -60,7 +60,7 @@
             {{ small_chart(c) }}
             <span class="corridor-facts">
               {% if c.change is not none %}{{ c.verdict }} · other streets in {{ c.place_in }}: {{ c.context | percent }} · {{ '{:,}'.format(c.trips_before + c.trips_now) }} bus trips{% else %}{{ c.why }}{% endif %}
-              · {{ c.status }}{% if c.finished %}, the city announced work as finished{% endif %}
+              · {{ c.status }}{% if c.finished %}. {{ c.finished_text }}{% endif %}
             </span>
           </a>
         </li>

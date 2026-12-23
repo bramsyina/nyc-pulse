@@ -38,7 +38,7 @@ def corridor_speeds():
         newest = corridor_data.newest_month(session)
     return _cached({"newest": newest, "corridors": [
         {"id": v.id, "name": v.name, "boroughs": v.boroughs, "place_in": v.place_in, "from_to": v.route_text, "ends": v.ends_text, "status": v.status,
-         "finished": v.finished["date"] if v.finished else None, "verdict": v.verdict, "why": v.why, "before": v.before, "now": v.now,
+         "finished": v.finished_text or None, "verdict": v.verdict, "why": v.why, "before": v.before, "now": v.now,
          "change": corridor_data.percent(v.change) if v.change is not None else None, "context": corridor_data.percent(v.context) if v.context is not None else None,
          "trips": v.trips_before + v.trips_now,
          "own": {"mph": round(v.own.mph, 1), "minutes": v.own.bus_minutes, "since": corridor_data.hour_text(v.own.since)} if v.own else None}

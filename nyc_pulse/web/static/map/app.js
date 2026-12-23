@@ -237,7 +237,7 @@ const map = new MapLibreMap({
   style,
   // A link to the corridors starts far out: no need to load the street first and then fly away from it.
   ...(corridorLink ? { center: [-73.97, 40.73], zoom: 9.9, pitch: 20, bearing: 0 } : homeView(world)),
-  maxBounds: [[-74.65, 40.3], [-73.3, 41.15]],
+  maxBounds: [[-74.65, 40.15], [-73.3, 41.15]], // extra sea in the south: on a phone a panel covers the lower half
   minZoom: 9.5,
   maxZoom: 17.5,
   maxPitch: graphics === "low" ? 55 : 72,
@@ -639,6 +639,7 @@ const eventPanel = {
   },
   close: closePanel,
   still: () => reducedMotion.matches,
+  covered: () => innerHeight - infoPanel.offsetTop, // on a phone the panel lies at the bottom
 };
 
 function openWeather() {

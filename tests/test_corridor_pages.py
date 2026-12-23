@@ -75,7 +75,7 @@ def test_a_corridor_page_shows_context_goal_and_data_and_no_cause(client):
 
 
 def test_finished_only_with_the_citys_own_announcement(client):
-    assert "The city announced the redesign of 116 St as finished on 2026-12-02" in client.get("/corridors/14").text
+    assert "The city announced the redesign of 116 St as finished on December 2, 2026" in client.get("/corridors/14").text
     assert "so we don't know" in client.get("/corridors/32").text
     assert "no project announced yet" in client.get("/corridors/1").text
 
@@ -119,6 +119,7 @@ def test_the_csv_has_our_summaries_and_their_source(client):
     rows = list(csv.DictReader(io.StringIO(response.text)))
     assert response.mimetype == "text/csv" and len(rows) == 50
     assert all("data.ny.gov" in r["source"] for r in rows)
+    assert response.cache_control.max_age == 3600
     for r in rows:
         assert (r["mph_now"] == "") == (r["corridor"] in WITHOUT)
 
@@ -136,3 +137,13 @@ def test_the_map_gets_lines_once_and_speeds_every_minute(client):
 
 def test_percent_uses_a_real_minus_and_no_minus_zero():
     assert [percent(v) for v in (3.14, -3.14, -0.01, 0.01, None)] == ["+3.1%", "\N{MINUS SIGN}3.1%", "0.0%", "0.0%", "--"]
+
+
+def test_a_part_that_is_finished_is_never_called_the_whole_street(client):
+    """Only the north of Flatbush Av is done. Every place we show it has to say so."""
+    part = "the part of Flatbush Av north of Grand Army Plaza"
+    speeds = {c["id"]: c for c in client.get("/api/map/corridor-speeds").json["corridors"]}
+    rows = {r["corridor"]: r for r in csv.DictReader(io.StringIO(client.get("/corridors.csv").text))}
+    for text in (client.get("/corridors").text, client.get("/corridors/39").text, speeds[39]["finished"], rows["39"]["what_was_finished"]):
+        assert part in text
+    assert speeds[1]["finished"] is None and rows["1"]["what_was_finished"] == ""

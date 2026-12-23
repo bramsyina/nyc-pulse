@@ -26,7 +26,7 @@ ROOT = File(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nyc_pulse.buses import speeds  # noqa: E402
 from nyc_pulse.buses.corridors import BOROUGHS, all_corridors  # noqa: E402
-from nyc_pulse.buses.paths import Path, unpack  # noqa: E402
+from nyc_pulse.buses.paths import Path, unpack, unpack_stops  # noqa: E402
 from nyc_pulse.db import BusPattern, make_engine, make_session_factory  # noqa: E402
 
 OUT = ROOT / "nyc_pulse" / "buses" / "data" / "corridor-speeds.json"
@@ -92,7 +92,7 @@ def main():
     paths = defaultdict(list)
     with make_session_factory(make_engine())() as session:
         for row in session.scalars(select(BusPattern)):
-            paths[row.route].append(Path(unpack(row.coords), json.loads(row.stops), row.meters))
+            paths[row.route].append(Path(unpack(row.coords), unpack_stops(row.stops), row.meters))
     near = {c["id"]: speeds.NearLines(c["lines"]) for c in all_corridors()}
     pieces, shares = {}, {}
     for stretch in {s for pairs in by_month.values() for s in pairs}:

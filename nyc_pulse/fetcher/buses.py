@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from nyc_pulse.buses import feed, timetable
 from nyc_pulse.buses.cells import STOP_ZOOM, cell_name
-from nyc_pulse.buses.paths import Path, pack, unpack
+from nyc_pulse.buses.paths import Path, pack, pack_stops, unpack, unpack_stops
 from nyc_pulse.buses.tracking import Tracked, draw_limit, follow, trip_mark
 from nyc_pulse.config import USER_AGENT
 from nyc_pulse.db import BusPattern, BusStop, BusTrip, SourceData
@@ -42,6 +42,9 @@ POSITIONS_EVERY = timedelta(seconds=30)
 TIMES_EVERY = timedelta(seconds=60)
 MAP_USED_WITHIN = timedelta(minutes=10)
 TIMETABLE_EVERY = timedelta(days=7)
+# Raise this when read_timetable keeps something new: every server then reads the timetable
+# again right away, instead of waiting for MTA's next one. 2: timing points are marked.
+READING = 2
 FORGET_AFTER_S = 5 * 60  # a bus we haven't heard from for this long is gone
 
 LIVE, TIMES, TIMETABLE, MAP_USED = "bus_live", "bus_times", "bus_timetable", "map_used"  # rows in source_data
@@ -134,7 +137,7 @@ def save_patterns(session: Session, name: str, patterns: list) -> None:
     for pattern_id, p in enumerate(patterns, start=next_id):
         rows.append({"id": pattern_id, "feed": name, "shape": p.shape[:40], "route": p.route, "direction": p.direction,
                      "headsign": p.headsign[:120], "meters": p.meters, "coords": pack(p.coords),
-                     "stops": json.dumps(p.stops, separators=(",", ":"))})
+                     "stops": pack_stops(p.stops, p.timing_points)})
         trips.update(dict.fromkeys(p.trips, pattern_id))
     if rows:
         session.execute(insert(BusPattern), rows)
@@ -154,10 +157,11 @@ def save_stops(session: Session, places: dict, routes: dict) -> int:
 def refresh_timetable(session: Session, now: datetime, versions=published_versions, download=download_timetable) -> str | None:
     """Once a week: is there a new timetable? Only then the six files are downloaded."""
     state = source(session, TIMETABLE)
-    if state.fetched_at and now - state.fetched_at < TIMETABLE_EVERY:
+    saved = json.loads(state.body) if state.body else {}
+    if state.fetched_at and now - state.fetched_at < TIMETABLE_EVERY and saved.get("reading") == READING:
         return None
-    online = versions()
-    if state.body and json.loads(state.body) == online:
+    online = {**versions(), "reading": READING}
+    if saved == online:
         state.fetched_at = now
         session.commit()
         return None
@@ -208,7 +212,7 @@ class Fleet:
         missing = sorted({p for p in self.trips.values() if p is not None} - set(self.paths))
         for i in range(0, len(missing), 500):
             for row in session.scalars(select(BusPattern).where(BusPattern.id.in_(missing[i : i + 500]))):
-                self.paths[row.id] = Path(unpack(row.coords), json.loads(row.stops), row.meters)
+                self.paths[row.id] = Path(unpack(row.coords), unpack_stops(row.stops), row.meters)
 
     def update(self, fixes: list[feed.BusFix], now: int) -> list:
         """Move every bus to its new position. Returns the steps, for measuring speeds."""

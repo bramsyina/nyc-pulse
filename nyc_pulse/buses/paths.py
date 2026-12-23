@@ -95,3 +95,13 @@ def pack(coords) -> str:
 def unpack(text: str) -> list[list[float]]:
     numbers = np.asarray(json.loads(text), dtype=np.int64).reshape(-1, 2)
     return (np.cumsum(numbers, axis=0) / SCALE).tolist()
+
+
+def pack_stops(stops, timing_points) -> str:
+    """[stop id, meters], with a 1 behind it when it's only a timing point."""
+    return json.dumps([[stop, at, 1] if stop in timing_points else [stop, at] for stop, at in stops], separators=(",", ":"))
+
+
+def unpack_stops(text: str, public_only: bool = False) -> list[tuple[str, float]]:
+    """public_only leaves out the timing points, where nobody can get on or off."""
+    return [(stop, at) for stop, at, *timing in json.loads(text) if not (public_only and timing)]
