@@ -55,12 +55,13 @@
   <div class="layers" role="group" aria-label="What the map shows">
     <label class="layer"><span>Trains</span><input type="checkbox" role="switch" data-layer="trains" checked></label>
     <label class="layer"><span>Bikes</span><input type="checkbox" role="switch" data-layer="bikes" checked></label>
+    <label class="layer"><span>Buses</span><input type="checkbox" role="switch" data-layer="buses" checked></label>
     <label class="layer"><span>Weather</span><input type="checkbox" role="switch" data-layer="weather" checked></label>
     <label class="layer"><span>Events</span><input type="checkbox" role="switch" data-layer="events" checked></label>
     <label class="layer"><span>Buildings</span><input type="checkbox" role="switch" data-layer="buildings" checked></label>
     <label class="layer"><span>Trees</span><input type="checkbox" role="switch" data-layer="trees" checked></label>
   </div>
-  <p class="panel-note layers-note">Bikes, trees and clouds are up at street level.</p>
+  <p class="panel-note layers-note">Bikes, buses, trees and clouds are up at street level.</p>
   <h2 class="panel-title">GRAPHICS</h2>
   <div class="segmented" role="radiogroup" aria-label="Graphics quality">
     <button type="button" role="radio" data-gfx="low" aria-checked="false">LOW</button>
@@ -86,6 +87,9 @@
      <span class="legend-dot state-empty"></span> empty, <span class="legend-dot state-full"></span> full (no free docks),
      <span class="legend-dot state-closed"></span> out of service. Zoom out and hexagons mark only the areas that
      are running dry or full; stations that are out of service don't count.</p>
+  <p><strong>Buses at street level.</strong> Zoom in and every bus drives along its own route, in its own direction.
+     Each one tells the MTA where it is about twice a minute; in between we estimate, and never further than its next stop.
+     A bus we haven't heard from for two minutes fades, and after five it's gone. Tap one for its next stops.</p>
   <p><strong>Clouds</strong> follow the real weather. White clouds come from the forecast and drift with the wind;
      rain and snow clouds sit where the weather radar sees them: the darker the cloud and the denser its streaks, the
      harder it falls. If the bike or radar data is more than 15 minutes old, the map says so.</p>
@@ -96,6 +100,7 @@
      colored by age and type, and every street tree where it stands. Trees deep in the parks aren't counted one by
      one, so there we fill in the woods seen from the air.</p>
   <p class="panel-note">Subway data: MTA GTFS and GTFS-realtime (not affiliated with or endorsed by the MTA).
+     Bus data: MTA Bus Time and MTA GTFS. Not affiliated.
      Bike data: Citi Bike system data (Lyft), used under its Data Sharing Policy. Not affiliated.
      Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.
      Events: NYC Parks and NYC Permitted Event Information (NYC Open Data). Not affiliated.
@@ -142,6 +147,9 @@
   </label>
   <label>Citi Bike stations
     <select data-look="bikes"><option value="bubbles">Glossy bubbles</option><option value="pins">Pins</option><option value="glow">Glow</option></select>
+  </label>
+  <label>Buses
+    <select data-look="buses"><option value="toy">Glossy toy bus</option><option value="paper">Paper bus</option><option value="streak">Light streak</option></select>
   </label>
   <label>Clouds
     <select data-look="weather"><option value="puffy">Puffy</option><option value="sticker">Flat stickers</option><option value="painterly">Soft painterly</option></select>

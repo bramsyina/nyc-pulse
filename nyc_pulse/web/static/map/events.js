@@ -43,8 +43,8 @@ export function bikeRow(el, { item, km }) {
 }
 
 export class Events {
-  constructor(map, { getJSON, el, badge, panel, stations, bikes, weather, onCount }) {
-    Object.assign(this, { map, getJSON, el, badge, panel, stations, bikes, weather, onCount });
+  constructor(map, { getJSON, el, badge, panel, stations, bikes, buses, weather, onCount }) {
+    Object.assign(this, { map, getJSON, el, badge, panel, stations, bikes, buses, weather, onCount });
     this.data = null;
     this.loadedAt = 0;
     this.filters = { range: "today", category: "", borough: "", sort: "time" };
@@ -355,7 +355,7 @@ export class Events {
         + (hour.rain_chance >= 10 ? `, ${hour.rain_chance}% chance of ${hour.condition === "snow" ? "snow" : "rain"}` : "") }));
     }
     const refreshers = [];
-    if (event.lat != null) refreshers.push(this.trainsNearby(event, body), this.bikesNearby(event, body));
+    if (event.lat != null) refreshers.push(this.trainsNearby(event, body), this.busesNearby(event, body), this.bikesNearby(event, body));
     else body.append(el("p", { class: "ev-note", text: "The permit doesn't say exactly where, so we don't show a pin or a route." }));
     if (typeof event.url === "string" && event.url.startsWith("https://")) {
       body.append(el("a", { class: "ev-more", href: event.url, target: "_blank", rel: "noopener noreferrer", text: "More info" }));
@@ -399,6 +399,12 @@ export class Events {
         times.textContent = "Couldn't load. Trying again…";
       }
     });
+  }
+
+  busesNearby(event, body) {
+    const holder = this.el("div");
+    body.append(holder);
+    return () => this.buses()?.fillNearby(holder, [event.lon, event.lat]);
   }
 
   bikesNearby(event, body) {

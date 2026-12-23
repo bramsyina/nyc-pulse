@@ -865,3 +865,14 @@ body[data-world="underground"] .maplibregl-ctrl-attrib.maplibregl-compact-show {
   .btn-world { right: calc(7.1rem + var(--safe-right)); }
   body[data-world] .btn-world { font-size: 0.7rem; padding-inline: 6px; }
 }
+
+/* --- live buses: our own route badge, one bus and one stop --- */
+
+.panel .bus-to { font-weight: 700; margin-top: 0; }
+.bus-routes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.bus-stops { list-style: none; margin: 0.4rem 0; padding: 0; color: #e7c98f; font: 600 0.88rem var(--aero-font); }
+.bus-stops li { display: flex; gap: 0.6rem; align-items: center; padding: 0.42rem 0; border-bottom: 1px solid rgba(255, 166, 0, 0.14); }
+.bus-stops li > span:not(.bus-badge) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bus-stops strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+body[data-world="street"] .bus-stops { color: #0f4a57; }
+body[data-world="street"] .bus-stops li { border-bottom-color: rgba(15, 74, 87, 0.15); }

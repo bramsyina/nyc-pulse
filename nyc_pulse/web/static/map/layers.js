@@ -5,7 +5,7 @@
 // later (events) then simply starts on, also for people who used the menu before.
 
 export const LAYERS_KEY = "nycpulse.layers-off";
-export const LAYERS = ["trains", "bikes", "weather", "events", "buildings", "trees"]; // the checkboxes in map.html
+export const LAYERS = ["trains", "bikes", "buses", "weather", "events", "buildings", "trees"]; // the checkboxes in map.html
 
 /** The stored text -> {trains: true, bikes: false, ...}. Anything unknown is ignored. */
 export function readLayers(text) {

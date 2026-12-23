@@ -7,8 +7,8 @@
 //
 // Data: /api/map/lines and /api/map/stations once, /api/map/trains every
 // ~20 s, /api/lines (line health) every minute. At street level also Citi
-// Bike (bikes.js) and the weather (weather.js). Everything pauses while the
-// tab is hidden.
+// Bike (bikes.js), buses (buses.js) and the weather (weather.js). Everything
+// pauses while the tab is hidden.
 
 import {
   AttributionControl,
@@ -17,6 +17,7 @@ import {
   NavigationControl,
 } from "/static/vendor/maplibre-gl-6.23.0/maplibre-gl.mjs";
 import { AREA_LAYER, BIKE_CREDIT, Bikes, CLICKABLE_LAYERS, STATE_WORDS } from "./bikes.js";
+import { Buses, STOP_LAYER } from "./buses.js";
 import { City } from "./city.js";
 import { bigEventEnding, bikesNear, closestStop, endingText, heavyWeatherAt, troubledLines } from "./connections.js";
 import { bikeRow, EVENT_LAYERS, Events } from "./events.js";
@@ -42,10 +43,11 @@ const LOOK_CHOICES = {
   water: ["aqua", "glass", "lagoon"], // glossy aqua / deep blue glass / bright lagoon
   trains: ["capsule", "spark"],
   bikes: ["bubbles", "pins", "glow"],
+  buses: ["toy", "paper", "streak"], // glossy toy bus / paper cut-out / streak of light (buslayer.js)
   weather: ["puffy", "sticker", "painterly"], // the clouds (clouds.js)
   events: ["balloons", "tickets", "beams"], // event markers at street level (eventart.js)
 };
-const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", weather: "puffy", events: "balloons" };
+const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", buses: "toy", weather: "puffy", events: "balloons" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -245,13 +247,14 @@ if (!coarsePointer) map.addControl(new NavigationControl({ visualizePitch: true 
 
 let trains = null; // the TrainsLayer, once the track has loaded
 let bikes = null; // Citi Bike stations (street level)
+let buses = null; // live buses and their stops (street level)
 let weather = null; // clouds and the weather chip
 let openListWhenReady = false;
 let events = null; // what's on: markers, signs and the Tonight list
 let stationPoints = []; // every subway station, for "nearest station"
 let city = null; // our own buildings and trees (street level)
 let water = null; // the glossy water's shallows and shimmer
-const dataNotes = { bikes: null, radar: null }; // how old the bike and radar data are
+const dataNotes = { bikes: null, buses: null, radar: null }; // how old each kind of data is
 let statuses = {}; // line id -> its entry from /api/lines
 let flagged = []; // line ids with a problem right now
 let highlighted = null; // line ids picked by a click
@@ -285,6 +288,7 @@ function applyWorld() {
   water?.configure({ world, look: look.water, graphics, still: reducedMotion.matches });
   trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains });
   bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes });
+  buses?.configure({ world, style: look.buses, graphics, visible: shown.buses });
   weather?.configure({ world, style: look.weather, graphics, visible: shown.weather });
   events?.configure({ world, style: look.events, visible: shown.events });
   showHubs();
@@ -404,6 +408,7 @@ function closePanel() {
   delete infoPanel.dataset.kind;
   skyChip?.setAttribute("aria-expanded", "false");
   clearInterval(panelTimer);
+  buses?.closed();
   if (highlighted) {
     highlighted = null;
     applyLineEmphasis();
@@ -458,17 +463,21 @@ function connectionsBlock() {
   const title = element("h3", { class: "ev-day" });
   const list = element("div", { class: "ev-bikes" });
   const bikesPart = element("div", { hidden: "" }, title, list);
+  const busesPart = element("div");
   return {
-    node: element("div", {}, ending, facts, bikesPart),
+    node: element("div", {}, ending, facts, bikesPart, busesPart),
     // stops: where to look for heavy weather; near: the subway station the bikes are close to.
     update({ troubled, stops, near, bikeTitle, alwaysSayProblem = false, event = null }) {
       ending.replaceChildren(...(event ? [element("p", { class: "ev-note" }, element("strong", { text: endingText(event) }), ` · ${event.title}`)] : []));
       const heavy = troubled.length ? heavyWeatherAt(stops, weather?.liveCells ?? []) : null;
       facts.replaceChildren(...(troubled.length && (heavy || alwaysSayProblem) ? [factsNode(troubled, heavy)] : []));
       bikesPart.hidden = !troubled.length || !near || !bikes;
-      if (bikesPart.hidden) return;
-      title.textContent = bikeTitle;
-      fillBikes(list, near.geometry.coordinates);
+      if (!bikesPart.hidden) {
+        title.textContent = bikeTitle;
+        fillBikes(list, near.geometry.coordinates);
+      }
+      if (troubled.length && near && buses) buses.fillNearby(busesPart, near.geometry.coordinates, bikeTitle.replace("Bikes", "Buses"));
+      else busesPart.replaceChildren();
     },
   };
 }
@@ -605,16 +614,16 @@ async function openBikeStation(index) {
   await load();
 }
 
-// The panel for events.js: the list, a group, or one event (refreshed every half minute).
+// The panel for events.js and buses.js, with a function that refreshes what's in it.
 const eventPanel = {
-  open(kind, kicker, title, body, refresh = null) {
+  open(kind, kicker, title, body, refresh = null, every = 30_000) {
     closePanel();
     infoPanel.replaceChildren(panelHead(kicker, title), body);
     infoPanel.hidden = false;
     infoPanel.scrollTop = 0;
     infoPanel.dataset.kind = kind;
-    $("#events-button").setAttribute("aria-expanded", "true");
-    if (refresh) panelTimer = setInterval(refresh, 30_000);
+    if (kind.startsWith("event")) $("#events-button").setAttribute("aria-expanded", "true");
+    if (refresh) panelTimer = setInterval(refresh, every);
   },
   close: closePanel,
   still: () => reducedMotion.matches,
@@ -641,6 +650,10 @@ function renderDataNote() {
     if (shown.bikes && b?.stale) {
       parts.push(`BIKE DATA ${oldText(b.age).toUpperCase()} · NOT LIVE`);
       stale = true;
+    }
+    if (dataNotes.buses?.text) {
+      parts.push(dataNotes.buses.text);
+      stale ||= dataNotes.buses.stale;
     }
     const r = shown.weather ? dataNotes.radar : null;
     if (r?.stale) {
@@ -683,10 +696,14 @@ map.on("click", (event) => {
   const stationLayers = [`${prefix}stations`, `${prefix}station-labels`].filter((id) => map.getLayer(id));
   const station = map.queryRenderedFeatures(box, { layers: stationLayers })[0];
   if (station) return openStation(station.properties.id, station.properties.name);
+  const bus = world === "street" ? buses?.layer.busAt(event.point) : null;
+  if (bus) return buses.openBus(bus);
   if (world === "street" && bikes) {
     const bikeLayers = CLICKABLE_LAYERS.filter((id) => map.getLayoutProperty(id, "visibility") === "visible");
     const nearest = closestFeature(map.queryRenderedFeatures(box, { layers: bikeLayers }), event.point);
     if (nearest && map.getZoom() >= 13.9) return openBikeStation(nearest.properties.i);
+    const busStop = shown.buses && closestFeature(map.queryRenderedFeatures(box, { layers: [STOP_LAYER] }), event.point);
+    if (busStop) return buses.openStop(busStop.properties.id, busStop.properties.name);
     const area = map.getLayoutProperty(AREA_LAYER, "visibility") === "visible" && map.getZoom() < 13.9
       ? map.queryRenderedFeatures(event.point, { layers: [AREA_LAYER] })[0] : null;
     if (area) {
@@ -884,7 +901,7 @@ function frame(time) {
   if (graphics === "high" || time - lastPaint > 30) {
     lastPaint = time;
     water?.tick(time);
-    if ((trains && shown.trains) || weather?.animating || water?.animating) map.triggerRepaint();
+    if ((trains && shown.trains) || buses?.animating || weather?.animating || water?.animating) map.triggerRepaint();
     if (flagged.length && !reducedMotion.matches) {
       // Problem lines breathe slowly instead of blinking.
       const pulse = 0.5 + 0.5 * Math.sin((time / 2200) * Math.PI * 2);
@@ -902,6 +919,7 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(statusTimer);
     clearTimeout(hubTimer);
     bikes?.pause();
+    buses?.pause();
     weather?.pause();
     events?.pause();
   } else {
@@ -909,6 +927,7 @@ document.addEventListener("visibilitychange", () => {
     refreshStatus();
     refreshHubs();
     bikes?.resume();
+    buses?.resume();
     weather?.refresh();
     events?.resume();
     requestAnimationFrame(frame);
@@ -995,6 +1014,15 @@ map.once("load", async () => {
       renderDataNote();
     },
   });
+  buses = new Buses(map, {
+    getJSON, el: element, panel: eventPanel, before: "st-stations", stopsBefore: "st-buildings", // stops lie on the street, behind the houses
+    onAge: (info) => {
+      dataNotes.buses = info;
+      renderDataNote();
+    },
+  });
+  map.on("mouseenter", STOP_LAYER, () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", STOP_LAYER, () => (map.getCanvas().style.cursor = ""));
   weather = new Weather(map, {
     getJSON,
     before: "st-stations", // clouds float over the buildings, under the stations you tap
@@ -1015,7 +1043,7 @@ map.once("load", async () => {
   addEventListener("resize", () => { hudMeasured = 0; tuckHubs(); });
   events = new Events(map, {
     getJSON, el: element, badge, panel: eventPanel,
-    stations: () => stationPoints, bikes: () => bikes, weather: () => weather.data,
+    stations: () => stationPoints, bikes: () => bikes, buses: () => buses, weather: () => weather.data,
     onCount: (tonight, places) => {
       liftHubs(places);
       $("#events-count").textContent = tonight || "";

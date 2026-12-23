@@ -30,3 +30,17 @@
 
 /* The line page's heading. */
 .badge-big { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; }
+
+/* Bus routes: the same family, wider because names are longer ("Bx12 SBS"), in our own indigo. */
+.bus-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 6px;
+  background: #4d44b0;
+  color: #fff4dd;
+  font: 800 0.78rem/1.25 "Nunito", system-ui, sans-serif;
+  white-space: nowrap;
+}
