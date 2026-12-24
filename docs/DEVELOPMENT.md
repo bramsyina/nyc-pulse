@@ -214,7 +214,7 @@ nyc_pulse/
     chart.py         the today-vs-normal chart
     templates/, static/
     static/map/      the map page: app.js, trains.js (our WebGL mini trains), bikes.js,
-                     weather.js, sky.js and clouds.js (the clouds), city.js and forest.js
+                     weather.js, sky.js and skylayer.js (shadows, rain, snow), city.js and forest.js
                      (buildings and trees), water.js, buses.js, buslayer.js and busmotion.js,
                      corridors.js, events.js,
                      whatson.js and eventart.js (what's on), connections.js, layers.js, landing.js, install.js, map.css,

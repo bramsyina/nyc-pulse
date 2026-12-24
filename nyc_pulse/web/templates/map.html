@@ -66,7 +66,7 @@
     <label class="layer"><span>Trees</span><input type="checkbox" role="switch" data-layer="trees" checked></label>
   </div>
   <button id="corridors-open" class="panel-button" type="button">See the 50 bus corridors</button>
-  <p class="panel-note layers-note">Bikes, buses, trees and clouds are up at street level.</p>
+  <p class="panel-note layers-note">Bikes, buses, trees and the weather are up at street level.</p>
   <h2 class="panel-title">GRAPHICS</h2>
   <div class="segmented" role="radiogroup" aria-label="Graphics quality">
     <button type="button" role="radio" data-gfx="low" aria-checked="false">LOW</button>
@@ -98,9 +98,9 @@
   <p><strong>Bus corridors.</strong> The calm violet lines are the 50 streets where the city and the MTA want faster buses.
      Open <a href="{{ url_for('corridor_pages.corridor_list') }}">the corridors</a> to see how their speeds changed, and
      <a href="{{ url_for('corridor_pages.method') }}">how we measure that</a>.</p>
-  <p><strong>Clouds</strong> follow the real weather. White clouds come from the forecast and drift with the wind;
-     rain and snow clouds sit where the weather radar sees them: the darker the cloud and the denser its streaks, the
-     harder it falls. If the bike or radar data is more than 15 minutes old, the map says so; for buses that's after a minute.</p>
+  <p><strong>Weather.</strong> The soft shadows on the city are cloud shade: how many there are comes from the forecast, and
+     they drift with its wind (sped up, so you can see it). Rain and snow fall only where the weather radar sees them: the
+     more and the faster, the harder it falls. If the bike or radar data is more than 15 minutes old, the map says so; for buses that's after a minute.</p>
   <p><strong>Events</strong> come from the city's own calendars: balloons at street level, LED signs at the nearest
      station underground. Tonight's glow. Tap one for the nearest trains, bikes and the weather when it starts.
      &ldquo;Free&rdquo; only appears when the organizer says so, and an event we can't place exactly has no pin.</p>
@@ -160,8 +160,8 @@
   <label>Buses
     <select data-look="buses"><option value="toy">Glossy toy bus</option><option value="paper">Paper bus</option><option value="streak">Light streak</option></select>
   </label>
-  <label>Clouds
-    <select data-look="weather"><option value="puffy">Puffy</option><option value="sticker">Flat stickers</option><option value="painterly">Soft painterly</option></select>
+  <label>Weather
+    <select data-look="weather"><option value="shadows">Shadows</option><option value="wisps">Shadows and wisps</option><option value="mist">Shadows and mist</option></select>
   </label>
   <label>Event markers
     <select data-look="events"><option value="balloons">Balloons</option><option value="tickets">Tickets</option><option value="beams">Light beams</option></select>

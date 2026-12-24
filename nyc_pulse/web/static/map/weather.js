@@ -1,21 +1,21 @@
-// Weather on the map: little clouds at street level (clouds.js, sky.js), and a
+// Weather on the map: shadows, rain and snow at street level (skylayer.js, sky.js), and a
 // weather chip in both worlds (underground it's a small "above ground" sign).
 //
 // /api/weather/now every 2 minutes: the radar's wet cells (NOAA MRMS, about
 // 1 km) and each area's next hours (National Weather Service).
 //
-// Fair-weather clouds come from the forecast for the area in the middle of
-// the map; rain and snow clouds sit over the radar's wet cells, darker and
-// with more streaks the harder it falls. Looks: ?look=puffy|sticker|painterly.
+// The shadows on the city come from the forecast for the area in the middle of the
+// map; rain and snow fall only over the radar's wet cells, more and faster the harder
+// it falls. Looks: ?look=shadows|wisps|mist.
 
-import { CloudsLayer } from "./clouds.js";
 import { demoWeather } from "./sky.js";
+import { SKY_LOOKS, SkyLayer } from "./skylayer.js";
 import { agoText, intensityWord, nearestArea, oldText, rainHere } from "./fields.js";
 import { conditionWord, weatherIcon } from "./icons.js";
 
 export const WEATHER_CREDIT = "Radar: NOAA MRMS · Forecast: National Weather Service. Not affiliated.";
-// The panel's key: how a rain cloud looks from light to violent (darker, more rain).
-export const LEGEND = [["light"], ["moderate"], ["heavy"], ["violent"]];
+// The panel's key: how the city looks in the rain, from light to violent (a bit darker, more rain).
+export const LEGEND = ["light", "moderate", "heavy", "violent"];
 
 const nyHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric" });
 export const hourLabel = (seconds) => nyHour.format(new Date(seconds * 1000)).replace(" ", "\u202f");
@@ -33,23 +33,26 @@ function el(tag, attributes = {}, ...children) {
 
 export class Weather {
   constructor(map, { getJSON, before, chip, onUpdate, demo = null }) {
-    this.demo = demo; // dev only: pretend weather (?dev&sky=rain)
+    this.demo = demo ? demoWeather(demo) : null; // dev only: pretend weather (?dev&sky=rain)
     this.map = map;
     this.getJSON = getJSON;
     this.chip = chip;
     this.onUpdate = onUpdate;
     this.data = null;
     this.timer = null;
-    this.settings = { world: "underground", style: "puffy", graphics: "high", visible: true };
-    this.clouds = new CloudsLayer();
-    map.addLayer(this.clouds, before); // under the station dots and labels you tap
+    this.settings = { world: "underground", style: SKY_LOOKS[0], graphics: "high", still: false, visible: true };
+    this.sky = new SkyLayer();
+    map.addLayer(this.sky, before); // under the station dots and labels you tap
   }
 
-  configure({ world, style, graphics, visible }) {
-    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, style, graphics, visible })
+  configure({ world, style, graphics, still, visible }) {
+    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, style, graphics, still, visible })
       .filter(([, v]) => v !== undefined && v !== null)));
-    const { world: w, style: look, graphics: gfx, visible: on } = this.settings;
-    this.clouds.configure({ visible: w === "street" && on, look, graphics: gfx });
+    const { visible: on } = this.settings;
+    this.sky.configure({
+      visible: this.settings.world === "street" && on, look: this.settings.style,
+      graphics: this.settings.graphics, still: this.settings.still,
+    });
     this.draw();
     this.updateChip();
     if (on && !this.wasOn && this.timer) this.refresh(); // switched back on: get fresh weather
@@ -83,23 +86,23 @@ export class Weather {
       (or the weather is switched off, and so no longer refreshed). */
   get liveCells() {
     if (!this.settings.visible) return [];
-    if (this.demo) return demoWeather(this.demo).radar.cells;
+    if (this.demo) return this.demo.radar.cells;
     const radar = this.radar;
     if (!radar || radar.stale || Date.now() - this.loadedAt > 10 * 60_000) return [];
     return radar.cells;
   }
 
-  /** Does the map need to keep repainting (drifting clouds, falling rain)? */
+  /** Does the map need to keep repainting (drifting shadows, falling rain)? */
   get animating() {
-    return this.clouds.busy;
+    return this.sky.busy;
   }
 
-  // Hand the clouds the weather for where the map is looking.
+  // Hand the sky the weather for where the map is looking.
   draw() {
     let radar = this.radar;
     let hour = this.here()?.now ?? null;
-    if (this.demo) ({ radar, hour } = demoWeather(this.demo));
-    this.clouds.setWeather(hour, radar);
+    if (this.demo) ({ radar, hour } = this.demo);
+    this.sky.setWeather(hour, radar);
     const cells = radar?.cells ?? [];
     this.onUpdate?.({
       wet: cells.length > 0,
@@ -181,7 +184,7 @@ export class Weather {
       if (here.area.stale) nodes.push(el("p", { class: "wx-radar stale", text: "This forecast hasn't been updated for a while." }));
     }
     nodes.push(el("div", { class: "wx-legend", "aria-label": "Rain on the map, from light to violent" },
-      ...LEGEND.map(([word]) => el("span", { class: "wx-legend-item" }, el("i", { class: `wx-swatch wx-swatch-${word}` }), word))));
+      ...LEGEND.map((word) => el("span", { class: "wx-legend-item" }, el("i", { class: `wx-swatch wx-swatch-${word}` }), word))));
     nodes.push(el("p", { class: "panel-note", text: `${WEATHER_CREDIT} Times are New York time.` }));
     return { title: here?.area ? here.area.name.toUpperCase() : "WEATHER", nodes };
   }

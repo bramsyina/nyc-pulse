@@ -14,8 +14,8 @@ map of the city in two worlds, with every subway train moving on it:
 - **Street level**: a bright, glassy "Frutiger Aero" New York with white and
   teal towers, brick blocks and brownstone rows. Every building in the city
   stands there with its real outline and height, every street tree where it
-  really grows, the water shimmers, and little clouds drift with the real
-  wind: darker and wetter where the radar sees rain. Plus every Citi Bike
+  really grows, the water shimmers, and soft shadows drift over the city with
+  the real wind. Rain and snow fall only where the radar sees them. Plus every Citi Bike
   station and live times at big stations.
 - **What's on tonight**, in both worlds: tap an event for the nearest stations
   with their next trains, bikes around the corner and the weather when it starts.
@@ -29,10 +29,10 @@ map of the city in two worlds, with every subway train moving on it:
 
 ![Underground](screens/underground-desktop.jpg)
 ![The whole city, calm from afar](screens/city-calm.jpg)
-![Manhattan and Brooklyn at street level](screens/city.jpg)
+![Manhattan and Brooklyn at street level, in real light rain](screens/city.jpg)
 ![Tonight at street level](screens/events-street.jpg)
-![Rain clouds over Manhattan](screens/rain-clouds.jpg)
-<sub>The rain in this screenshot is simulated: it was dry when it was taken.</sub>
+![Rain over Manhattan (simulated)](screens/rain.jpg)
+<sub>The rain in this last picture is simulated, from light at its edges to violent in the middle.</sub>
 
 <p>
 <img src="screens/brownstones.jpg" alt="A brownstone street in Brooklyn" width="49%">

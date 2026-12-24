@@ -100,10 +100,10 @@ panel with the style choices:
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
 | Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
 | Buses | `toy` (default), `paper`, `streak` | `/?look=paper` |
-| Clouds | `puffy` (default), `sticker`, `painterly` | `/?look=painterly` |
+| Weather | `shadows` (default), `wisps` (plus thin clouds near the edges), `mist` (plus a light haze over the rain) | `/?look=wisps` |
 | Event markers | `balloons` (default), `tickets`, `beams` | `/?look=tickets` |
 
-Combine them with commas: `/?look=ghost,soft,lagoon,pins,painterly`. With `?dev`,
+Combine them with commas: `/?look=ghost,soft,lagoon,pins,mist`. With `?dev`,
 `&flag=G,L` also pretends the G and L have problems, and `&sky=rain`, `snow`,
 `cloudy` or `clear` pretends that weather.
 
@@ -123,14 +123,23 @@ days and hourly summaries for 6 weeks, on the server only.
 **Weather.** Every 4 minutes the fetcher downloads NOAA's MRMS radar mosaic
 (rain rate and rain/snow type on a 1 km grid, a GRIB2 file the fetcher reads
 itself in [`fetcher/grib.py`](../nyc_pulse/fetcher/grib.py)) and cuts out New York.
-The browser puts little clouds over the wet cells
-([`sky.js`](../nyc_pulse/web/static/map/sky.js) decides where,
-[`clouds.js`](../nyc_pulse/web/static/map/clouds.js) draws them): the harder it
-falls, the darker the cloud and the denser its streaks; snow clouds drop
-flakes. White fair-weather clouds follow the forecast's words ("Mostly
-Sunny") and drift with its wind; a clear sky has none. They fade when you zoom
-in, and never catch a tap. A chip in the
-corner shows the conditions and the next hours from the National Weather
+There are no cloud shapes on the map, only what weather does to the city
+([`sky.js`](../nyc_pulse/web/static/map/sky.js) decides what goes where,
+[`skylayer.js`](../nyc_pulse/web/static/map/skylayer.js) draws it):
+
+- *Shadows* are the shade of clouds you don't see. How much of the city they cover follows the
+  forecast's words ("Mostly Sunny"), and they drift with its wind, six times faster than in real
+  life so you can see it. A clear sky has none.
+- *Rain* falls only over the wet cells. The city gets a little darker and cooler there, and the harder
+  it falls, the more, faster and longer the thin streaks. The cells are smoothed, so you never see squares.
+- *Snow* is small white flakes over a slightly lighter city.
+- Everything is tied to places on the ground, so it moves along when you move the map. It never catches
+  a tap, and it stands still when your device asks for less motion.
+
+Drawing it takes about 0.2 milliseconds per frame on that desktop in (simulated) heavy rain, and 0.1 at
+phone size on GFX Low.
+
+A chip in the corner shows the conditions and the next hours from the National Weather
 Service for the borough you're looking at; underground it shrinks to a small
 "above ground" chip.
 
@@ -230,9 +239,10 @@ they open the app. On phones a small, dismissible hint mentions it once.
 <p>
 <img src="screens/bikes-phone.jpg" alt="Citi Bike stations at street level on a phone" width="24%">
 <img src="screens/bike-station-phone.jpg" alt="A Citi Bike station panel on a phone" width="24%">
-<img src="screens/rain-phone.jpg" alt="Rain clouds on a phone" width="24%">
+<img src="screens/rain-phone.jpg" alt="Simulated rain on a phone" width="24%">
 <img src="screens/layers-phone.jpg" alt="The layers menu on a phone" width="24%">
 </p>
+<sub>The rain in the third picture is simulated.</sub>
 
 <p>
 <img src="screens/underground-station.jpg" alt="Underground with a station board" width="49%">

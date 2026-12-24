@@ -36,7 +36,7 @@ A shot list for a screen recording on a computer. Every step was tried on the li
 - **No bus close by:** scroll out one step, wait two seconds and pick another street. Buses show from about this height down.
 - **"Buses 70 sec behind" at the bottom:** that's the site being honest. Wait for the next update, at most 30 seconds.
 - **No balloon in sight:** click **TONIGHT** and pick the first event in the list.
-- **It rains:** good, then you get the clouds too.
+- **It rains or snows:** good, then you see it fall over the city, exactly where the radar sees it.
 - **Too long?** Leave out 15-21 (the bus panel). Never cut the first nine seconds.
 
 ## Words for the post

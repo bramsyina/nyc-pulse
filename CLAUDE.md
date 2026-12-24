@@ -78,7 +78,7 @@ The fetcher and the website are separate processes. The website only reads from 
 - **Week 2:** gap history, "worse than usual", service alerts, API, "today vs. normal" charts, PostgreSQL, Docker and CI (2a), then online (2b)
 - **Week 3:** the map in two worlds, underground and street level, in 3D with mini trains (built: MapLibre GL JS 6.23.0 self-hosted in `static/vendor/`, our own styles in `static/map/styles/`, taste tests via `?dev` / `?look=`)
 - **Week 4:** Citi Bike and weather by area, installable app (built)
-- **Week 4.5:** the living city: our own buildings and trees, glossy water, weather clouds, layers menu (built)
+- **Week 4.5:** the living city: our own buildings and trees, glossy water, weather, layers menu (built)
 - **Week 5:** events in both worlds, the Tonight list, and how to get there (built); ticket source pending
 - **Final stretch:** live buses and the 50 bus corridors (built), then deploy, README and demo. After that only fixes, no new layers.
 
@@ -108,7 +108,8 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Style numbers (`STYLES`) must match between `city/classify.py` and `static/map/city.js`.
 - Tiles are immutable per version (cached for a year). To change what's in a tile, build a new version; never edit one.
 - In MapLibre, zoom may only drive the outermost `interpolate`/`step`, and `within` doesn't work on polygons.
-- Clouds replaced the rain fields, so they must keep the intensity readable: darker cloud and denser streaks = harder rain. They never catch a tap and fade up close.
+- No cloud shapes over the city: weather is soft shade plus rain and snow (`sky.js` decides, `skylayer.js` draws). The city stays readable in the heaviest rain, and light, moderate, heavy and violent must look different: a bit darker, more and faster rain. It never catches a tap.
+- Rain only where a live radar picture sees it. Everything is tied to places on the ground, so nothing jumps when the map moves. "Reduce motion" = still.
 - The layers menu stores what's switched OFF (`nycpulse.layers-off`), so a new layer starts on for everyone. Add its switch in `map.html` and its id in `layers.js`.
 - Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see `docs/MAP.md`).
 
@@ -151,7 +152,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Say a project is finished only with a link to the city saying so (`FINISHED` in `scripts/build_corridors.py`).
 - Ends read from the map are labelled "ends read from the map, approximate" everywhere.
 - Numbers, tests and doubts live in `docs/BUSES.md`. Rebuild: `scripts/build_corridors.py`, then `scripts/build_corridor_speeds.py`.
-- On the map: far away 50 calm lines, from zoom 13.3 real buses, from 15.4 their stops. The Corridors view hides trains, bikes and clouds.
+- On the map: far away 50 calm lines, from zoom 13.3 real buses, from 15.4 their stops. The Corridors view hides trains, bikes and weather.
 - Links: `/?corridors=all` and `/?corridor=39`.
 
 ## Quality bar

@@ -45,10 +45,10 @@ const LOOK_CHOICES = {
   trains: ["capsule", "spark"],
   bikes: ["bubbles", "pins", "glow"],
   buses: ["toy", "paper", "streak"], // glossy toy bus / paper cut-out / streak of light (buslayer.js)
-  weather: ["puffy", "sticker", "painterly"], // the clouds (clouds.js)
+  weather: ["shadows", "wisps", "mist"], // the sky (skylayer.js)
   events: ["balloons", "tickets", "beams"], // event markers at street level (eventart.js)
 };
-const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", buses: "toy", weather: "puffy", events: "balloons" };
+const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", buses: "toy", weather: "shadows", events: "balloons" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -254,7 +254,7 @@ let trains = null; // the TrainsLayer, once the track has loaded
 let bikes = null; // Citi Bike stations (street level)
 let buses = null; // live buses and their stops (street level)
 let corridors = null; // the 50 priority bus corridors (street level)
-let weather = null; // clouds and the weather chip
+let weather = null; // shadows, rain, snow and the weather chip
 let openListWhenReady = false;
 let events = null; // what's on: markers, signs and the Tonight list
 let stationPoints = []; // every subway station, for "nearest station"
@@ -291,13 +291,13 @@ function applyWorld() {
   map.setSky(underground ? SKY.underground : SKY[look.palette]);
   map.setLight(LIGHT[world]);
   corridors?.configure({ world, graphics, visible: shown.buses, still: reducedMotion.matches });
-  const overview = Boolean(corridors?.view); // the Corridors view is about 50 lines: trains, bikes and clouds step aside
+  const overview = Boolean(corridors?.view); // the Corridors view is about 50 lines: trains, bikes and weather step aside
   city?.configure({ world, look: look.city, graphics, buildings: shown.buildings, trees: shown.trees });
   water?.configure({ world, look: look.water, graphics, still: reducedMotion.matches });
   trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains && !overview });
   bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes && !overview });
   buses?.configure({ world, style: look.buses, graphics, visible: shown.buses });
-  weather?.configure({ world, style: look.weather, graphics, visible: shown.weather && !overview });
+  weather?.configure({ world, style: look.weather, graphics, still: reducedMotion.matches, visible: shown.weather && !overview });
   events?.configure({ world, style: look.events, visible: shown.events });
   showHubs();
   renderDataNote();
@@ -1062,7 +1062,7 @@ map.once("load", async () => {
   }
   weather = new Weather(map, {
     getJSON,
-    before: "st-stations", // clouds float over the buildings, under the stations you tap
+    before: "st-stations", // shade and rain fall on the city, under the stations you tap
     chip: skyChip,
     demo: showTastePanel ? params.get("sky") : null, // dev only: ?dev&sky=rain|snow|cloudy|clear
     onUpdate: (info) => {
@@ -1071,7 +1071,7 @@ map.once("load", async () => {
     },
   });
   map.on("moveend", () => {
-    weather.draw(); // the clouds follow the forecast for where the map is looking
+    weather.draw(); // the shadows follow the forecast for where the map is looking
     weather.updateChip();
     hudMeasured = 0; // the chip's text may have changed its size
     setTimeout(tuckHubs, 60); // once the chips have moved along
@@ -1100,7 +1100,7 @@ map.once("load", async () => {
   events.load().then(() => {
     if (openListWhenReady && infoPanel.hidden) events.openList();
   });
-  city = new City(map, { getJSON, buildingsBefore: "st-buildings", canopyBefore: "st-line", treesBefore: "st-stations" });
+  city = new City(map, { getJSON, buildingsBefore: "st-buildings", canopyBefore: "st-line", treesBefore: weather.sky.id }); // the shade falls on the trees too
   city.load().then((loaded) => {
     if (loaded) applyWorld();
   });

@@ -659,14 +659,15 @@ body[data-world="underground"] .wx-hour-rain { color: var(--amber); }
 .wx-now { font-weight: 800 !important; }
 .wx-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin: 0.5rem 0 0.2rem; font-size: 0.76rem; font-family: var(--aero-font); }
 .wx-legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
-/* The key under the forecast: a rain cloud from light to violent, darker and with more rain. */
-.wx-swatch { width: 1.1rem; height: 0.9rem; border-radius: 0.45rem 0.45rem 0.3rem 0.3rem; border: 1px solid rgba(255, 255, 255, 0.8);
-  background-image: repeating-linear-gradient(100deg, transparent 0 3px, rgba(140, 180, 255, 0.95) 3px 4px); background-size: 100% 45%;
-  background-position: bottom; background-repeat: no-repeat; }
-.wx-swatch-light { background-color: #c2c9d8; background-image: none; }
-.wx-swatch-moderate { background-color: #a3abc0; }
-.wx-swatch-heavy { background-color: #7f88a2; background-image: repeating-linear-gradient(100deg, transparent 0 2px, rgba(140, 180, 255, 0.95) 2px 3px); }
-.wx-swatch-violent { background-color: #636c8b; background-image: repeating-linear-gradient(100deg, transparent 0 1px, rgba(170, 200, 255, 1) 1px 2px); }
+/* The key under the forecast: rain over the water, from light to violent. A bit darker, and more streaks. */
+.wx-swatch { position: relative; overflow: hidden; width: 1.9rem; height: 1.15rem; border-radius: 0.3rem; }
+.wx-swatch::before { content: ""; position: absolute; inset: 0 -0.4rem; transform: skewX(14deg);
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0 1px, transparent 1px var(--gap));
+  mask-image: repeating-linear-gradient(var(--slope), transparent 0, #000 var(--streak), transparent calc(var(--streak) + 1px)); }
+.wx-swatch-light { background: #39afd5; --gap: 9px; --streak: 6px; --slope: 158deg; }
+.wx-swatch-moderate { background: #35a4cb; --gap: 6px; --streak: 7px; --slope: 152deg; }
+.wx-swatch-heavy { background: #3098bf; --gap: 4px; --streak: 8px; --slope: 146deg; }
+.wx-swatch-violent { background: #2b8bb2; --gap: 3px; --streak: 10px; --slope: 140deg; }
 
 /* --- the "install the app" hint (phones, browser only) --- */
 

@@ -1,35 +1,29 @@
-// The clouds' logic: what's in the sky, where, and how dark (no map, no DOM,
-// so the tests can run it in V8). clouds.js draws what this file decides.
+// The weather's logic at street level: where it's shady, where it rains or snows and
+// how hard (no map, no DOM, so the tests can run it in V8). skylayer.js draws what this
+// file decides.
 //
-//   Fair-weather clouds  from the forecast's own words ("Mostly Cloudy" is
-//                        about 75% of the sky). They sit on a fixed, endless
-//                        grid that drifts with the forecast wind, so everyone
-//                        sees the same clouds and they never jump.
-//   Rain and snow clouds right over the radar's wet cells, grouped into
-//                        clouds about 3 km across. Heavier rain = a darker
-//                        cloud and more streaks; snow = lilac with flakes.
-//   Clear sky            no clouds at all.
+//   Shadows     from the forecast's own words ("Mostly Cloudy" is about 75% of the sky):
+//               soft patches of shade that drift over the city with the forecast wind.
+//               A clear sky has none.
+//   Wet areas   from the radar's wet cells, smoothed so you never see the 1 km squares.
+//               Harder rain = a little darker, and more and faster rain. Snow = lighter.
+//
+// Nothing here has a shape of its own: the city is always the star.
 
 // Same steps as the usual rain words (fields.js): light, moderate, heavy, violent (mm/h).
 export const RAIN_LEVELS = [0.1, 2.5, 7.6, 50];
-export const CLOUD_ALTITUDE_M = 520; // above nearly every roof
-export const FAIR_GRID_M = 2400; // one possible fair-weather cloud per square this size
-const GROUP_CELLS = 3; // radar cells (about 1 km) per rain cloud, each way
-const DRIFT_BOOST = 6; // real wind is slow at map scale: clouds drift 6x faster, so you see them move
-const MAX_FAIR_CLOUDS = 260;
+// Snow counts as heavy much sooner (measured as melted water); the last step only makes it a bit fuller.
+export const SNOW_LEVELS = [0.1, 1, 5, 20];
+const DRIFT_BOOST = 6; // real wind is slow at map scale: shadows drift 6x faster, so you see them move
 
-// Meters around New York (good enough for a few dozen kilometers).
-const LON0 = -73.95;
-const LAT0 = 40.73;
-const M_PER_DEG_LON = 111_320 * Math.cos((LAT0 * Math.PI) / 180);
-const M_PER_DEG_LAT = 111_034;
-export const toMeters = (lon, lat) => [(lon - LON0) * M_PER_DEG_LON, (lat - LAT0) * M_PER_DEG_LAT];
-export const toLonLat = (x, y) => [LON0 + x / M_PER_DEG_LON, LAT0 + y / M_PER_DEG_LAT];
-
-export function levelOf(rate) {
-  let level = 0;
-  for (let i = 0; i < RAIN_LEVELS.length; i++) if (rate >= RAIN_LEVELS[i]) level = i + 1;
-  return level; // 0 dry, 1 light ... 4 violent
+/** The level, without jumps in between: 0 = dry, 1 = just light, 2.5 = halfway moderate, 4 = violent (and never more). */
+export function smoothLevel(rate, snow = false) {
+  const steps = snow ? SNOW_LEVELS : RAIN_LEVELS;
+  if (!(rate >= steps[0])) return 0;
+  for (let i = 1; i < steps.length; i++) {
+    if (rate < steps[i]) return i + Math.log(rate / steps[i - 1]) / Math.log(steps[i] / steps[i - 1]);
+  }
+  return steps.length;
 }
 
 /** How much of the sky is cloudy (0-1), from one forecast hour's words. */
@@ -51,12 +45,19 @@ export function skyCover(hour) {
   return { clear: 0, partly: 0.4, cloudy: 0.85, rain: 0.9, snow: 0.9, storm: 0.95, fog: 0.5 }[hour.condition] ?? 0.4;
 }
 
-/** Cloud drift in meters per second (east, north): with the wind, a little faster than life. */
+/** How fast the shadows drift, in meters per second (east, north): with the wind, a little faster than life. */
 export function windDrift(hour) {
   const from = hour?.wind_from ?? 270; // New York's usual westerly when NWS doesn't say
   const speed = Math.max(3, hour?.wind_mph ?? 6) * 0.447 * DRIFT_BOOST; // mph -> m/s
   const toward = ((from + 180) * Math.PI) / 180; // compass: 0 = north, 90 = east
   return [Math.sin(toward) * speed, Math.cos(toward) * speed];
+}
+
+/** How far the rain leans on the screen (sideways per pixel down): always slightly, and the way the wind blows. */
+export function rainLean(drift, bearing) {
+  const turn = (bearing * Math.PI) / 180;
+  const acrossScreen = (drift[0] * Math.cos(turn) - drift[1] * Math.sin(turn)) / (Math.hypot(...drift) || 1); // -1 left ... 1 right
+  return 0.26 * Math.max(-1, Math.min(1, acrossScreen * 2.5));
 }
 
 // A fixed pseudo-random number (0-1) per grid cell, the same on every device.
@@ -68,120 +69,146 @@ export function cellRandom(i, j, salt = 0) {
 }
 
 /**
- * The fair-weather clouds in view. view: [west, south, east, north] in degrees;
- * seconds: the time (shared by everyone, so clouds stand in the same place on
- * every device). Returns [{x, y, size, seed}] in meters (toMeters) and size = radius.
+ * How much of the city lies in shade (0-1). Never a full blanket, also under an overcast
+ * sky: a few light patches say "cloudy" and keep the city bright. While it rains somewhere
+ * the shade around it stays light, so the wet area stands out.
  */
-export function fairClouds(cover, view, seconds, drift) {
-  if (!(cover > 0.02)) return [];
-  const [x0, y0] = toMeters(view[0], view[1]);
-  const [x1, y1] = toMeters(view[2], view[3]);
-  // The grid moves with the wind: look at the part of it that is in view now.
-  const dx = drift[0] * seconds;
-  const dy = drift[1] * seconds;
-  const margin = FAIR_GRID_M;
-  const clouds = [];
-  const i0 = Math.floor((x0 - dx - margin) / FAIR_GRID_M);
-  const i1 = Math.floor((x1 - dx + margin) / FAIR_GRID_M);
-  const j0 = Math.floor((y0 - dy - margin) / FAIR_GRID_M);
-  const j1 = Math.floor((y1 - dy + margin) / FAIR_GRID_M);
-  // Far out the view holds many cells: keep every k-th, so the count stays small.
-  const k = Math.max(1, Math.ceil(Math.sqrt(((i1 - i0 + 1) * (j1 - j0 + 1)) / MAX_FAIR_CLOUDS)));
-  for (let i = i0 - (((i0 % k) + k) % k); i <= i1; i += k) {
-    for (let j = j0 - (((j0 % k) + k) % k); j <= j1; j += k) {
-      if (cellRandom(i, j) >= cover) continue;
-      const seed = cellRandom(i, j, 1);
-      clouds.push({
-        x: (i + 0.15 + 0.7 * cellRandom(i, j, 2)) * FAIR_GRID_M + dx,
-        y: (j + 0.15 + 0.7 * cellRandom(i, j, 3)) * FAIR_GRID_M + dy,
-        size: (320 + 400 * seed) * (0.8 + 0.4 * cover) * Math.min(k, 3) ** 0.5,
-        seed,
-      });
-    }
-  }
-  return clouds;
+export function shadeAmount(cover, raining = false) {
+  if (!(cover > 0.02)) return 0;
+  return 0.12 + 0.33 * Math.min(cover, raining ? 0.35 : 1);
 }
+
+// The shadows are two soft noise pictures of different sizes laid over each other, so the
+// pattern never repeats on the map. This is how much each one counts.
+export const SHADE_MIX = [0.65, 0.35];
+
+/** From which value of that mixed noise (0-1) the shade starts, so that `amount` of the city lies in it. */
+export function shadeFrom(amount) {
+  const [big, small] = SHADE_MIX;
+  if (amount <= 0) return 2; // nowhere
+  return amount < small / (2 * big) ? 1 - Math.sqrt(2 * big * small * amount) : 1 - small / 2 - big * amount;
+}
+
+/** The wet cells to draw. An old radar picture has none: we'd rather show no rain than old rain. */
+export function cellsToDraw(radar) {
+  return !radar || radar.stale ? [] : (radar.cells ?? []).filter((cell) => cell[2] >= RAIN_LEVELS[0]);
+}
+
+/** How a level of rain or snow looks: how dark (or for snow: how much lighter) the city gets, and how much falls (0-1). */
+export function fallLook(level, snow = false) {
+  const at = (steps) => {
+    const i = Math.min(3, Math.max(0, Math.floor(level)));
+    return steps[i] + (steps[i + 1] - steps[i]) * Math.min(1, Math.max(0, level - i));
+  };
+  return snow ? { tint: at([0, 0.07, 0.1, 0.13, 0.16]), fall: at([0, 0.4, 0.62, 0.82, 1]) }
+    : { tint: at([0, 0.08, 0.13, 0.19, 0.25]), fall: at([0, 0.25, 0.5, 0.76, 1]) };
+}
+
+const FINER = 2; // points per radar cell, each way (skylayer.js smooths what's in between)
+const REACH = 2; // how many cells away a wet cell can still count a little
+const SOFTNESS = 0.6; // of a cell
 
 /**
- * Rain and snow clouds over the radar's wet cells: [[lon, lat, rate, kind], ...]
- * with `step` degrees between cells. Returns [{x, y, size, level, snow, rate, seed}].
+ * The radar's wet cells ([[lon, lat, mm per hour, kind], ...], `step` degrees apart) as one soft picture:
+ * {west, south, east, north, width, height, data}, with four numbers (0-255) per point, rows from south to north:
+ *   how much of the surroundings is wet; the tint and the fall of fallLook(); how much of it is snow.
+ * The last three are averages times "wet": divide by wet to get them back.
  */
-export function rainClouds(cells, step) {
-  if (!cells?.length) return [];
-  const groups = new Map();
-  for (const [lon, lat, rate, kind] of cells) {
-    const i = Math.floor(Math.round(lon / step) / GROUP_CELLS);
-    const j = Math.floor(Math.round(lat / step) / GROUP_CELLS);
-    const key = `${i},${j}`;
-    let group = groups.get(key);
-    if (!group) groups.set(key, (group = { i, j, weight: 0, lon: 0, lat: 0, max: 0, snow: 0, count: 0 }));
-    const w = Math.max(rate, 0.05);
-    group.weight += w;
-    group.lon += lon * w;
-    group.lat += lat * w;
-    group.max = Math.max(group.max, rate);
-    group.snow += kind === "snow" ? w : 0;
-    group.count += 1;
+export function wetField(cells, step) {
+  if (!cells.length) return null;
+  const [lon0, lat0] = cells[0];
+  const placed = cells.map(([lon, lat, rate, kind]) => {
+    const snow = kind === "snow";
+    const { tint, fall } = fallLook(smoothLevel(rate, snow), snow);
+    return { col: Math.round((lon - lon0) / step), row: Math.round((lat - lat0) / step), values: [1, tint, fall, snow ? 1 : 0] };
+  });
+  let [col0, col1, row0, row1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const { col, row } of placed) {
+    col0 = Math.min(col0, col); col1 = Math.max(col1, col);
+    row0 = Math.min(row0, row); row1 = Math.max(row1, row);
   }
-  const clouds = [];
-  for (const g of groups.values()) {
-    const level = levelOf(g.max);
-    if (!level) continue;
-    const [cx, cy] = toMeters(g.lon / g.weight, g.lat / g.weight);
-    // A little off the radar's grid, so a big storm doesn't look like rows of clouds.
-    const spread = 1000 * GROUP_CELLS * step * 0.35 * 111;
-    const x = cx + (cellRandom(g.i, g.j, 8) - 0.5) * spread;
-    const y = cy + (cellRandom(g.i, g.j, 9) - 0.5) * spread;
-    clouds.push({
-      x, y,
-      size: 250 + 115 * Math.sqrt(g.count), // radius; with gaps between them, so the city stays visible
-      level,
-      snow: g.snow > g.weight / 2,
-      rate: Math.round(g.max * 10) / 10,
-      seed: cellRandom(g.i, g.j, 7),
+  const edge = REACH + 1;
+  const width = (col1 - col0 + 1 + 2 * edge) * FINER;
+  const height = (row1 - row0 + 1 + 2 * edge) * FINER;
+  // One cell's share of the points around it: a soft bump, the same for every cell.
+  const bump = [];
+  let whole = 0;
+  for (let y = -REACH * FINER; y < (REACH + 1) * FINER; y++) {
+    for (let x = -REACH * FINER; x < (REACH + 1) * FINER; x++) {
+      const distance = Math.hypot((x + 0.5) / FINER - 0.5, (y + 0.5) / FINER - 0.5);
+      const weight = distance < REACH ? Math.exp(-(distance ** 2) / (2 * SOFTNESS ** 2)) : 0;
+      if (weight) bump.push([x, y, weight]);
+      whole += weight / FINER ** 2;
+    }
+  }
+  const sums = new Float32Array(width * height * 4);
+  for (const { col, row, values } of placed) {
+    const x0 = (col - col0 + edge) * FINER;
+    const y0 = (row - row0 + edge) * FINER;
+    for (const [x, y, weight] of bump) {
+      const at = ((y0 + y) * width + x0 + x) * 4;
+      for (let n = 0; n < 4; n++) sums[at + n] += weight * values[n];
+    }
+  }
+  const data = Uint8Array.from(sums, (sum) => Math.round(255 * Math.min(1, sum / whole)));
+  const west = lon0 + (col0 - edge - 0.5) * step;
+  const south = lat0 + (row0 - edge - 0.5) * step;
+  return { west, south, east: west + (width / FINER) * step, north: south + (height / FINER) * step, width, height, data };
+}
+
+/** From here on (part of the surroundings that is wet) it rains on the map, and from the second number at full strength. */
+export const RAINS_FROM = [0.2, 0.4];
+
+const NOISE_CELLS = [4, 8, 16, 32]; // soft bumps across one tile, from big to small
+
+/**
+ * A square tile of soft, irregular noise that repeats without a seam, two different ones in one: [a, b, a, b, ...] (0-255).
+ * The numbers are spread evenly, so "above 70%" is always 30% of the tile. Made from cellRandom, so it's the same on every device.
+ */
+export function noiseTile(size) {
+  const tile = new Uint8Array(size * size * 2);
+  for (let channel = 0; channel < 2; channel++) {
+    const values = new Float32Array(size * size);
+    NOISE_CELLS.forEach((cells, octave) => {
+      const strength = 0.5 ** octave;
+      const turns = Array.from({ length: cells * cells }, (_, n) => 2 * Math.PI * cellRandom(n % cells, Math.floor(n / cells), 20 + octave + 10 * channel));
+      const [cos, sin] = [turns.map(Math.cos), turns.map(Math.sin)];
+      const slope = (i, j, x, y) => {
+        const n = (j % cells) * cells + (i % cells);
+        return cos[n] * x + sin[n] * y;
+      };
+      const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      for (let py = 0; py < size; py++) {
+        const y = (py / size) * cells;
+        const j = Math.floor(y);
+        const fy = y - j;
+        for (let px = 0; px < size; px++) {
+          const x = (px / size) * cells;
+          const i = Math.floor(x);
+          const fx = x - i;
+          const low = slope(i, j, fx, fy) + (slope(i + 1, j, fx - 1, fy) - slope(i, j, fx, fy)) * ease(fx);
+          const high = slope(i, j + 1, fx, fy - 1) + (slope(i + 1, j + 1, fx - 1, fy - 1) - slope(i, j + 1, fx, fy - 1)) * ease(fx);
+          values[py * size + px] += strength * (low + (high - low) * ease(fy));
+        }
+      }
     });
+    const sorted = Float32Array.from(values).sort();
+    // The rank of each value among all of them, found through 256 steps.
+    const steps = Array.from({ length: 255 }, (_, n) => sorted[Math.floor(((n + 1) / 256) * sorted.length)]);
+    for (let n = 0; n < values.length; n++) {
+      let [from, to] = [0, 255];
+      while (from < to) {
+        const middle = (from + to) >> 1;
+        if (values[n] >= steps[middle]) from = middle + 1;
+        else to = middle;
+      }
+      tile[n * 2 + channel] = from;
+    }
   }
-  return clouds;
+  return tile;
 }
 
-/** How a cloud looks: shade 0 (white) to 1 (storm grey), and how much falls from it. */
-export function cloudLook(cloud) {
-  if (!cloud.level) return { shade: 0, fall: 0, snow: false };
-  return {
-    shade: cloud.snow ? 0.12 + 0.1 * cloud.level : [0, 0.32, 0.52, 0.72, 0.88][cloud.level],
-    fall: [0, 0.25, 0.5, 0.78, 1][cloud.level], // density of rain streaks or flakes
-    snow: cloud.snow,
-  };
-}
-
-/** Clouds fade as you zoom in close, so they never stand in the way of what you tap. */
-export function zoomFade(zoom) {
-  if (zoom <= 14) return 1;
-  if (zoom >= 16.5) return 0.18;
-  return 1 - ((zoom - 14) / 2.5) * 0.82;
-}
-
-const CLEAR_OF_RAIN_M = 3200; // no white clouds in between the rain clouds: they'd hide the storm's shape
-
-/** Everything clouds.js needs to draw, for one moment and view. */
-export function skyScene({ hour, cells, step, view, seconds, zoom, stale }) {
-  const cover = skyCover(hour);
-  const drift = windDrift(hour);
-  const rain = stale ? [] : rainClouds(cells, step); // old radar isn't shown as falling now
-  // Under rain the fair clouds would only clutter: a lighter sky around the wet areas.
-  const fair = fairClouds(rain.length ? Math.min(cover, 0.35) : cover, view, seconds, drift)
-    .filter((c) => !rain.some((r) => Math.hypot(c.x - r.x, c.y - r.y) < CLEAR_OF_RAIN_M));
-  const fade = zoomFade(zoom);
-  return {
-    fade,
-    clouds: [
-      ...fair.map((c) => ({ ...c, level: 0, snow: false, ...cloudLook({ level: 0 }) })),
-      ...rain.map((c) => ({ ...c, ...cloudLook(c) })),
-    ],
-  };
-}
-
-/** Dev only (?dev&sky=clear|cloudy|rain|snow): pretend weather, to check the clouds' looks. */
+/** Dev only (?dev&sky=clear|cloudy|rain|snow): pretend weather, to check the looks. */
 export function demoWeather(kind, now = Date.now() / 1000) {
   const text = { clear: "Sunny", cloudy: "Mostly Cloudy", rain: "Rain", snow: "Snow" }[kind] ?? "Partly Cloudy";
   const cells = [];
