@@ -100,10 +100,9 @@ panel with the style choices:
 | Mini trains | `capsule` (default), `spark` | `/?look=spark` |
 | Citi Bike stations | `bubbles` (default), `pins`, `glow` | `/?look=pins` |
 | Buses | `toy` (default), `paper`, `streak` | `/?look=paper` |
-| Weather | `shadows` (default), `wisps` (plus thin clouds near the edges), `mist` (plus a light haze over the rain) | `/?look=wisps` |
 | Event markers | `balloons` (default), `tickets`, `beams` | `/?look=tickets` |
 
-Combine them with commas: `/?look=ghost,soft,lagoon,pins,mist`. With `?dev`,
+Combine them with commas: `/?look=ghost,soft,lagoon,pins`. With `?dev`,
 `&flag=G,L` also pretends the G and L have problems, and `&sky=rain`, `snow`,
 `cloudy` or `clear` pretends that weather.
 
@@ -130,9 +129,10 @@ There are no cloud shapes on the map, only what weather does to the city
 - *Shadows* are the shade of clouds you don't see. How much of the city they cover follows the
   forecast's words ("Mostly Sunny"), and they drift with its wind, six times faster than in real
   life so you can see it. A clear sky has none.
-- *Rain* falls only over the wet cells. The city gets a little darker and cooler there, and the harder
-  it falls, the more, faster and longer the thin streaks. The cells are smoothed, so you never see squares.
-- *Snow* is small white flakes over a slightly lighter city.
+- *Rain* falls only over the wet cells. The harder it falls, the more, faster and longer the thin
+  streaks. The city also gets darker and cooler, but in light rain so little that the bricks and parks keep
+  their colors. The cells are smoothed, so you never see squares.
+- *Snow* is small white flakes, more of them the harder it snows, over a slightly lighter city.
 - Everything is tied to places on the ground, so it moves along when you move the map. It never catches
   a tap, and it stands still when your device asks for less motion.
 

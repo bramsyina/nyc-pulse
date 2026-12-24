@@ -45,10 +45,9 @@ const LOOK_CHOICES = {
   trains: ["capsule", "spark"],
   bikes: ["bubbles", "pins", "glow"],
   buses: ["toy", "paper", "streak"], // glossy toy bus / paper cut-out / streak of light (buslayer.js)
-  weather: ["shadows", "wisps", "mist"], // the sky (skylayer.js)
   events: ["balloons", "tickets", "beams"], // event markers at street level (eventart.js)
 };
-const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", buses: "toy", weather: "shadows", events: "balloons" };
+const look = { buildings: "dotted", palette: "vivid", city: "era", water: "aqua", trains: "capsule", bikes: "bubbles", buses: "toy", events: "balloons" };
 for (const token of (params.get("look") || "").toLowerCase().split(",")) {
   for (const [kind, choices] of Object.entries(LOOK_CHOICES)) {
     if (choices.includes(token)) look[kind] = token;
@@ -297,7 +296,7 @@ function applyWorld() {
   trains?.configure({ world, style: look.trains, trails: high, visible: shown.trains && !overview });
   bikes?.configure({ world, style: look.bikes, graphics, visible: shown.bikes && !overview });
   buses?.configure({ world, style: look.buses, graphics, visible: shown.buses });
-  weather?.configure({ world, style: look.weather, graphics, still: reducedMotion.matches, visible: shown.weather && !overview });
+  weather?.configure({ world, graphics, still: reducedMotion.matches, visible: shown.weather && !overview });
   events?.configure({ world, style: look.events, visible: shown.events });
   showHubs();
   renderDataNote();

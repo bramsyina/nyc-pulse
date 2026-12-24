@@ -6,14 +6,10 @@
 //   Rain and snow   many thin streaks or small flakes, each tied to a place on the ground.
 //            Zooming out, a finer raster of places slowly makes room for a coarser one, so the
 //            screen is always equally full and nothing jumps.
-//
-// Three looks (?look=shadows|wisps|mist): only the above (default), plus a few thin
-// white clouds near the edges of the screen, or plus a light haze over the wet area.
 
 import { compile, mercatorX, mercatorY } from "./trains.js";
 import { cellsToDraw, noiseTile, rainLean, RAINS_FROM, SHADE_MIX, shadeAmount, shadeFrom, skyCover, wetField, windDrift } from "./sky.js";
 
-export const SKY_LOOKS = ["shadows", "wisps", "mist"];
 const UNITS_PER_METER = 1 / (40_075_016.7 * Math.cos((40.73 * Math.PI) / 180)); // mercator units, at New York's latitude
 const NOISE_SIZE = 128;
 const SHADE_METERS = [15_000, 9_400]; // how big one tile of each noise picture lies on the ground
@@ -21,8 +17,7 @@ const FAR_TIMES = 4; // from far away the pattern is this much bigger: a few sof
 const SHADE_TURN = 0.6; // the second one is turned (radians), so their rasters never line up
 const SETTLE_SECONDS = 1.2; // new weather comes in softly
 const TIME_LOOP = 1024; // seconds; every drop falls a whole number of times in it, so the loop can't be seen
-const DROP_SPACING = { high: 34, low: 42 }; // screen pixels between drops when it pours
-const WISP_SPACING = 300;
+const DROP_SPACING = { high: 29, low: 36 }; // screen pixels between drops when it pours
 
 // Shared by the shaders: soft lookups in the noise and in the radar picture.
 const LOOKUPS = `
@@ -80,7 +75,6 @@ uniform float u_shade;        // 0-1, while shadows come in or go
 uniform float u_center_w;
 uniform float u_detail;       // log2 of the meters in a pixel here = this + 1.5 log2(distance)
 uniform bool u_wet;
-uniform float u_mist;
 in vec3 v_ground;
 out vec4 color;
 
@@ -131,14 +125,12 @@ void main() {
   }
   float dark = 0.2 * u_shade * shadow * (1.0 - 0.65 * wet); // never two full layers of dark
   veil += vec4(SHADOW, 1.0) * dark * (1.0 - veil.a);
-  float haze = u_mist * wet * (0.1 + 0.16 * noise.y);
-  veil = vec4(0.93, 0.96, 0.98, 1.0) * haze + veil * (1.0 - haze);
   // A pinch of grain, less than one color step, so soft edges never show bands.
   veil.rgb += (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) - 0.5) / 255.0 * veil.a;
   color = veil * near;
 }`;
 
-// Shared by rain, snow and wisps: one instance per place in a raster on the ground.
+// For the rain and snow: one instance per place in a raster on the ground.
 const PLACES = `${LOOKUPS}
 uniform mat3 u_to_screen;
 uniform vec2 u_screen;        // in CSS pixels
@@ -208,7 +200,7 @@ void main() {
   vec2 middle_px;
   vec2 along;
   if (v_snow > 0.5) {
-    middle_px = at.xy - down * (1.0 - part) * 70.0 * size + vec2(sin((part + b.z) * 9.0) * 6.0 * size, 0.0);
+    middle_px = at.xy - down * (1.0 - part) * (50.0 + 45.0 * weather.z) * size + vec2(sin((part + b.z) * 9.0) * 6.0 * size, 0.0);
     v_thin = (1.4 + 1.5 * b.w) * mix(0.8, 1.0, size);
     along = vec2(0.0, v_thin + 1.0);
     v_alpha = 0.95 * shown;
@@ -216,7 +208,7 @@ void main() {
     // Harder rain falls further in the same time (so: faster), in longer streaks.
     float hard = weather.z;
     float half_length = (5.0 + 8.0 * hard) * (0.75 + 0.5 * b.w) * size;
-    middle_px = at.xy - down * ((1.0 - part) * (90.0 + 130.0 * hard) * size + half_length);
+    middle_px = at.xy - down * ((1.0 - part) * (70.0 + 160.0 * hard) * size + half_length);
     v_thin = 0.55 + 0.2 * hard;
     along = -down * half_length;
     v_alpha = (0.55 + 0.25 * hard) * shown;
@@ -248,45 +240,6 @@ void main() {
   float dark = 0.5 * (1.0 - smoothstep(v_thin - 0.5, v_thin + 0.5, abs(x - 0.5)));
   float along = smoothstep(1.0, -0.55, v_uv.y) * smoothstep(-1.0, -0.8, v_uv.y); // the tail fades out
   color = (vec4(0.90, 0.96, 1.0, 1.0) * light + vec4(0.14, 0.32, 0.50, 1.0) * dark * (1.0 - light)) * v_alpha * along;
-}`;
-
-const WISP_VERTEX = `#version 300 es
-${PLACES}
-uniform float u_cover;
-out vec2 v_uv;
-out vec2 v_screen;
-flat out vec4 v_seed;
-flat out float v_alpha;
-void main() {
-  gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-  v_uv = vec2(gl_VertexID % 2, gl_VertexID / 2) * 2.0 - 1.0;
-  v_alpha = 0.0;
-  v_screen = vec2(0.0);
-  v_seed = dice(u_first + cell(), 7);
-  if (v_seed.x > u_cover) return;
-  vec4 at = project(u_start + (vec2(cell()) + 0.2 + 0.6 * v_seed.yz) * u_step);
-  if (at.z <= 0.0) return;
-  v_alpha = smoothstep(0.0, 0.5, at.z);
-  float width = (85.0 + 70.0 * v_seed.w) * min(1.0, at.w);
-  v_screen = (at.xy + v_uv * vec2(width, width * 0.36)) / (u_screen * 0.5);
-  gl_Position = vec4(v_screen, 0.0, 1.0);
-}`;
-
-const WISP_FRAGMENT = `#version 300 es
-precision highp float;
-uniform sampler2D u_noise;
-in vec2 v_uv;
-in vec2 v_screen;
-flat in vec4 v_seed;
-flat in float v_alpha;
-out vec4 color;
-void main() {
-  float torn = texture(u_noise, v_seed.yz + v_uv * vec2(0.11, 0.075)).r * 0.6 + texture(u_noise, v_seed.wy + v_uv * vec2(0.16, 0.2)).g * 0.4;
-  float body = 1.0 - length(v_uv * vec2(1.0, 1.0 + 0.25 * sign(-v_uv.y)));
-  float cloud = smoothstep(0.1, 0.85, body * 1.25 + (torn - 0.5) * 1.1) * smoothstep(0.0, 0.25, body);
-  vec2 off = abs(v_screen);
-  float edge = smoothstep(0.6, 0.86, max(off.x, off.y)); // only near the edges of the screen, never over the middle
-  color = vec4(1.0) * 0.68 * cloud * edge * v_alpha;
 }`;
 
 class Program {
@@ -331,7 +284,7 @@ export class SkyLayer {
     this.id = "sky";
     this.type = "custom";
     this.renderingMode = "2d";
-    this.options = { visible: false, look: SKY_LOOKS[0], graphics: "high", still: false };
+    this.options = { visible: false, graphics: "high", still: false };
     this.goal = { cover: 0, wind: windDrift(null) }; // where the weather is going
     this.now = null; // where it is now, on its way there
     this.drifted = [0, 0]; // meters
@@ -369,12 +322,11 @@ export class SkyLayer {
     this.map = map;
     this.shade = new Program(gl, SHADE_VERTEX, SHADE_FRAGMENT);
     this.falling = new Program(gl, FALL_VERTEX, FALL_FRAGMENT);
-    this.wisps = new Program(gl, WISP_VERTEX, WISP_FRAGMENT);
     this.vao = gl.createVertexArray(); // empty: the shaders make their own corners
   }
 
   onRemove(map, gl) {
-    for (const { program } of [this.shade, this.falling, this.wisps]) gl.deleteProgram(program);
+    for (const { program } of [this.shade, this.falling]) gl.deleteProgram(program);
     gl.deleteVertexArray(this.vao);
     for (const texture of Object.values(this.textures ?? {})) gl.deleteTexture(texture);
   }
@@ -464,7 +416,7 @@ export class SkyLayer {
   // The rasters of places that together fill the screen, `spacing` pixels apart. Level n has a
   // place every 2^n meters. Far away in a tilted view a coarser level fits; in between, two
   // levels overlap and one takes over from the other.
-  rasters(view, spacing, drifted) {
+  rasters(view, spacing) {
     const { toGround, centerW } = view;
     const levelZero = this.levelZero(view, spacing);
     const level = (w) => levelZero + 1.5 * Math.log2(w);
@@ -484,8 +436,8 @@ export class SkyLayer {
         return [0, 1].map((i) => (toGround[i] * x + toGround[3 + i] * y + toGround[6 + i]) / w);
       });
       const step = 2 ** n;
-      // The raster's own zero lies at a fixed place in the world, plus what the wind moved it.
-      const zero = [-view.x / UNITS_PER_METER + drifted[0], view.y / UNITS_PER_METER + drifted[1]];
+      // The raster's own zero lies at a fixed place in the world.
+      const zero = [-view.x / UNITS_PER_METER, view.y / UNITS_PER_METER];
       const range = [0, 1].map((i) => corners.map((corner) => Math.floor((corner[i] - zero[i]) / step)));
       const first = range.map((values) => Math.min(...values));
       const [columns, rows] = range.map((values, i) => Math.max(...values) - first[i] + 1);
@@ -515,9 +467,8 @@ export class SkyLayer {
     const { cover } = this.now;
     if (!wet && !(cover > 0)) return;
 
-    const { look, graphics } = this.options;
     const view = this.view(options.defaultProjectionData.mainMatrix);
-    const low = graphics === "low";
+    const low = this.options.graphics === "low";
     [this.textures.noise, this.textures.now, this.textures.before].forEach((texture, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -542,7 +493,7 @@ export class SkyLayer {
     const inTile = (meters, tile) => meters.map((value) => (((value / tile) % FAR_TIMES) + FAR_TIMES) % FAR_TIMES);
     const amount = shadeAmount(cover, wet);
     this.shade.use({
-      ...shared, u_detail: this.levelZero(view, 1), u_wet: wet, u_mist: look === "mist" ? 1 : 0,
+      ...shared, u_detail: this.levelZero(view, 1), u_wet: wet,
       u_shift_a: inTile(ground, SHADE_METERS[0]), u_shift_b: inTile(turned, SHADE_METERS[1]),
       u_shade_from: shadeFrom(amount), u_shade: Math.min(1, cover / 0.1),
     });
@@ -552,12 +503,7 @@ export class SkyLayer {
     if (wet) {
       const scale = Math.min(1, Math.max(0.6, 0.6 + (this.map.getZoom() - 10) * 0.13));
       this.drawPlaces(gl, this.falling, { ...shared, u_scale: scale, u_lean: rainLean(this.now.wind, this.map.getBearing()) },
-        this.rasters(view, DROP_SPACING[low ? "low" : "high"] * scale, [0, 0]));
-    }
-
-    // 3. A few thin clouds near the edges.
-    if (look === "wisps" && cover > 0) {
-      this.drawPlaces(gl, this.wisps, { ...shared, u_cover: 0.3 + 0.4 * cover }, this.rasters(view, WISP_SPACING, this.drifted));
+        this.rasters(view, DROP_SPACING[low ? "low" : "high"] * scale));
     }
     gl.bindVertexArray(null);
   }

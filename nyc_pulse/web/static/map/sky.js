@@ -94,14 +94,17 @@ export function cellsToDraw(radar) {
   return !radar || radar.stale ? [] : (radar.cells ?? []).filter((cell) => cell[2] >= RAIN_LEVELS[0]);
 }
 
-/** How a level of rain or snow looks: how dark (or for snow: how much lighter) the city gets, and how much falls (0-1). */
+/**
+ * How a level of rain or snow looks: how dark (or for snow: how much lighter) the city gets, and how much falls (0-1).
+ * Light rain hardly touches the colors of the buildings and parks; you see the level mostly in how much falls, and how fast.
+ */
 export function fallLook(level, snow = false) {
   const at = (steps) => {
     const i = Math.min(3, Math.max(0, Math.floor(level)));
     return steps[i] + (steps[i + 1] - steps[i]) * Math.min(1, Math.max(0, level - i));
   };
-  return snow ? { tint: at([0, 0.07, 0.1, 0.13, 0.16]), fall: at([0, 0.4, 0.62, 0.82, 1]) }
-    : { tint: at([0, 0.08, 0.13, 0.19, 0.25]), fall: at([0, 0.25, 0.5, 0.76, 1]) };
+  return snow ? { tint: at([0, 0.035, 0.05, 0.09, 0.16]), fall: at([0, 0.32, 0.5, 0.72, 1]) }
+    : { tint: at([0, 0.04, 0.065, 0.14, 0.25]), fall: at([0, 0.25, 0.42, 0.66, 1]) };
 }
 
 const FINER = 2; // points per radar cell, each way (skylayer.js smooths what's in between)

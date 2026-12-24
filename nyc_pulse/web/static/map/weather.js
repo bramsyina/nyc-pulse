@@ -6,10 +6,10 @@
 //
 // The shadows on the city come from the forecast for the area in the middle of the
 // map; rain and snow fall only over the radar's wet cells, more and faster the harder
-// it falls. Looks: ?look=shadows|wisps|mist.
+// it falls.
 
 import { demoWeather } from "./sky.js";
-import { SKY_LOOKS, SkyLayer } from "./skylayer.js";
+import { SkyLayer } from "./skylayer.js";
 import { agoText, intensityWord, nearestArea, oldText, rainHere } from "./fields.js";
 import { conditionWord, weatherIcon } from "./icons.js";
 
@@ -40,18 +40,17 @@ export class Weather {
     this.onUpdate = onUpdate;
     this.data = null;
     this.timer = null;
-    this.settings = { world: "underground", style: SKY_LOOKS[0], graphics: "high", still: false, visible: true };
+    this.settings = { world: "underground", graphics: "high", still: false, visible: true };
     this.sky = new SkyLayer();
     map.addLayer(this.sky, before); // under the station dots and labels you tap
   }
 
-  configure({ world, style, graphics, still, visible }) {
-    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, style, graphics, still, visible })
+  configure({ world, graphics, still, visible }) {
+    Object.assign(this.settings, Object.fromEntries(Object.entries({ world, graphics, still, visible })
       .filter(([, v]) => v !== undefined && v !== null)));
     const { visible: on } = this.settings;
     this.sky.configure({
-      visible: this.settings.world === "street" && on, look: this.settings.style,
-      graphics: this.settings.graphics, still: this.settings.still,
+      visible: this.settings.world === "street" && on, graphics: this.settings.graphics, still: this.settings.still,
     });
     this.draw();
     this.updateChip();

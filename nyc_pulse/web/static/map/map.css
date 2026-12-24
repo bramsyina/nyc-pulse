@@ -664,9 +664,9 @@ body[data-world="underground"] .wx-hour-rain { color: var(--amber); }
 .wx-swatch::before { content: ""; position: absolute; inset: 0 -0.4rem; transform: skewX(14deg);
   background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0 1px, transparent 1px var(--gap));
   mask-image: repeating-linear-gradient(var(--slope), transparent 0, #000 var(--streak), transparent calc(var(--streak) + 1px)); }
-.wx-swatch-light { background: #39afd5; --gap: 9px; --streak: 6px; --slope: 158deg; }
-.wx-swatch-moderate { background: #35a4cb; --gap: 6px; --streak: 7px; --slope: 152deg; }
-.wx-swatch-heavy { background: #3098bf; --gap: 4px; --streak: 8px; --slope: 146deg; }
+.wx-swatch-light { background: #3ab2d8; --gap: 9px; --streak: 6px; --slope: 158deg; }
+.wx-swatch-moderate { background: #37a9d0; --gap: 6px; --streak: 7px; --slope: 152deg; }
+.wx-swatch-heavy { background: #329cc3; --gap: 4px; --streak: 8px; --slope: 146deg; }
 .wx-swatch-violent { background: #2b8bb2; --gap: 3px; --streak: 10px; --slope: 140deg; }
 
 /* --- the "install the app" hint (phones, browser only) --- */

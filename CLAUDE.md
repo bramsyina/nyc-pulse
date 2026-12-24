@@ -108,7 +108,7 @@ Orange or amber dot-matrix text on near-black, like a station departure board, f
 - Style numbers (`STYLES`) must match between `city/classify.py` and `static/map/city.js`.
 - Tiles are immutable per version (cached for a year). To change what's in a tile, build a new version; never edit one.
 - In MapLibre, zoom may only drive the outermost `interpolate`/`step`, and `within` doesn't work on polygons.
-- No cloud shapes over the city: weather is soft shade plus rain and snow (`sky.js` decides, `skylayer.js` draws). The city stays readable in the heaviest rain, and light, moderate, heavy and violent must look different: a bit darker, more and faster rain. It never catches a tap.
+- No cloud shapes over the city: weather is soft shade plus rain and snow (`sky.js` decides, `skylayer.js` draws). The city stays readable in the heaviest rain, and light, moderate, heavy and violent must look different, mostly by how much falls and how fast. Light rain and snow barely tint the city: warm bricks and green parks stay (`fallLook`). It never catches a tap.
 - Rain only where a live radar picture sees it. Everything is tied to places on the ground, so nothing jumps when the map moves. "Reduce motion" = still.
 - The layers menu stores what's switched OFF (`nycpulse.layers-off`), so a new layer starts on for everyone. Add its switch in `map.html` and its id in `layers.js`.
 - Dev switches: `?dev&sky=rain|snow|cloudy|clear`, `?look=...` (see `docs/MAP.md`).

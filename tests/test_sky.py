@@ -1,6 +1,6 @@
 """The weather's logic at street level (static/map/sky.js), run in V8 like test_fields.py:
 shadows from the forecast, rain and snow only where the radar sees them. The last tests
-check that the looks, the legend and "less motion" are connected everywhere."""
+check that the legend and "less motion" are connected, and that no old look is left."""
 
 import json
 import os
@@ -16,7 +16,6 @@ else:
 
 WEB = Path(__file__).resolve().parents[1] / "nyc_pulse" / "web"
 STATIC = WEB / "static" / "map"
-LOOKS = ["shadows", "wisps", "mist"]
 
 
 def read(name):
@@ -117,11 +116,18 @@ def test_rain_leans_the_way_the_wind_blows_but_only_slightly(js):
 def test_harder_rain_looks_harder(js):
     levels = js("return [0.05, 0.1, 1, 2.5, 7.6, 20, 50, 200].map((rate) => smoothLevel(rate))")
     assert levels == sorted(levels) and levels[:2] == [0, 1] and levels[-2:] == [4, 4]
-    looks = js("return [1, 2, 3, 4].map((level) => fallLook(level))")
-    for key in ("tint", "fall"):
-        values = [look[key] for look in looks]
-        assert all(b - a >= 0.04 for a, b in zip(values, values[1:]))  # light, moderate, heavy and violent all differ
-    assert looks[-1]["tint"] <= 0.25  # the heaviest rain still leaves three quarters of the city's own light
+    for snow in ("false", "true"):
+        looks = js(f"return [1, 2, 3, 4].map((level) => fallLook(level, {snow}))")
+        falls, tints = ([look[key] for look in looks] for key in ("fall", "tint"))
+        assert all(b >= 1.35 * a for a, b in zip(falls, falls[1:]))  # you see the level mostly in how much falls
+        assert tints == sorted(tints) and tints[-1] <= 0.25  # the heaviest rain still leaves three quarters of the city's light
+
+
+def test_light_rain_and_snow_leave_the_city_its_colors(js):
+    for kind, light, violent in (("false", 1.0, 60), ("true", 0.5, 25)):
+        tint = f"return [{light}, {violent}].map((rate) => fallLook(smoothLevel(rate, {kind}), {kind}).tint)"
+        gentle, strong = js(tint)
+        assert 0 < gentle <= 0.06 and gentle < strong / 3
 
 
 def test_rain_only_falls_where_the_radar_sees_it(js):
@@ -175,14 +181,11 @@ def test_the_dev_weather_switch_covers_every_case(js):
 # --- everything connected ---
 
 
-def test_the_same_looks_everywhere_and_none_of_the_old_ones():
+def test_no_old_look_is_left():
     page = (WEB / "templates" / "map.html").read_text(encoding="utf-8")
-    choices = re.search(r'<select data-look="weather">(.*?)</select>', page).group(1)
-    assert re.findall(r'value="(\w+)"', choices) == LOOKS
-    assert re.search(r"  weather: \[(.*?)\]", read("app.js")).group(1) == json.dumps(LOOKS)[1:-1]
-    assert re.search(r"SKY_LOOKS = \[(.*?)\]", read("skylayer.js")).group(1) == json.dumps(LOOKS)[1:-1]
+    assert 'data-look="weather"' not in page  # one weather, no switch
     everything = page + "".join(path.read_text(encoding="utf-8") for path in [*STATIC.glob("*.js"), *STATIC.glob("*.css")])
-    assert not re.search("puffy|sticker|painterly|clouds\\.js", everything)
+    assert not re.search(r"puffy|sticker|painterly|wisp|u_mist|SKY_LOOKS|clouds\.js", everything)
 
 
 def test_shade_and_snow_are_never_lilac():
