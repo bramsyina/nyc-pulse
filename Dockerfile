@@ -1,6 +1,6 @@
 # One image for both programs: the website (default command) and the
 # fetcher (docker compose runs it with "python -m nyc_pulse.fetcher").
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # Don't write .pyc files, and print logs straight away instead of buffering.
 ENV PYTHONDONTWRITEBYTECODE=1 \
