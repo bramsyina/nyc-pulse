@@ -4,7 +4,7 @@
 #   3. Open http://localhost:8000
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_DB: nyc_pulse
       POSTGRES_USER: nyc_pulse
